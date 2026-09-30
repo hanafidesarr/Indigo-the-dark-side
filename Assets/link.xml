@@ -1,0 +1,30 @@
+<linker>
+  <!-- Jaga UnityEngine.Animation -->
+  <assembly fullname="UnityEngine">
+    <type fullname="UnityEngine.Animation" preserve="all"/>
+    <type fullname="UnityEngine.AnimationClip" preserve="all"/>
+    <type fullname="UnityEngine.Animator" preserve="all"/>
+    <type fullname="UnityEngine.AnimatorOverrideController" preserve="all"/>
+    <type fullname="UnityEngine.RuntimeAnimatorController" preserve="all"/>
+    <type fullname="UnityEngine.AudioSource" preserve="all"/>
+    <type fullname="UnityEngine.AudioClip" preserve="all"/>
+    <type fullname="UnityEngine.UI.Button" preserve="all"/>
+    <type fullname="UnityEngine.UI.Image" preserve="all"/>
+    <type fullname="UnityEngine.UI.Text" preserve="all"/>
+    <type fullname="UnityEngine.CanvasGroup" preserve="all"/>
+    <type fullname="UnityEngine.Canvas" preserve="all"/>
+  </assembly>
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.Collider" preserve="all"/>
+    <type fullname="UnityEngine.BoxCollider" preserve="all"/>
+    <type fullname="UnityEngine.SphereCollider" preserve="all"/>
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
+    <type fullname="UnityEngine.MeshCollider" preserve="all"/>
+    <type fullname="UnityEngine.CharacterController" preserve="all"/>
+  </assembly>
+
+  <!-- Tambahan untuk UnityEngine.UI, kalau pakai UI Toolkit/Canvas -->
+  <assembly fullname="UnityEngine.UI">
+    <type fullname="*" preserve="all"/>
+  </assembly>
+</linker>

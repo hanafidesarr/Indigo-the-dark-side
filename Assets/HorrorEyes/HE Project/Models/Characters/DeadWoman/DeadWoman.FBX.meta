@@ -1,0 +1,1026 @@
+fileFormatVersion: 2
+guid: 24ea310b683ea5147a3058d298ff7776
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      1: 100000
+    second: Coat
+  - first:
+      1: 100002
+    second: //RootNode
+  - first:
+      1: 100004
+    second: Eyes
+  - first:
+      1: 100006
+    second: Face
+  - first:
+      1: 100008
+    second: Hair
+  - first:
+      1: 100010
+    second: Hands
+  - first:
+      1: 100012
+    second: Teeth
+  - first:
+      1: 100014
+    second: Bip001
+  - first:
+      1: 100016
+    second: Bip001 Footsteps
+  - first:
+      1: 100018
+    second: Bip001 Head
+  - first:
+      1: 100020
+    second: Bip001 HeadNub
+  - first:
+      1: 100022
+    second: Bip001 L Calf
+  - first:
+      1: 100024
+    second: Bip001 L Clavicle
+  - first:
+      1: 100026
+    second: Bip001 L Finger0
+  - first:
+      1: 100028
+    second: Bip001 L Finger01
+  - first:
+      1: 100030
+    second: Bip001 L Finger02
+  - first:
+      1: 100032
+    second: Bip001 L Finger0Nub
+  - first:
+      1: 100034
+    second: Bip001 L Finger1
+  - first:
+      1: 100036
+    second: Bip001 L Finger11
+  - first:
+      1: 100038
+    second: Bip001 L Finger12
+  - first:
+      1: 100040
+    second: Bip001 L Finger1Nub
+  - first:
+      1: 100042
+    second: Bip001 L Finger2
+  - first:
+      1: 100044
+    second: Bip001 L Finger21
+  - first:
+      1: 100046
+    second: Bip001 L Finger22
+  - first:
+      1: 100048
+    second: Bip001 L Finger2Nub
+  - first:
+      1: 100050
+    second: Bip001 L Finger3
+  - first:
+      1: 100052
+    second: Bip001 L Finger31
+  - first:
+      1: 100054
+    second: Bip001 L Finger32
+  - first:
+      1: 100056
+    second: Bip001 L Finger3Nub
+  - first:
+      1: 100058
+    second: Bip001 L Finger4
+  - first:
+      1: 100060
+    second: Bip001 L Finger41
+  - first:
+      1: 100062
+    second: Bip001 L Finger42
+  - first:
+      1: 100064
+    second: Bip001 L Finger4Nub
+  - first:
+      1: 100066
+    second: Bip001 L Foot
+  - first:
+      1: 100068
+    second: Bip001 L Forearm
+  - first:
+      1: 100070
+    second: Bip001 L Hand
+  - first:
+      1: 100072
+    second: Bip001 L Thigh
+  - first:
+      1: 100074
+    second: Bip001 L Toe0
+  - first:
+      1: 100076
+    second: Bip001 L Toe0Nub
+  - first:
+      1: 100078
+    second: Bip001 L UpperArm
+  - first:
+      1: 100080
+    second: Bip001 Neck
+  - first:
+      1: 100082
+    second: Bip001 Pelvis
+  - first:
+      1: 100084
+    second: Bip001 R Calf
+  - first:
+      1: 100086
+    second: Bip001 R Clavicle
+  - first:
+      1: 100088
+    second: Bip001 R Finger0
+  - first:
+      1: 100090
+    second: Bip001 R Finger01
+  - first:
+      1: 100092
+    second: Bip001 R Finger02
+  - first:
+      1: 100094
+    second: Bip001 R Finger0Nub
+  - first:
+      1: 100096
+    second: Bip001 R Finger1
+  - first:
+      1: 100098
+    second: Bip001 R Finger11
+  - first:
+      1: 100100
+    second: Bip001 R Finger12
+  - first:
+      1: 100102
+    second: Bip001 R Finger1Nub
+  - first:
+      1: 100104
+    second: Bip001 R Finger2
+  - first:
+      1: 100106
+    second: Bip001 R Finger21
+  - first:
+      1: 100108
+    second: Bip001 R Finger22
+  - first:
+      1: 100110
+    second: Bip001 R Finger2Nub
+  - first:
+      1: 100112
+    second: Bip001 R Finger3
+  - first:
+      1: 100114
+    second: Bip001 R Finger31
+  - first:
+      1: 100116
+    second: Bip001 R Finger32
+  - first:
+      1: 100118
+    second: Bip001 R Finger3Nub
+  - first:
+      1: 100120
+    second: Bip001 R Finger4
+  - first:
+      1: 100122
+    second: Bip001 R Finger41
+  - first:
+      1: 100124
+    second: Bip001 R Finger42
+  - first:
+      1: 100126
+    second: Bip001 R Finger4Nub
+  - first:
+      1: 100128
+    second: Bip001 R Foot
+  - first:
+      1: 100130
+    second: Bip001 R Forearm
+  - first:
+      1: 100132
+    second: Bip001 R Hand
+  - first:
+      1: 100134
+    second: Bip001 R Thigh
+  - first:
+      1: 100136
+    second: Bip001 R Toe0
+  - first:
+      1: 100138
+    second: Bip001 R Toe0Nub
+  - first:
+      1: 100140
+    second: Bip001 R UpperArm
+  - first:
+      1: 100142
+    second: Bip001 Spine
+  - first:
+      1: 100144
+    second: Bip001 Spine1
+  - first:
+      1: 100146
+    second: Bip001 Spine2
+  - first:
+      1: 100148
+    second: Bip001 Jaw
+  - first:
+      1: 100150
+    second: Bip001 JawNub
+  - first:
+      4: 400000
+    second: Coat
+  - first:
+      4: 400002
+    second: //RootNode
+  - first:
+      4: 400004
+    second: Eyes
+  - first:
+      4: 400006
+    second: Face
+  - first:
+      4: 400008
+    second: Hair
+  - first:
+      4: 400010
+    second: Hands
+  - first:
+      4: 400012
+    second: Teeth
+  - first:
+      4: 400014
+    second: Bip001
+  - first:
+      4: 400016
+    second: Bip001 Footsteps
+  - first:
+      4: 400018
+    second: Bip001 Head
+  - first:
+      4: 400020
+    second: Bip001 HeadNub
+  - first:
+      4: 400022
+    second: Bip001 L Calf
+  - first:
+      4: 400024
+    second: Bip001 L Clavicle
+  - first:
+      4: 400026
+    second: Bip001 L Finger0
+  - first:
+      4: 400028
+    second: Bip001 L Finger01
+  - first:
+      4: 400030
+    second: Bip001 L Finger02
+  - first:
+      4: 400032
+    second: Bip001 L Finger0Nub
+  - first:
+      4: 400034
+    second: Bip001 L Finger1
+  - first:
+      4: 400036
+    second: Bip001 L Finger11
+  - first:
+      4: 400038
+    second: Bip001 L Finger12
+  - first:
+      4: 400040
+    second: Bip001 L Finger1Nub
+  - first:
+      4: 400042
+    second: Bip001 L Finger2
+  - first:
+      4: 400044
+    second: Bip001 L Finger21
+  - first:
+      4: 400046
+    second: Bip001 L Finger22
+  - first:
+      4: 400048
+    second: Bip001 L Finger2Nub
+  - first:
+      4: 400050
+    second: Bip001 L Finger3
+  - first:
+      4: 400052
+    second: Bip001 L Finger31
+  - first:
+      4: 400054
+    second: Bip001 L Finger32
+  - first:
+      4: 400056
+    second: Bip001 L Finger3Nub
+  - first:
+      4: 400058
+    second: Bip001 L Finger4
+  - first:
+      4: 400060
+    second: Bip001 L Finger41
+  - first:
+      4: 400062
+    second: Bip001 L Finger42
+  - first:
+      4: 400064
+    second: Bip001 L Finger4Nub
+  - first:
+      4: 400066
+    second: Bip001 L Foot
+  - first:
+      4: 400068
+    second: Bip001 L Forearm
+  - first:
+      4: 400070
+    second: Bip001 L Hand
+  - first:
+      4: 400072
+    second: Bip001 L Thigh
+  - first:
+      4: 400074
+    second: Bip001 L Toe0
+  - first:
+      4: 400076
+    second: Bip001 L Toe0Nub
+  - first:
+      4: 400078
+    second: Bip001 L UpperArm
+  - first:
+      4: 400080
+    second: Bip001 Neck
+  - first:
+      4: 400082
+    second: Bip001 Pelvis
+  - first:
+      4: 400084
+    second: Bip001 R Calf
+  - first:
+      4: 400086
+    second: Bip001 R Clavicle
+  - first:
+      4: 400088
+    second: Bip001 R Finger0
+  - first:
+      4: 400090
+    second: Bip001 R Finger01
+  - first:
+      4: 400092
+    second: Bip001 R Finger02
+  - first:
+      4: 400094
+    second: Bip001 R Finger0Nub
+  - first:
+      4: 400096
+    second: Bip001 R Finger1
+  - first:
+      4: 400098
+    second: Bip001 R Finger11
+  - first:
+      4: 400100
+    second: Bip001 R Finger12
+  - first:
+      4: 400102
+    second: Bip001 R Finger1Nub
+  - first:
+      4: 400104
+    second: Bip001 R Finger2
+  - first:
+      4: 400106
+    second: Bip001 R Finger21
+  - first:
+      4: 400108
+    second: Bip001 R Finger22
+  - first:
+      4: 400110
+    second: Bip001 R Finger2Nub
+  - first:
+      4: 400112
+    second: Bip001 R Finger3
+  - first:
+      4: 400114
+    second: Bip001 R Finger31
+  - first:
+      4: 400116
+    second: Bip001 R Finger32
+  - first:
+      4: 400118
+    second: Bip001 R Finger3Nub
+  - first:
+      4: 400120
+    second: Bip001 R Finger4
+  - first:
+      4: 400122
+    second: Bip001 R Finger41
+  - first:
+      4: 400124
+    second: Bip001 R Finger42
+  - first:
+      4: 400126
+    second: Bip001 R Finger4Nub
+  - first:
+      4: 400128
+    second: Bip001 R Foot
+  - first:
+      4: 400130
+    second: Bip001 R Forearm
+  - first:
+      4: 400132
+    second: Bip001 R Hand
+  - first:
+      4: 400134
+    second: Bip001 R Thigh
+  - first:
+      4: 400136
+    second: Bip001 R Toe0
+  - first:
+      4: 400138
+    second: Bip001 R Toe0Nub
+  - first:
+      4: 400140
+    second: Bip001 R UpperArm
+  - first:
+      4: 400142
+    second: Bip001 Spine
+  - first:
+      4: 400144
+    second: Bip001 Spine1
+  - first:
+      4: 400146
+    second: Bip001 Spine2
+  - first:
+      4: 400148
+    second: Bip001 Jaw
+  - first:
+      4: 400150
+    second: Bip001 JawNub
+  - first:
+      21: 2100000
+    second: defaultMat
+  - first:
+      23: 2300000
+    second: Coat
+  - first:
+      23: 2300002
+    second: Eyes
+  - first:
+      23: 2300004
+    second: Face
+  - first:
+      23: 2300006
+    second: Hair
+  - first:
+      23: 2300008
+    second: Hands
+  - first:
+      23: 2300010
+    second: Teeth
+  - first:
+      33: 3300000
+    second: Coat
+  - first:
+      33: 3300002
+    second: Eyes
+  - first:
+      33: 3300004
+    second: Face
+  - first:
+      33: 3300006
+    second: Hair
+  - first:
+      33: 3300008
+    second: Hands
+  - first:
+      33: 3300010
+    second: Teeth
+  - first:
+      43: 4300000
+    second: Face
+  - first:
+      43: 4300002
+    second: Coat
+  - first:
+      43: 4300004
+    second: Eyes
+  - first:
+      43: 4300006
+    second: Teeth
+  - first:
+      43: 4300008
+    second: Hair
+  - first:
+      43: 4300010
+    second: Hands
+  - first:
+      74: 7400000
+    second: Take 001
+  - first:
+      95: 9500000
+    second: //RootNode
+  - first:
+      137: 13700000
+    second: Coat
+  - first:
+      137: 13700002
+    second: Eyes
+  - first:
+      137: 13700004
+    second: Face
+  - first:
+      137: 13700006
+    second: Hair
+  - first:
+      137: 13700008
+    second: Hands
+  - first:
+      137: 13700010
+    second: Teeth
+  externalObjects: {}
+  materials:
+    materialImportMode: 1
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    rigImportErrors: 
+    rigImportWarnings: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 3
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 1
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 0.06
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 0
+    fileIdsGeneration: 1
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 0
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton:
+    - name: DeadWoman(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: -0.00024047948, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Face
+      parentName: DeadWoman(Clone)
+      position: {x: 0.0023020445, y: 1.4132301, z: -0.0792561}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 2.54, y: 2.54, z: 2.54}
+    - name: Coat
+      parentName: DeadWoman(Clone)
+      position: {x: 0.0023020445, y: 1.4132301, z: -0.0792561}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 2.54, y: 2.54, z: 2.54}
+    - name: Eyes
+      parentName: DeadWoman(Clone)
+      position: {x: -0.053350642, y: 2.8749497, z: 0.10710551}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 2.54, y: 2.54, z: 2.54}
+    - name: Teeth
+      parentName: DeadWoman(Clone)
+      position: {x: 0.0045768274, y: 2.7621725, z: 0.14214355}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 2.54, y: 2.54, z: 2.54}
+    - name: Hair
+      parentName: DeadWoman(Clone)
+      position: {x: 0.0023020445, y: 1.4132301, z: -0.0792561}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 2.54, y: 2.54, z: 2.54}
+    - name: Hands
+      parentName: DeadWoman(Clone)
+      position: {x: 0.0023020445, y: 1.4132301, z: -0.0792561}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 2.54, y: 2.54, z: 2.54}
+    - name: Bip001
+      parentName: DeadWoman(Clone)
+      position: {x: 0.0023020222, y: 1.0953332, z: -0.0917979}
+      rotation: {x: -0.5, y: 0.5, z: 0.5, w: 0.5}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+    - name: Bip001 Footsteps
+      parentName: Bip001
+      position: {x: -0, y: 0, z: -1.0613251}
+      rotation: {x: 0, y: -0, z: -0.7071068, w: 0.7071068}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Bip001 Pelvis
+      parentName: Bip001
+      position: {x: 0, y: 0, z: 0.06723809}
+      rotation: {x: 0.5, y: -0.5, z: -0.5, w: -0.5}
+      scale: {x: 1.0000001, y: 1.0000001, z: 0.99999994}
+    - name: Bip001 R Thigh
+      parentName: Bip001 Pelvis
+      position: {x: -0.0000003720703, y: -0.0000003604431, z: -0.29543927}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      scale: {x: 1.0000002, y: 1, z: 1.0000005}
+    - name: Bip001 R Calf
+      parentName: Bip001 R Thigh
+      position: {x: -0.58455837, y: 0.000000011627197, z: -0.00000003488159}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 0.9999999}
+    - name: Bip001 R Foot
+      parentName: Bip001 R Calf
+      position: {x: -0.37899992, y: 0.000000011627197, z: 0.000000014533996}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1.0000002}
+    - name: Bip001 R Toe0
+      parentName: Bip001 R Foot
+      position: {x: -0.16526608, y: 0.38314545, z: 0.015305699}
+      rotation: {x: 0, y: 0, z: 0.7071068, w: -0.7071068}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Bip001 R Toe0Nub
+      parentName: Bip001 R Toe0
+      position: {x: -0.087432474, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Bip001 L Thigh
+      parentName: Bip001 Pelvis
+      position: {x: 0.0000003720703, y: 0.00000045927428, z: 0.29543924}
+      rotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+      scale: {x: 0.9999999, y: 1, z: 0.9999999}
+    - name: Bip001 L Calf
+      parentName: Bip001 L Thigh
+      position: {x: -0.58456075, y: 0.000000011627197, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.99999964, y: 0.99999964, z: 0.9999998}
+    - name: Bip001 L Foot
+      parentName: Bip001 L Calf
+      position: {x: -0.37876883, y: 0.000000011627197, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 1.0000002, z: 0.9999998}
+    - name: Bip001 L Toe0
+      parentName: Bip001 L Foot
+      position: {x: -0.16526607, y: 0.36947682, z: -0.015305659}
+      rotation: {x: 0, y: 0, z: 0.7071068, w: -0.7071068}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000004}
+    - name: Bip001 L Toe0Nub
+      parentName: Bip001 L Toe0
+      position: {x: -0.08234325, y: 0.0000000029067992, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: -1, y: -1, z: -1}
+    - name: Bip001 Spine
+      parentName: Bip001 Pelvis
+      position: {x: -0.304716, y: -0.005356917, z: 0.00000043692827}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.99999994, z: 1}
+    - name: Bip001 Spine1
+      parentName: Bip001 Spine
+      position: {x: -0.22882538, y: -0.00020823147, z: -9.0837476e-10}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000005, y: 1.0000001, z: 1.0000001}
+    - name: Bip001 Spine2
+      parentName: Bip001 Spine1
+      position: {x: -0.26151463, y: -0.00023428221, z: -7.266998e-10}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 1, z: 1.0000001}
+    - name: Bip001 L Clavicle
+      parentName: Bip001 Spine2
+      position: {x: -0.24510169, y: -0.0016138201, z: 0.12608583}
+      rotation: {x: 0.7071068, y: -0.000000030908623, z: -0.7071068, w: 0.000000030908623}
+      scale: {x: 1, y: 1.0000002, z: 1.0000002}
+    - name: Bip001 L UpperArm
+      parentName: Bip001 L Clavicle
+      position: {x: -0.2711207, y: -0.000000011627197, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 1.0000001, z: 1.0000002}
+    - name: Bip001 L Forearm
+      parentName: Bip001 L UpperArm
+      position: {x: -0.39996368, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.99999976, z: 1}
+    - name: Bip001 L Hand
+      parentName: Bip001 L Forearm
+      position: {x: -0.46222448, y: 0, z: -0.000000093017576}
+      rotation: {x: 0.7071068, y: 0, z: 0, w: -0.7071068}
+      scale: {x: 1.0000002, y: 1, z: 1.0000007}
+    - name: Bip001 L Finger1
+      parentName: Bip001 L Hand
+      position: {x: -0.22648263, y: -0.0016854785, z: -0.068432614}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.99999964, z: 0.9999995}
+    - name: Bip001 L Finger11
+      parentName: Bip001 L Finger1
+      position: {x: -0.055805523, y: -0.00000018603515, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000005, y: 1.0000005, z: 1.000001}
+    - name: Bip001 L Finger12
+      parentName: Bip001 L Finger11
+      position: {x: -0.051399652, y: -0.000000093017576, z: -0.000000046508788}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000004, z: 1.0000004}
+    - name: Bip001 L Finger1Nub
+      parentName: Bip001 L Finger12
+      position: {x: -0.044628065, y: 0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.99999994, z: 0.9999999}
+    - name: Bip001 L Finger2
+      parentName: Bip001 L Hand
+      position: {x: -0.23371643, y: -0.008137364, z: -0.020254903}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.9999995, z: 0.9999993}
+    - name: Bip001 L Finger21
+      parentName: Bip001 L Finger2
+      position: {x: -0.057086375, y: 0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000004, z: 1.0000007}
+    - name: Bip001 L Finger22
+      parentName: Bip001 L Finger21
+      position: {x: -0.05583622, y: 0, z: 0.000000046508788}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000006, z: 1.0000002}
+    - name: Bip001 L Finger2Nub
+      parentName: Bip001 L Finger22
+      position: {x: -0.044323016, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.99999994, z: 0.99999994}
+    - name: Bip001 L Finger3
+      parentName: Bip001 L Hand
+      position: {x: -0.22148378, y: -0.0014492138, z: 0.024980567}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.9999999, z: 0.9999999}
+    - name: Bip001 L Finger31
+      parentName: Bip001 L Finger3
+      position: {x: -0.052899934, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1, z: 1.0000002}
+    - name: Bip001 L Finger32
+      parentName: Bip001 L Finger31
+      position: {x: -0.05443398, y: 0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000006}
+    - name: Bip001 L Finger3Nub
+      parentName: Bip001 L Finger32
+      position: {x: -0.04419321, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Bip001 L Finger4
+      parentName: Bip001 L Hand
+      position: {x: -0.20300546, y: -0.00028658716, z: 0.06370704}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000001, y: 0.99999976, z: 0.9999999}
+    - name: Bip001 L Finger41
+      parentName: Bip001 L Finger4
+      position: {x: -0.047636624, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000001, y: 1.0000002, z: 1.0000004}
+    - name: Bip001 L Finger42
+      parentName: Bip001 L Finger41
+      position: {x: -0.044563603, y: -0.000000093017576, z: 0.000000023254394}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1, z: 0.9999999}
+    - name: Bip001 L Finger4Nub
+      parentName: Bip001 L Finger42
+      position: {x: -0.03340512, y: -0.000000093017576, z: -0.000000023254394}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 0.99999994, z: 1}
+    - name: Bip001 L Finger0
+      parentName: Bip001 L Hand
+      position: {x: -0.06858893, y: 0.020497631, z: -0.04986449}
+      rotation: {x: 0, y: 0.3826835, z: 0, w: -0.9238795}
+      scale: {x: 1.0000001, y: 0.9999999, z: 0.9999999}
+    - name: Bip001 L Finger01
+      parentName: Bip001 L Finger0
+      position: {x: -0.06979285, y: 0.00000018603515, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 0.99999976, z: 1.0000004}
+    - name: Bip001 L Finger02
+      parentName: Bip001 L Finger01
+      position: {x: -0.06667179, y: -0.000000093017576, z: 0.000000093017576}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 1.0000002, z: 0.9999999}
+    - name: Bip001 L Finger0Nub
+      parentName: Bip001 L Finger02
+      position: {x: -0.05767034, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 0.9999999, z: 0.9999999}
+    - name: Bip001 R Clavicle
+      parentName: Bip001 Spine2
+      position: {x: -0.24513963, y: -0.0023769478, z: -0.12608582}
+      rotation: {x: 0.7071068, y: -0.000000030908623, z: 0.7071068, w: -0.000000030908623}
+      scale: {x: 1.0000014, y: 1.0000008, z: 1.0000005}
+    - name: Bip001 R UpperArm
+      parentName: Bip001 R Clavicle
+      position: {x: -0.27112046, y: -0.00000003488159, z: -0.00000018603515}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000001, y: 0.99999976, z: 1.0000005}
+    - name: Bip001 R Forearm
+      parentName: Bip001 R UpperArm
+      position: {x: -0.39980805, y: 0, z: 0.000000093017576}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000001, y: 1.0000002, z: 1.0000001}
+    - name: Bip001 R Hand
+      parentName: Bip001 R Forearm
+      position: {x: -0.4609671, y: -0.00000006976318, z: 0}
+      rotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+      scale: {x: 0.9999999, y: 1, z: 0.99999976}
+    - name: Bip001 R Finger2
+      parentName: Bip001 R Hand
+      position: {x: -0.2340391, y: -0.007961282, z: 0.020755617}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000004, y: 1.0000006, z: 1.0000001}
+    - name: Bip001 R Finger21
+      parentName: Bip001 R Finger2
+      position: {x: -0.056023464, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999995, y: 0.99999976, z: 0.99999976}
+    - name: Bip001 R Finger22
+      parentName: Bip001 R Finger21
+      position: {x: -0.056563057, y: 0.000000093017576, z: 0.000000093017576}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000002}
+    - name: Bip001 R Finger2Nub
+      parentName: Bip001 R Finger22
+      position: {x: -0.045788646, y: -0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: -1, y: -1, z: -1}
+    - name: Bip001 R Finger3
+      parentName: Bip001 R Hand
+      position: {x: -0.23460707, y: -0.0040246844, z: -0.02633495}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1.0000002, z: 1.0000001}
+    - name: Bip001 R Finger31
+      parentName: Bip001 R Finger3
+      position: {x: -0.051061068, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+    - name: Bip001 R Finger32
+      parentName: Bip001 R Finger31
+      position: {x: -0.049601063, y: 0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000001, z: 1.0000001}
+    - name: Bip001 R Finger3Nub
+      parentName: Bip001 R Finger32
+      position: {x: -0.038304172, y: 0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: -1, y: -1, z: -1}
+    - name: Bip001 R Finger1
+      parentName: Bip001 R Hand
+      position: {x: -0.22556455, y: -0.0019445324, z: 0.068461634}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+    - name: Bip001 R Finger11
+      parentName: Bip001 R Finger1
+      position: {x: -0.055439405, y: -0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1, z: 1.0000001}
+    - name: Bip001 R Finger12
+      parentName: Bip001 R Finger11
+      position: {x: -0.052917607, y: 0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.9999999, y: 1, z: 1}
+    - name: Bip001 R Finger1Nub
+      parentName: Bip001 R Finger12
+      position: {x: -0.046455767, y: -0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: -1, y: -1.0000001, z: -1.0000001}
+    - name: Bip001 R Finger4
+      parentName: Bip001 R Hand
+      position: {x: -0.2092996, y: -0.0019494623, z: -0.06288211}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000004, y: 1.0000002, z: 1.0000002}
+    - name: Bip001 R Finger41
+      parentName: Bip001 R Finger4
+      position: {x: -0.05153555, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000005, z: 1.0000001}
+    - name: Bip001 R Finger42
+      parentName: Bip001 R Finger41
+      position: {x: -0.038961437, y: 0.000000093017576, z: 0.000000023254394}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1.0000002}
+    - name: Bip001 R Finger4Nub
+      parentName: Bip001 R Finger42
+      position: {x: -0.031164143, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: -1.0000001, y: -1, z: -1.0000001}
+    - name: Bip001 R Finger0
+      parentName: Bip001 R Hand
+      position: {x: -0.07050714, y: 0.019865299, z: 0.050988097}
+      rotation: {x: 0, y: 0.38268346, z: 0, w: 0.9238795}
+      scale: {x: 1.0000012, y: 1.0000008, z: 1.0000002}
+    - name: Bip001 R Finger01
+      parentName: Bip001 R Finger0
+      position: {x: -0.07140025, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000004}
+    - name: Bip001 R Finger02
+      parentName: Bip001 R Finger01
+      position: {x: -0.06635316, y: 0.000000093017576, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000001, y: 1.0000002, z: 1}
+    - name: Bip001 R Finger0Nub
+      parentName: Bip001 R Finger02
+      position: {x: -0.05773973, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: -1, y: -1.0000001, z: -1.0000001}
+    - name: Bip001 Neck
+      parentName: Bip001 Spine2
+      position: {x: -0.29423487, y: 0.00044529838, z: 0.000000003633499}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000005, y: 1.0000007, z: 1.0000001}
+    - name: Bip001 Head
+      parentName: Bip001 Neck
+      position: {x: -0.11315384, y: 0.0000025579834, z: 0.0000000074486732}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000014, y: 1.0000019, z: 1.0000014}
+    - name: Bip001 HeadNub
+      parentName: Bip001 Head
+      position: {x: -0.48267844, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Bip001 Jaw
+      parentName: Bip001 Head
+      position: {x: -0.07684033, y: 0.1706946, z: 0.000000481802}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1.0000007, y: 1.0000014, z: 1.0000005}
+    - name: Bip001 JawNub
+      parentName: Bip001 Jaw
+      position: {x: -0.19613603, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 0.99999994, y: 0.99999994, z: 1}
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 0.06
+    rootMotionBoneName: 
+    hasTranslationDoF: 1
+    hasExtraRoot: 1
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 0
+  importBlendShapeDeformPercent: 0
+  remapMaterialsIfMaterialImportModeIsNone: 1
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

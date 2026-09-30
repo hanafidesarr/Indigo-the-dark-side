@@ -1,0 +1,72 @@
+# 3ds Max Wavefront OBJ Exporter v0.97b - (c)2007 guruware
+# File Created: 15.12.2014 13:37:13
+
+newmtl Tex_0192_0_dds
+	Ns 10.000000
+	Ni 1.500000
+	d 1.000000
+	Tr 0.000000
+	Tf 1.000000 1.000000 1.000000 
+	illum 2
+	Ka 0.588000 0.588000 0.588000
+	Kd 0.588000 0.588000 0.588000
+	Ks 0.000000 0.000000 0.000000
+	Ke 0.000000 0.000000 0.000000
+	map_Ka D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0192_0.dds
+	map_Kd D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0192_0.dds
+
+newmtl Tex_0193_0_dds
+	Ns 10.000000
+	Ni 1.500000
+	d 1.000000
+	Tr 0.000000
+	Tf 1.000000 1.000000 1.000000 
+	illum 2
+	Ka 0.588000 0.588000 0.588000
+	Kd 0.588000 0.588000 0.588000
+	Ks 0.000000 0.000000 0.000000
+	Ke 0.000000 0.000000 0.000000
+	map_Ka D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0193_0.dds
+	map_Kd D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0193_0.dds
+
+newmtl Tex_0199_0_dds
+	Ns 10.000000
+	Ni 1.500000
+	d 1.000000
+	Tr 0.000000
+	Tf 1.000000 1.000000 1.000000 
+	illum 2
+	Ka 0.588000 0.588000 0.588000
+	Kd 0.588000 0.588000 0.588000
+	Ks 0.000000 0.000000 0.000000
+	Ke 0.000000 0.000000 0.000000
+	map_Ka D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0199_0.dds
+	map_Kd D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0199_0.dds
+
+newmtl Tex_0202_0_dds
+	Ns 10.000000
+	Ni 1.500000
+	d 1.000000
+	Tr 0.000000
+	Tf 1.000000 1.000000 1.000000 
+	illum 2
+	Ka 0.588000 0.588000 0.588000
+	Kd 0.588000 0.588000 0.588000
+	Ks 0.000000 0.000000 0.000000
+	Ke 0.000000 0.000000 0.000000
+	map_Ka D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0202_0.dds
+	map_Kd D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0202_0.dds
+
+newmtl Tex_0205_0_dds
+	Ns 10.000000
+	Ni 1.500000
+	d 1.000000
+	Tr 0.000000
+	Tf 1.000000 1.000000 1.000000 
+	illum 2
+	Ka 0.588000 0.588000 0.588000
+	Kd 0.588000 0.588000 0.588000
+	Ks 0.000000 0.000000 0.000000
+	Ke 0.000000 0.000000 0.000000
+	map_Ka D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0205_0.dds
+	map_Kd D:\Games\Silent Hill Homecoming\Bin\_Ripper\11.12.2014_00.20.11\Frames\Frame0004\Tex_0205_0.dds
