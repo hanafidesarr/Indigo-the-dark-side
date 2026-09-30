@@ -1,44 +1,366 @@
-# Agent Context & Engineering Guidelines
+# INDIGO: THE DARK SIDE — AI AGENT DEVELOPMENT CONTRACT
 
-## Project Metadata
-- **Project Name:** [Nama Game Anda]
-- **Unity Version:** [Contoh: 2022.3 LTS / 6000.x]
-- **Render Pipeline:** [Built-in / URP / HDRP]
-- **Target Platform:** [PC / Mobile / Console / WebGL]
-- **Input System:** [New Input System (`UnityEngine.InputSystem`) / Legacy]
+## 1. Project Identity
 
----
+- **Project:** Indigo: The Dark Side
+- **Engine:** Unity
+- **Genre:** Horror / psychological horror
+- **Primary target:** Mobile
+- **Project origin:** The project is based on the purchased **Eyes of Horror - Mobile Game Template** from the Unity Asset Store.
+- **Important:** Indigo is an existing game project with working template systems plus custom Indigo systems. It is **not** a greenfield Unity project.
 
-## Directory Architecture
-Struktur folder utama mengadopsi pola terisolasi `_Project` agar terpisah dari package bawaan atau Unity Asset Store:
-- `Assets/_Project/Scripts/Core/` : GameManager, State Machine, Save System, Audio.
-- `Assets/_Project/Scripts/Gameplay/` : Mekanik karakter, musuh, interaksi, weapons.
-- `Assets/_Project/Scripts/UI/` : Canvas views, controllers, HUD binders.
-- `Assets/_Project/Scripts/Data/` : ScriptableObjects, Game Configurations.
-- `Assets/_Project/Prefabs/` : Prefab modular terstruktur.
-- `Assets/_Project/ScriptableObjects/` : Instance asset konfigurasi data.
+Before making changes, read the relevant documents in `docs/` and inspect the actual Unity scene/prefab/script references involved in the requested change.
 
 ---
 
-## C# Coding Standard for Agents
-1. **Naming Conventions:**
-   - Private serialized fields: `_camelCase` with attribute (contoh: `[SerializeField] private float _moveSpeed;`).
-   - Private non-serialized fields: `_camelCase`.
-   - Public Properties & Methods: `PascalCase`.
-   - Interfaces: `IInterfaceName` (contoh: `IDamageable`).
-2. **Lifecycle & Performance:**
-   - DILARANG menggunakan `GameObject.Find()` atau `Object.FindObjectOfType()` di dalam method runtime berulang (`Update`, `FixedUpdate`, `LateUpdate`).
-   - Cache komponen via `Awake()` atau `Start()`, atau gunakan dependency injection sederhana / references di inspector.
-   - Hindari memory allocations (boxing, string concatenation berulang, `new` instantiation) di dalam loop game.
-   - Gunakan `TryGetComponent` daripada `GetComponent` berulang untuk menghindari null checks berlebih.
-3. **Safety & Modularity:**
-   - Sertakan `[RequireComponent(typeof(...))]` jika skrip sangat bergantung pada komponen lain di GameObject yang sama.
-   - Gunakan event-driven pattern (C# `event Action` atau ScriptableObject Events) untuk decoupling logic antar sistem.
+## 2. Source-of-Truth Documents
+
+Use these documents as project context:
+
+- `docs/PROJECT_ARCHITECTURE.md` — high-level architecture and ownership boundaries.
+- `docs/SYSTEM_MAP.md` — important systems and their relationships.
+- `docs/STORY_AND_SLEEP_PARALYSIS_FLOW.md` — canonical story/cutscene flow.
+- `docs/SCENE_AND_ENVIRONMENT_GUIDELINES.md` — rules for creating/modifying environments and scenes.
+- `docs/AGENT_WORKFLOW.md` — required workflow for investigating, modifying, and verifying changes.
+
+If the actual Unity project conflicts with a document, **the actual project state is authoritative**. Update the relevant documentation after confirming the new behavior.
 
 ---
 
-## Agent Operational Rules
-Sebelum mengusulkan atau mengedit kode:
-1. **Analisis Dependensi:** Periksa apakah file yang diedit mempengaruhi skrip lain melalui referensi `public` atau `Action`.
-2. **Jangan Hapus Serialization:** Jangan mengubah nama field `[SerializeField]` sembarangan karena akan memutus (reset) referensi objek yang sudah diset di Unity Editor Inspector. Jika nama harus diubah, gunakan `[FormerlySerializedAs("oldName")]`.
-3. **Komentar XML:** Tambahkan ringkasan fungsional (XML Documentation `///`) pada setiap method `public` baru.
+## 3. Three-Tier Code Ownership
+
+### Tier A — Eyes of Horror foundational systems
+
+Located primarily under:
+
+`Assets/HorrorEyes/HE Project/Scripts/`
+
+Examples include:
+
+- `PlayerController`
+- `Enemy`
+- `EnemyCall`
+- `EnemyInteractPoint`
+- `EnemyModes`
+- `EnemyReactionTrigger`
+- `GameControll`
+- `GameEndTrigger`
+- `ItemsSpawner`
+- `LevelsSetup`
+- `SceneLoader`
+- `WayPoints`
+- `Interact`
+- `InteractObject`
+- `Door`
+- `AutomaticDoor`
+- `DoorTrigger`
+- `Inventory`
+- `Item`
+- `Videcam`
+- mobile controller scripts
+
+**Default rule:** do not rewrite, replace, rename, or broadly refactor these systems.
+
+Before modifying a Tier A system:
+1. Identify why the existing behavior is insufficient.
+2. Search for all consumers/references.
+3. Inspect relevant prefabs and scenes.
+4. Determine whether an Indigo custom extension can solve the problem without modifying Tier A.
+5. If a Tier A change is still necessary, keep the smallest possible change and preserve serialized fields/public APIs whenever possible.
+
+### Tier B — Indigo custom systems
+
+Located primarily under:
+
+`Assets/CUSTOM/`
+
+These are the project's custom additions and orchestration layer. Examples:
+
+- `GlobalCutsceneController`
+- `CutsceneTrigger`
+- `CutsceneAutoStart`
+- `SceneTransitionTrigger`
+- `EventStartStopTrigger`
+- `AdvancedGhostJumpScare`
+- `GhostFade`
+- `GhostFade2D`
+- `CameraShake`
+- `LanternFlicker`
+- `InspectableObject`
+- `PlayerInteract`
+- `UIObjectPopup`
+- `TargetDetector`
+- `RandomWalker`
+- `CatMeow`
+- advertising/reward scripts
+- navigation helper scripts
+
+Prefer extending/reusing these systems when the requested feature fits their responsibility.
+
+### Tier C — New features
+
+New code is allowed when existing systems cannot reasonably support the requirement.
+
+New systems must:
+- have a single clear responsibility;
+- reuse existing systems where practical;
+- avoid duplicating functionality already present in Tier A or Tier B;
+- follow the existing project's conventions;
+- preserve Unity Inspector/serialized references;
+- be documented when they become an architectural dependency.
+
+---
+
+## 4. Critical Safety Rules
+
+### Never casually break serialized references
+
+Do not rename or remove fields used by Unity serialization, especially public fields and `[SerializeField]` fields.
+
+If a field must be renamed, prefer:
+
+```csharp
+[FormerlySerializedAs("oldFieldName")]
+```
+
+Only do this after checking the actual field and references.
+
+### Do not create duplicate systems
+
+Before creating a new manager/controller/system, search the project for an existing implementation.
+
+Examples:
+- Do not create another cutscene manager if `GlobalCutsceneController` can perform the job.
+- Do not create another scene transition system if `SceneTransitionTrigger` already owns that behavior.
+- Do not replace `WayPoints`/`NavMeshAgent` behavior with a new navigation framework without an explicit requirement.
+- Do not create another interaction framework when the Eyes of Horror interaction system already handles the required interaction.
+
+### Do not assume a script is unused
+
+A script may be referenced only by:
+- a prefab;
+- a scene component;
+- a UnityEvent in the Inspector;
+- an Animator event;
+- a serialized field;
+- a ScriptableObject;
+- another object configured in the Editor.
+
+Search the project and inspect Unity references before deleting or replacing anything.
+
+### Do not reorganize folders casually
+
+Folder structure can be referenced by humans, tooling, documentation, and Unity assets. Avoid large-scale moves unless explicitly requested.
+
+---
+
+## 5. Unity Scene Safety
+
+Before changing a scene:
+
+1. Identify the scene and its role in the story.
+2. Inspect existing root objects and important child objects.
+3. Identify Player, Camera, UI, lighting, navigation, triggers, spawn points, and gameplay objects.
+4. Identify scripts attached to relevant objects.
+5. Preserve existing references.
+6. Make the smallest change that satisfies the request.
+7. Save the scene only after the configuration is coherent.
+8. Check Unity Console/errors after the change when the environment allows it.
+
+Do not blindly rebuild a scene because it appears visually simple.
+
+---
+
+## 6. Environment Creation Rules
+
+When asked to create an environment/level:
+
+### First inspect
+
+- available prefabs/assets;
+- existing scenes with similar environments;
+- existing materials and lighting conventions;
+- player scale and movement constraints;
+- interaction layers/tags;
+- navigation setup;
+- waypoint conventions;
+- existing horror triggers/events.
+
+### Then build
+
+Prefer existing assets and prefabs.
+
+The environment should consider:
+
+- player spawn;
+- walkable space;
+- colliders;
+- navigation/NavMesh where required;
+- enemy movement/waypoints where required;
+- interaction points;
+- doors and triggers;
+- horror-event trigger locations;
+- camera visibility and player readability;
+- mobile performance.
+
+### Do not
+
+- generate a generic collection of cubes when project assets already exist;
+- replace the project's navigation system unnecessarily;
+- add expensive real-time effects without considering mobile performance;
+- add random gameplay objects without a gameplay purpose;
+- change existing prefab behavior globally when a local scene override is sufficient.
+
+---
+
+## 7. Cutscene Rules
+
+`GlobalCutsceneController` is the central custom cutscene controller.
+
+It already supports concepts including:
+- player locking;
+- mobile controller hiding;
+- camera control;
+- camera restoration;
+- fade;
+- cutscene text/typewriter;
+- audio playback/fade;
+- object show/hide;
+- blink;
+- camera look-at behavior;
+- post-cutscene player spawn;
+- spawn transition/fade.
+
+When adding a cutscene:
+
+1. Check whether `GlobalCutsceneController` can express it with existing `CutsceneStep` behavior.
+2. Reuse `CutsceneTrigger` for player-entered triggers where appropriate.
+3. Reuse `CutsceneAutoStart` for position/transition-dependent automatic starts where appropriate.
+4. Extend the existing controller only when a required behavior genuinely cannot be represented.
+5. Do not create a second global cutscene architecture.
+
+---
+
+## 8. Story Rules
+
+The canonical sleep-paralysis flow currently established for Indigo is:
+
+```text
+TRAIN ACCIDENT
+    ↓
+LIMINAL HOUSE / TRANSITION
+    ↓
+HOUSE
+    ↓
+HOSPITAL BED
+    ↓
+BLINK
+    ↓
+GHOST
+    ↓
+OTHER WORLD
+```
+
+See `docs/STORY_AND_SLEEP_PARALYSIS_FLOW.md` for the detailed interpretation.
+
+Do not silently alter this canonical sequence when implementing unrelated gameplay/environment work.
+
+---
+
+## 9. Player / Enemy / Interaction Rules
+
+The purchased template remains the foundation for player, enemy, interaction, inventory, doors, and navigation behavior.
+
+Important existing patterns include:
+
+- `PlayerController` for player behavior;
+- `Enemy` and related classes for enemy behavior;
+- `WayPoints` for waypoint-based enemy navigation;
+- `NavMeshAgent` for enemy movement;
+- `Interact` / `InteractObject` for interaction;
+- `Door`, `AutomaticDoor`, and `DoorTrigger` for door behavior;
+- `Inventory` / `Item` for item handling.
+
+When implementing new gameplay, integrate with these systems instead of creating parallel versions.
+
+---
+
+## 10. Coding Standards
+
+1. Private serialized fields should use `_camelCase` when introducing new fields.
+2. Private fields should use `_camelCase`.
+3. Public methods/properties/classes use `PascalCase`.
+4. Interfaces use `IInterfaceName`.
+5. Avoid `GameObject.Find()` and repeated global searches in `Update`, `FixedUpdate`, or `LateUpdate`.
+6. Cache frequently used references.
+7. Avoid unnecessary allocations in per-frame loops.
+8. Use `TryGetComponent` where appropriate.
+9. Use `[RequireComponent]` when a same-object dependency is mandatory.
+10. Keep responsibilities focused.
+11. Add XML documentation to new public methods when the method becomes part of a reusable system/API.
+
+Do not mechanically refactor existing template code just to make it conform to these rules. Preserve working behavior unless the task explicitly requires refactoring.
+
+---
+
+## 11. Agent Decision Protocol
+
+For every non-trivial request, internally answer:
+
+1. What scene/system is being changed?
+2. Is it Tier A, Tier B, or Tier C?
+3. What existing scripts/prefabs/scenes depend on it?
+4. Can the feature be implemented using existing systems?
+5. What Inspector/serialized references could be affected?
+6. Does the change affect the canonical story flow?
+7. Does the change affect mobile performance?
+8. How will the result be verified?
+
+If critical information is missing, inspect the project first rather than guessing.
+
+---
+
+## 12. Definition of Done
+
+A task is not complete merely because code compiles.
+
+For a code task:
+- compile errors are addressed;
+- affected references are considered;
+- behavior is consistent with existing systems;
+- no unnecessary duplicate system was introduced.
+
+For a scene/environment task:
+- objects are correctly placed;
+- colliders/navigation are considered;
+- required references are assigned;
+- triggers/interactions are wired;
+- scene flow remains coherent;
+- scene is saved;
+- Console is checked when possible.
+
+For a story/cutscene task:
+- the intended sequence is explicit;
+- existing cutscene infrastructure is reused;
+- player/camera state is restored correctly;
+- transition behavior is checked.
+
+---
+
+## 13. Change Discipline
+
+Prefer small, reversible changes.
+
+Before a significant change, state:
+- what will change;
+- why it is needed;
+- which existing system will be reused;
+- what could be affected.
+
+After the change, report:
+- files/scenes changed;
+- behavior changed;
+- verification performed;
+- any remaining uncertainty.
+
+Do not claim Unity behavior was verified if Unity Editor was not actually available for verification.
