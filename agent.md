@@ -152,6 +152,13 @@ Search the project and inspect Unity references before deleting or replacing any
 
 Folder structure can be referenced by humans, tooling, documentation, and Unity assets. Avoid large-scale moves unless explicitly requested.
 
+### WAYPOINT / ENEMY SAFETY RULE
+
+1. **Single `WayPoints` Component Limitation:** `Enemy.cs` locates its patrol container using `FindObjectOfType<WayPoints>()`. Never place multiple GameObjects with `WayPoints.cs` attached in a single scene, as this creates non-deterministic binding across arbitrary areas. All patrol points in a scene must be child transforms of the single scene-wide `WayPoints` container object.
+2. **Environment vs Enemy System Separation:** Separate environment creation from enemy integration. When building new rooms or level areas, place patrol locations as standard `Transform` children (`Point_01`, `Point_02`, etc.) inside the environment container. Do NOT attach `WayPoints.cs` to room containers.
+3. **Enemy Auto-Disable in `GameControll`:** Do NOT place or spawn `Enemy` prefabs during room/environment construction. `GameControll.Awake()` automatically deactivates all scene `Enemy` GameObjects unless registered in `GameControll.m_enemyModes`. Enemy integration must be a separate, explicit task.
+4. **NavMesh Layer Mask Assignment:** Always assign environment walkable geometry to the layer mask expected by the scene's `NavMeshSurface` (e.g., Layer 15 in `Sleep_Paralysis.unity`) before triggering a NavMesh bake.
+
 ---
 
 ## 5. Unity Scene Safety
@@ -274,8 +281,9 @@ The purchased template remains the foundation for player, enemy, interaction, in
 Important existing patterns include:
 
 - `PlayerController` for player behavior;
-- `Enemy` and related classes for enemy behavior;
-- `WayPoints` for waypoint-based enemy navigation;
+- `Enemy` and related classes for enemy behavior (`Enemy.cs` expects a single scene-wide `WayPoints` container via `FindObjectOfType<WayPoints>()`);
+- `WayPoints` for waypoint-based enemy navigation (must maintain a single root `WayPoints` component per scene holding area sub-transforms);
+- `GameControll` for game state and enemy mode management (automatically deactivates unregistered `Enemy` objects at `Awake()`);
 - `NavMeshAgent` for enemy movement;
 - `Interact` / `InteractObject` for interaction;
 - `Door`, `AutomaticDoor`, and `DoorTrigger` for door behavior;

@@ -68,8 +68,8 @@ Therefore, scene behavior cannot be understood by reading C# alone. Inspector re
 | System | Main implementation | Role |
 |---|---|---|
 | Player | `PlayerController` | Player movement/state foundation |
-| Enemy | `Enemy` + enemy scripts | Horror enemy behavior |
-| Navigation | `NavMeshAgent` + `WayPoints` | Enemy navigation |
+| Enemy | `Enemy` + enemy scripts | Horror enemy behavior (requires registration in `GameControll`) |
+| Navigation | `NavMeshAgent` + `WayPoints` | Enemy navigation (single `WayPoints` container per scene) |
 | Interaction | `Interact`, `InteractObject` | Object/item interaction |
 | Doors | `Door`, `AutomaticDoor`, `DoorTrigger` | Door interaction |
 | Inventory | `Inventory`, `Item` | Item handling |
@@ -81,6 +81,12 @@ Therefore, scene behavior cannot be understood by reading C# alone. Inspector re
 | Inspection | `InspectableObject`, `UIObjectPopup` | Custom inspection/popup interactions |
 | Lighting | `LanternFlicker` | Horror lighting effect |
 | Sleep paralysis | `CatMeow` + scene/cutscene configuration | Sleep-paralysis atmosphere/behavior |
+
+## Enemy and Waypoint Architecture Constraints
+
+1. **Single `WayPoints` Container per Scene:** `Enemy.cs` queries the scene using `FindObjectOfType<WayPoints>()` at `Awake()` and uses its child transforms as patrol destinations. Placing multiple `WayPoints` components in a single scene results in non-deterministic waypoint binding. For multi-area levels, all patrol points must be child transforms under a single scene-wide `WayPoints` root object.
+2. **`GameControll` Enemy Auto-Disable:** `GameControll.Awake()` automatically deactivates all `Enemy` GameObjects in the scene unless they are explicitly registered in `m_enemyModes`. AI agents creating new level areas must NOT instantiate `Enemy` prefabs until explicit integration testing is conducted.
+3. **Environment vs. AI Integration Boundary:** Level geometry construction (walls, floors, colliders, NavMesh, transform waypoints) must be kept strictly distinct from Enemy AI instantiation.
 
 ## What is not yet fully documented
 

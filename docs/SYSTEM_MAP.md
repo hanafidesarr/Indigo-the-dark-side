@@ -59,16 +59,30 @@ Do not create a second transition framework unless the existing one cannot suppo
 
 ## 4. Enemy and navigation
 
-The template enemy architecture uses `Enemy` and related enemy classes.
+The template enemy architecture uses `Enemy` and related enemy classes (`MonsterCannibal`, `DeadWoman`, etc.).
 
-`WayPoints` provides waypoint data and the enemy uses navigation infrastructure such as `NavMeshAgent`.
+### Critical Architectural Constraints:
 
-Environment creation must therefore account for:
-- walkable surfaces;
-- NavMesh availability;
-- waypoint placement where required;
+1. **`WayPoints` Single-Container Constraint:** `Enemy.cs` acquires its patrol points at `Awake()` via `FindObjectOfType<WayPoints>()`.
+   - Never add multiple `WayPoints` components to a single scene.
+   - All patrol points must be child transforms (`Point_01`, `Point_02`, etc.) under the scene's single `WayPoints` container object.
+   - For multi-room or multi-area environments, organize patrol points into child groups (e.g. `EnemyWayPoints/Room1/Point_01`) under the root `WayPoints` object.
+
+2. **`GameControll` Auto-Disable Rule:** `GameControll.Awake()` iterates through all `Enemy` components in the scene and automatically disables them (`gameObject.SetActive(false)`) unless they are registered in `GameControll.m_enemyModes`. Unregistered test enemies placed in a scene will be deactivated immediately upon entering Play mode.
+
+3. **`NavMeshSurface` Configuration:**
+   - Active `NavMeshSurface` configuration observed in `Sleep_Paralysis.unity`:
+     - `CollectObjects` = `All` (`m_CollectObjects: 0`)
+     - `UseGeometry` = `PhysicsColliders` (`m_UseGeometry: 1`)
+     - `Layer Mask` = Layer 15 (`m_LayerMask: 32768`)
+   - Environment geometry (floors, ramps) MUST be assigned to Layer 15 (or the configured NavMesh layer mask) and have active `Collider` components to be included in NavMesh bakes.
+
+Environment creation must account for:
+- walkable surfaces assigned to Layer 15;
+- NavMesh availability and valid bake state;
+- waypoint transform placement (without attaching `WayPoints.cs` to room containers);
 - enemy spawn/navigation space;
-- obstacles that intentionally affect movement.
+- physical colliders blocking non-walkable areas.
 
 ## 5. Interaction
 

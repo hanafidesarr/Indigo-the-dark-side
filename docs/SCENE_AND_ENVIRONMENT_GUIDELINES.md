@@ -70,13 +70,13 @@ Maintain sufficient space for the actual `PlayerController` movement and camera.
 
 ## Navigation
 
-If an environment is intended to contain enemies:
+If an environment is intended to contain walkable surfaces or enemies:
 
-- ensure walkable areas are compatible with the project's navigation setup;
-- preserve required `NavMeshAgent` behavior;
-- place `WayPoints` where the enemy system expects them;
-- avoid accidental disconnected navigation islands;
-- ensure furniture/props that should block movement have appropriate collision.
+- **Layer Mask Assignment:** Ensure walkable environment floors/surfaces are assigned to the layer mask targeted by the scene's `NavMeshSurface` (Layer 15 in `Sleep_Paralysis.unity`). Geometry on untargeted layers will be ignored during NavMesh bakes.
+- **Physics Colliders:** `NavMeshSurface` uses `UseGeometry = PhysicsColliders`. All walkable floors and obstacle walls MUST have active `Collider` components attached.
+- **Waypoint Container Constraint:** `Enemy.cs` queries the scene using `FindObjectOfType<WayPoints>()` at `Awake()`. Do NOT attach a `WayPoints.cs` component to individual room containers. Keep room waypoints as simple `Transform` objects (`Point_01`, `Point_02`, etc.) under the room hierarchy, or register them under the single scene-wide `WayPoints` container object.
+- **Navigation Continuity:** Ensure room floors overlap or seamlessly connect with adjacent walkable areas to avoid creating disconnected navigation islands.
+- **Colliders for Obstacles:** Ensure furniture and props intended to block movement have valid colliders on non-walkable layers.
 
 ## Interactions
 

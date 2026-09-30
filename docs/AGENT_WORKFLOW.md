@@ -120,35 +120,48 @@ Potential follow-up:
 
 Never claim a runtime test was performed when the Unity Editor was not actually run.
 
-## Environment-agent workflow
+## Environment-agent workflow (10-Step Protocol)
 
-When asked to create an environment, use this sequence:
+When creating or expanding an environment, follow this strict 10-step protocol:
 
 ```text
-Understand gameplay requirement
+1. Understand Request & Inspect Scene Context
         ↓
-Inspect existing assets/prefabs
+2. Inspect Existing Assets & Prefabs
         ↓
-Inspect similar scene
+3. Verify Player Scale & Boundaries
         ↓
-Inspect player/camera scale
+4. Create Isolated Root Environment GameObject
         ↓
-Plan room/layout
+5. Build Modular Geometry with Physics Colliders
         ↓
-Create/instantiate environment
+6. Assign Layer Mask for NavMesh Baking (Layer 15)
         ↓
-Configure colliders
+7. Bake & Validate NavMesh Integration
         ↓
-Configure navigation
+8. Place Transform-Only Patrol Waypoints (No WayPoints.cs)
         ↓
-Configure interaction
+9. Integrate Triggers, Doors & Cutscene Points
         ↓
-Configure horror triggers/events
-        ↓
-Check mobile cost
-        ↓
-Test/save
+10. Verify Incremental Steps & Save Scene
 ```
+
+### Protocol Guidelines:
+
+1. **Step 1 — Understand & Inspect:** Identify active scene name, root GameObjects, player position, camera setup, and existing triggers before modifying the scene.
+2. **Step 2 — Asset Inspection:** Search project for reusable environment prefabs before generating primitive geometry.
+3. **Step 3 — Scale & Bounds:** Check player height ($1.8\text{m}$), radius, and doorway clearance ($>1.2\text{m}$).
+4. **Step 4 — Environment Container:** Create a single root container object (e.g. `AI_Test_Environment`) at `(0, 0, 0)`. All new environment geometry MUST be parented under this object.
+5. **Step 5 — Modular Geometry:** Construct floors, walls, and structures. Ensure all solid objects have valid `Collider` components.
+6. **Step 6 — Layer Mask Assignment:** Assign walkable floors/surfaces to the layer mask targeted by the scene's `NavMeshSurface` (Layer 15 in `Sleep_Paralysis.unity`). Geometry on other layers will be ignored during bakes.
+7. **Step 7 — NavMesh Integration:** Trigger `NavMeshSurface.BuildNavMesh()`. Sample NavMesh at ground level ($Y \approx 0.05\text{m}$) to confirm walkable surface.
+8. **Step 8 — Transform-Only Waypoints:** Place patrol points as plain `Transform` objects (`Point_01`, `Point_02`, etc.) inside the environment hierarchy. **Do NOT** attach `WayPoints.cs` component (to prevent `FindObjectOfType<WayPoints>()` conflicts).
+9. **Step 9 — Triggers & Events:** Connect interactions, doors, `CutsceneTrigger`, or `SceneTransitionTrigger` components using existing Tier B controllers.
+10. **Step 10 — Incremental Verification:** Verify scene compilation, confirm zero modifications to existing objects outside your root container, save scene, and report results.
+
+### Incremental Verification Principle:
+
+Always verify changes incrementally after each phase (Geometry -> Layer -> NavMesh -> Waypoint Transforms -> AI Integration). Never execute all phases simultaneously without intermediate validation.
 
 ## Important principle
 

@@ -9,6 +9,7 @@ This directory contains the project context used by AI coding/game-development a
 - `STORY_AND_SLEEP_PARALYSIS_FLOW.md` — canonical story sequence.
 - `SCENE_AND_ENVIRONMENT_GUIDELINES.md` — scene/environment rules.
 - `AGENT_WORKFLOW.md` — step-by-step agent operating procedure.
+- `CONTROLLED_ENVIRONMENT_TEST.md` — log of controlled Unity tests (Tests 1–7) and architectural insights.
 
 ## How to use
 
