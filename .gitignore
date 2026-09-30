@@ -48,3 +48,9 @@ Desktop.ini
 # AssetBundles & Burst Debug
 [Aa]sset[Bb]undles/
 *_BurstDebugInformation_DoNotShip/
+
+# Compressed archives inside Assets
+*.zip
+*.7z
+*.rar
+*.unitypackage
