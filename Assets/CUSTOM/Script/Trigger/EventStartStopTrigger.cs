@@ -233,6 +233,8 @@ public class EventStartStopTrigger : MonoBehaviour
         // Pastikan object yang dikontrol berada dalam kondisi OFF
         // ketika game dimulai.
         SetObjectsActive(false);
+
+        HideCanvasHierarchyIfFinished();
     }
 
 
@@ -328,6 +330,8 @@ public class EventStartStopTrigger : MonoBehaviour
 
         hasStarted = true;
         eventRunning = true;
+
+        EnsureCanvasHierarchyActive();
 
 
         // =====================================================
@@ -488,6 +492,7 @@ public class EventStartStopTrigger : MonoBehaviour
 
             if (!string.IsNullOrEmpty(stopMessage))
             {
+                EnsureCanvasHierarchyActive();
                 LocalizationManager.EnsureFontForLanguage(eventText, defaultEventFont);
                 eventText.gameObject.SetActive(true);
 
@@ -497,7 +502,12 @@ public class EventStartStopTrigger : MonoBehaviour
             else
             {
                 eventText.gameObject.SetActive(false);
+                HideCanvasHierarchyIfFinished();
             }
+        }
+        else
+        {
+            HideCanvasHierarchyIfFinished();
         }
 
 
@@ -565,6 +575,8 @@ public class EventStartStopTrigger : MonoBehaviour
 
     private IEnumerator ShowStartText()
     {
+        EnsureCanvasHierarchyActive();
+
         if (eventText != null)
         {
             LocalizationManager.EnsureFontForLanguage(eventText, defaultEventFont);
@@ -618,8 +630,12 @@ public class EventStartStopTrigger : MonoBehaviour
             }
         }
 
-
         textCoroutine = null;
+
+        if (!eventRunning || string.IsNullOrEmpty(stopMessage))
+        {
+            HideCanvasHierarchyIfFinished();
+        }
     }
 
 
@@ -636,6 +652,7 @@ public class EventStartStopTrigger : MonoBehaviour
         if (fadeCanvasGroup == null)
             yield break;
 
+        EnsureCanvasHierarchyActive();
 
         fadeCanvasGroup.blocksRaycasts = true;
 
@@ -649,6 +666,7 @@ public class EventStartStopTrigger : MonoBehaviour
             {
                 fadeCanvasGroup.blocksRaycasts =
                     false;
+                HideCanvasHierarchyIfFinished();
             }
 
 
@@ -694,6 +712,7 @@ public class EventStartStopTrigger : MonoBehaviour
         {
             fadeCanvasGroup.blocksRaycasts =
                 false;
+            HideCanvasHierarchyIfFinished();
         }
     }
 
@@ -705,5 +724,53 @@ public class EventStartStopTrigger : MonoBehaviour
     public bool IsEventRunning()
     {
         return eventRunning;
+    }
+
+
+    // =========================================================
+    // CANVAS HIERARCHY MANAGEMENT
+    // =========================================================
+
+    private void EnsureCanvasHierarchyActive()
+    {
+        ActivateHierarchy(eventText != null ? eventText.transform : null);
+        ActivateHierarchy(fadeCanvasGroup != null ? fadeCanvasGroup.transform : null);
+    }
+
+    private void ActivateHierarchy(Transform t)
+    {
+        while (t != null)
+        {
+            if (!t.gameObject.activeSelf)
+            {
+                t.gameObject.SetActive(true);
+            }
+            t = t.parent;
+        }
+    }
+
+    private void HideCanvasHierarchyIfFinished()
+    {
+        if (fadeCanvasGroup != null)
+        {
+            fadeCanvasGroup.alpha = 0f;
+            fadeCanvasGroup.blocksRaycasts = false;
+        }
+        if (eventText != null)
+        {
+            eventText.text = "";
+            eventText.gameObject.SetActive(false);
+        }
+
+        Transform rootCanvasGlobal = null;
+        if (eventText != null && eventText.transform.root != null && eventText.transform.root.name.Contains("CANVAS GLOBAL"))
+            rootCanvasGlobal = eventText.transform.root;
+        else if (fadeCanvasGroup != null && fadeCanvasGroup.transform.root != null && fadeCanvasGroup.transform.root.name.Contains("CANVAS GLOBAL"))
+            rootCanvasGlobal = fadeCanvasGroup.transform.root;
+
+        if (rootCanvasGlobal != null)
+        {
+            rootCanvasGlobal.gameObject.SetActive(false);
+        }
     }
 }

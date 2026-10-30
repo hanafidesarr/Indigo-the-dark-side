@@ -330,6 +330,8 @@ public class GlobalCutsceneController : MonoBehaviour
         if (isPlaying)
             return;
 
+        EnsureCanvasHierarchyActive();
+
         StartCoroutine(
             PlayCutsceneRoutine()
         );

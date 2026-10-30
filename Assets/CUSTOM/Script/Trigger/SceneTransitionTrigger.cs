@@ -332,6 +332,8 @@ public class SceneTransitionTrigger : MonoBehaviour
             // Tandai bahwa trigger sudah digunakan.
             hasTriggered = true;
 
+            EnsureCanvasHierarchyActive();
+
 
             // =================================================
             // AUDIO LANGSUNG SAAT TRIGGER
@@ -796,6 +798,8 @@ public class SceneTransitionTrigger : MonoBehaviour
 
     IEnumerator StartTransitionWithDelay()
     {
+        EnsureCanvasHierarchyActive();
+
         // =====================================================
         // PRE TRIGGER TEXT
         // =====================================================
