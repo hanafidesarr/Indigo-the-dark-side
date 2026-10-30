@@ -657,34 +657,99 @@ public static class CustomTreeBuilder
         return mesh;
     }
 
+    private static Mesh CombineTrunkAndCanopy(string meshName, Mesh trunkMesh, Mesh canopyMesh)
+    {
+        string path = $"{MeshDir}/{meshName}.asset";
+        Mesh combined = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (combined == null)
+        {
+            combined = new Mesh();
+            combined.name = meshName;
+            AssetDatabase.CreateAsset(combined, path);
+        }
+        combined.Clear();
+
+        if (canopyMesh == null)
+        {
+            combined.vertices = trunkMesh.vertices;
+            combined.normals = trunkMesh.normals;
+            combined.uv = trunkMesh.uv;
+            combined.triangles = trunkMesh.triangles;
+            combined.subMeshCount = 1;
+            combined.SetTriangles(trunkMesh.triangles, 0);
+        }
+        else
+        {
+            Vector3[] tVerts = trunkMesh.vertices;
+            Vector3[] tNorms = trunkMesh.normals;
+            Vector2[] tUVs = trunkMesh.uv;
+            int[] tTris = trunkMesh.triangles;
+
+            Vector3[] cVerts = canopyMesh.vertices;
+            Vector3[] cNorms = canopyMesh.normals;
+            Vector2[] cUVs = canopyMesh.uv;
+            int[] cTris = canopyMesh.triangles;
+
+            int totalVerts = tVerts.Length + cVerts.Length;
+            Vector3[] allVerts = new Vector3[totalVerts];
+            Vector3[] allNorms = new Vector3[totalVerts];
+            Vector2[] allUVs = new Vector2[totalVerts];
+
+            System.Array.Copy(tVerts, 0, allVerts, 0, tVerts.Length);
+            System.Array.Copy(tNorms, 0, allNorms, 0, tNorms.Length);
+            System.Array.Copy(tUVs, 0, allUVs, 0, tUVs.Length);
+
+            int offset = tVerts.Length;
+            for (int i = 0; i < cVerts.Length; i++)
+            {
+                allVerts[offset + i] = cVerts[i];
+                allNorms[offset + i] = cNorms[i];
+                allUVs[offset + i] = cUVs[i];
+            }
+
+            int[] offsetCTris = new int[cTris.Length];
+            for (int i = 0; i < cTris.Length; i++)
+            {
+                offsetCTris[i] = cTris[i] + offset;
+            }
+
+            combined.vertices = allVerts;
+            combined.normals = allNorms;
+            combined.uv = allUVs;
+
+            combined.subMeshCount = 2;
+            combined.SetTriangles(tTris, 0);       // Submesh 0 = Batang
+            combined.SetTriangles(offsetCTris, 1); // Submesh 1 = Dedaunan
+        }
+
+        combined.RecalculateBounds();
+        EditorUtility.SetDirty(combined);
+        return combined;
+    }
+
     private static GameObject CreateTreePrefab(string prefabName, Mesh trunkMesh, Mesh canopyMesh, Material trunkMat, Material canopyMat, float height, float radius)
     {
         string path = $"{PrefabDir}/{prefabName}.prefab";
 
         GameObject rootGO = new GameObject(prefabName);
 
-        GameObject trunkGO = new GameObject("Trunk");
-        trunkGO.transform.SetParent(rootGO.transform);
-        trunkGO.transform.localPosition = Vector3.zero;
-        MeshFilter mfTrunk = trunkGO.AddComponent<MeshFilter>();
-        mfTrunk.sharedMesh = trunkMesh;
-        MeshRenderer mrTrunk = trunkGO.AddComponent<MeshRenderer>();
-        mrTrunk.sharedMaterial = trunkMat;
-        mrTrunk.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-        mrTrunk.receiveShadows = true;
+        // Satukan trunk dan canopy ke Root GameObject agar valid 100% untuk Unity Terrain Tree Engine
+        Mesh combinedMesh = CombineTrunkAndCanopy($"Mesh_{prefabName}_Combined", trunkMesh, canopyMesh);
 
+        MeshFilter mf = rootGO.AddComponent<MeshFilter>();
+        mf.sharedMesh = combinedMesh;
+
+        MeshRenderer mr = rootGO.AddComponent<MeshRenderer>();
         if (canopyMesh != null && canopyMat != null)
         {
-            GameObject canopyGO = new GameObject("Canopy");
-            canopyGO.transform.SetParent(rootGO.transform);
-            canopyGO.transform.localPosition = Vector3.zero;
-            MeshFilter mfCanopy = canopyGO.AddComponent<MeshFilter>();
-            mfCanopy.sharedMesh = canopyMesh;
-            MeshRenderer mrCanopy = canopyGO.AddComponent<MeshRenderer>();
-            mrCanopy.sharedMaterial = canopyMat;
-            mrCanopy.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
-            mrCanopy.receiveShadows = true;
+            mr.sharedMaterials = new Material[] { trunkMat, canopyMat };
         }
+        else
+        {
+            mr.sharedMaterials = new Material[] { trunkMat };
+        }
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        mr.receiveShadows = true;
 
         CapsuleCollider col = rootGO.AddComponent<CapsuleCollider>();
         col.center = new Vector3(0f, height * 0.35f, 0f);

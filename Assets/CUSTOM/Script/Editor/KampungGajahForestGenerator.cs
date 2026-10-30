@@ -446,33 +446,69 @@ public static class KampungGajahForestGenerator
     {
         TerrainData td = terrain.terrainData;
 
-        // Rumput Billboard dengan warna hijau lumut gelap alami
-        Texture2D grassTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/prefab/Accesories/TREE/grass-green/textures/Grass_green.png");
+        // 1. Set Detail Resolution TERLEBIH DAHULU agar tidak me-reset layer
+        int res = DetailResolution;
+        td.SetDetailResolution(res, 16);
+
+        // 2. Pastikan Texture Importer Rumput mendukung transparansi Terrain
+        string grassPath = "Assets/CUSTOM/prefab/Accesories/TREE/grass-green/textures/Grass_green.png";
+        TextureImporter ti = AssetImporter.GetAtPath(grassPath) as TextureImporter;
+        if (ti != null)
+        {
+            bool needReimport = false;
+            if (!ti.alphaIsTransparency) { ti.alphaIsTransparency = true; needReimport = true; }
+            if (!ti.isReadable) { ti.isReadable = true; needReimport = true; }
+            if (needReimport) ti.SaveAndReimport();
+        }
+
+        Texture2D grassTex = AssetDatabase.LoadAssetAtPath<Texture2D>(grassPath);
+        GameObject grassMeshPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Accesories/TREE/LowPolyGrass1.fbx");
 
         List<DetailPrototype> detailProtoList = new List<DetailPrototype>();
-        int grassIdx = -1;
+        int grassBillboardIdx = -1;
+        int grassMeshIdx = -1;
 
+        // Prototype 0: Rumput Billboard Hutan Alami
         if (grassTex != null)
         {
             DetailPrototype dpGrass = new DetailPrototype();
             dpGrass.prototypeTexture = grassTex;
             dpGrass.renderMode = DetailRenderMode.GrassBillboard;
             dpGrass.minWidth = 1.3f;
-            dpGrass.maxWidth = 2.0f;
+            dpGrass.maxWidth = 2.2f;
             dpGrass.minHeight = 1.0f;
-            dpGrass.maxHeight = 1.6f;
+            dpGrass.maxHeight = 1.8f;
             dpGrass.noiseSpread = 0.1f;
-            dpGrass.healthyColor = new Color(0.28f, 0.35f, 0.20f); // Hijau lumut hutan gelap
-            dpGrass.dryColor = new Color(0.36f, 0.28f, 0.18f);     // Cokelat tanah basah
+            dpGrass.healthyColor = new Color(0.30f, 0.38f, 0.22f); // Hijau lumut hutan
+            dpGrass.dryColor = new Color(0.38f, 0.30f, 0.18f);     // Cokelat tanah basah
             detailProtoList.Add(dpGrass);
-            grassIdx = detailProtoList.Count - 1;
+            grassBillboardIdx = detailProtoList.Count - 1;
         }
 
-        td.detailPrototypes = detailProtoList.ToArray();
-        td.SetDetailResolution(DetailResolution, 16);
+        // Prototype 1: Rumput 3D Mesh
+        if (grassMeshPrefab != null)
+        {
+            DetailPrototype dpMesh = new DetailPrototype();
+            dpMesh.prototype = grassMeshPrefab;
+            dpMesh.usePrototypeMesh = true;
+            dpMesh.renderMode = DetailRenderMode.VertexLit;
+            dpMesh.minWidth = 1.1f;
+            dpMesh.maxWidth = 1.6f;
+            dpMesh.minHeight = 0.9f;
+            dpMesh.maxHeight = 1.5f;
+            dpMesh.noiseSpread = 0.15f;
+            dpMesh.healthyColor = new Color(0.32f, 0.40f, 0.24f);
+            dpMesh.dryColor = new Color(0.35f, 0.28f, 0.18f);
+            detailProtoList.Add(dpMesh);
+            grassMeshIdx = detailProtoList.Count - 1;
+        }
 
-        int res = DetailResolution;
-        int[,] grassLayer = (grassIdx >= 0) ? new int[res, res] : null;
+        // 3. Pasangkan Detail Prototypes
+        td.detailPrototypes = detailProtoList.ToArray();
+
+        // 4. Lukis Kepadatan Rumput di Seluruh Hutan (Bersih di Jalan Setapak)
+        int[,] billboardLayer = (grassBillboardIdx >= 0) ? new int[res, res] : null;
+        int[,] meshLayer = (grassMeshIdx >= 0) ? new int[res, res] : null;
 
         for (int y = 0; y < res; y++)
         {
@@ -483,27 +519,43 @@ public static class KampungGajahForestGenerator
                 float roadDist = GetDistanceToRoadNetwork(worldX, worldZ);
                 float fireDist = GetDistanceToNearestFire(worldX, worldZ);
 
-                if (grassLayer != null)
+                // Rumput Billboard
+                if (billboardLayer != null)
                 {
-                    if (roadDist < 2.0f)
+                    if (roadDist < 2.2f)
                     {
-                        grassLayer[y, x] = 0; // Bersih di jalan
+                        billboardLayer[y, x] = 0; // Bebas rumput di jalan
                     }
                     else if (fireDist < 6.0f)
                     {
-                        grassLayer[y, x] = (Random.value < 0.2f) ? 1 : 0; // Hangus di dekat api
+                        billboardLayer[y, x] = (Random.value < 0.2f) ? 1 : 0; // Hangus di dekat api
                     }
                     else
                     {
-                        float perlin = Mathf.PerlinNoise(worldX * 0.08f, worldZ * 0.08f);
-                        grassLayer[y, x] = (perlin > 0.3f) ? Random.Range(6, 12) : Random.Range(2, 5);
+                        float perlin = Mathf.PerlinNoise(worldX * 0.06f, worldZ * 0.06f);
+                        billboardLayer[y, x] = (perlin > 0.28f) ? Random.Range(7, 14) : Random.Range(2, 6);
+                    }
+                }
+
+                // Rumput Mesh 3D Tambahan di Hutan Lebat
+                if (meshLayer != null)
+                {
+                    if (roadDist < 3.0f || fireDist < 8.0f)
+                    {
+                        meshLayer[y, x] = 0;
+                    }
+                    else
+                    {
+                        float perlin = Mathf.PerlinNoise(worldX * 0.09f + 50f, worldZ * 0.09f + 50f);
+                        meshLayer[y, x] = (perlin > 0.45f) ? Random.Range(2, 5) : 0;
                     }
                 }
             }
         }
 
-        if (grassLayer != null) td.SetDetailLayer(0, 0, grassIdx, grassLayer);
-        Debug.Log("[KampungGajah] Detail Rumput Rimbun berhasil dipasang.");
+        if (billboardLayer != null) td.SetDetailLayer(0, 0, grassBillboardIdx, billboardLayer);
+        if (meshLayer != null) td.SetDetailLayer(0, 0, grassMeshIdx, meshLayer);
+        Debug.Log("[KampungGajah] Detail Rumput Rimbun (Billboard & 3D Mesh) berhasil dipasang.");
     }
 
     private static void SetupRoadsideRocksAndBushes(Terrain terrain)
