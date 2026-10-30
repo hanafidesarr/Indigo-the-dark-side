@@ -117,19 +117,20 @@ public class GameControll : MonoBehaviour {
         {
             LocalizationManager.EnsureFontForLanguage(m_cutsceneTextArea);
         }
-        if (!string.IsNullOrEmpty(m_cutsceneText))
+        if (string.IsNullOrEmpty(m_cutsceneText))
+        {
+            m_cutsceneEnded = true;
+            m_charCount = 0;
+            if (m_cutscenePanel != null) m_cutscenePanel.SetActive(false);
+            if (player != null) player.locked = false;
+        }
+        else
         {
             m_cutsceneText = LocalizationManager.Get(m_cutsceneText.Trim());
-        }
-        m_charCount = m_cutsceneText.Length;
-        if (m_cutscenePanel != null)
-        {
-            m_cutscenePanel.SetActive(!string.IsNullOrEmpty(m_cutsceneText));
-        }
-        if (player != null)
-        {
-            // Jangan kunci player jika tidak ada teks cutscene awal
-            player.locked = (m_cutscenePanel != null && m_cutscenePanel.activeSelf && !string.IsNullOrEmpty(m_cutsceneText));
+            m_charCount = m_cutsceneText.Length;
+            m_cutsceneEnded = false;
+            if (m_cutscenePanel != null) m_cutscenePanel.SetActive(true);
+            if (player != null) player.locked = true;
         }
         if (m_TipText != null)
         {
@@ -338,47 +339,80 @@ public class GameControll : MonoBehaviour {
 
     private void Cutscene()
     {
-        if(!m_cutsceneEnded && !m_cantPrint)
+        if (string.IsNullOrEmpty(m_cutsceneText) || m_cutsceneEnded)
         {
-            m_cutsceneTextArea.text = m_cutsceneTextArea.text + m_cutsceneText[m_charID];
-           
-                if (!char.IsWhiteSpace(m_cutsceneText[m_charID]))
-                {
-                    int r = Random.Range(0, m_printSound.Length);
-                    player.AS.PlayOneShot(m_printSound[r]);
-                }else
-                {
-                    player.AS.PlayOneShot(m_printSpaceSound);
-                }
-            
-            m_charID += 1;
-            m_cantPrint = true;
-            if(m_charID >= m_charCount)
+            if (!m_cutsceneEnded)
             {
                 m_cutsceneEnded = true;
-               
-            }else
+                if (m_cutscenePanel != null) m_cutscenePanel.SetActive(false);
+                if (player != null) player.locked = false;
+            }
+            return;
+        }
+
+        if (!m_cantPrint)
+        {
+            if (m_charID >= m_cutsceneText.Length)
+            {
+                m_cutsceneEnded = true;
+                StartCoroutine(WaitCutscene());
+                return;
+            }
+
+            if (m_cutsceneTextArea != null)
+            {
+                m_cutsceneTextArea.text = (m_cutsceneTextArea.text ?? "") + m_cutsceneText[m_charID];
+            }
+
+            if (player != null && player.AS != null)
+            {
+                if (!char.IsWhiteSpace(m_cutsceneText[m_charID]))
+                {
+                    if (m_printSound != null && m_printSound.Length > 0)
+                    {
+                        int r = Random.Range(0, m_printSound.Length);
+                        if (m_printSound[r] != null) player.AS.PlayOneShot(m_printSound[r]);
+                    }
+                }
+                else
+                {
+                    if (m_printSpaceSound != null) player.AS.PlayOneShot(m_printSpaceSound);
+                }
+            }
+
+            m_charID += 1;
+            m_cantPrint = true;
+
+            if (m_charID >= m_charCount || m_charID >= m_cutsceneText.Length)
+            {
+                m_cutsceneEnded = true;
+                StartCoroutine(WaitCutscene());
+            }
+            else
             {
                 if (m_mobileTouchInput)
                 {
-
-
+                    bool touched = false;
                     for (var i = 0; i < Input.touchCount; ++i)
                     {
                         if (Input.GetTouch(i).phase == TouchPhase.Began)
                         {
-                            StartCoroutine(WaitCharPrintTime(0.0f));
-
+                            touched = true;
+                            break;
                         }
                     }
 
-                    StartCoroutine(WaitCharPrintTime(m_printSpeed));
-
-
+                    if (touched)
+                    {
+                        StartCoroutine(WaitCharPrintTime(0.0f));
+                    }
+                    else
+                    {
+                        StartCoroutine(WaitCharPrintTime(m_printSpeed));
+                    }
                 }
                 else
                 {
-
                     if (CrossPlatformInputManager.GetButton("Interact"))
                     {
                         StartCoroutine(WaitCharPrintTime(0.0f));
@@ -387,10 +421,7 @@ public class GameControll : MonoBehaviour {
                     {
                         StartCoroutine(WaitCharPrintTime(m_printSpeed));
                     }
-
                 }
-
-
             }
         }
     }
@@ -399,7 +430,7 @@ public class GameControll : MonoBehaviour {
     {
         StopAllCoroutines();
         m_cutsceneEnded = true;
-        m_cutsceneTextArea.text = m_cutsceneText;
+        if (m_cutsceneTextArea != null) m_cutsceneTextArea.text = m_cutsceneText ?? "";
         StartCoroutine(WaitCutscene());
 
         if (!toiletStarted && toiletIntro != null)
@@ -938,12 +969,21 @@ public class GameControll : MonoBehaviour {
     private IEnumerator WaitCutscene()
     {
         yield return new WaitForSeconds(1f);
-        fadeScreen.Play(fadeOutAnimName);
-        m_cutscenePanel.SetActive(false);
-        player.locked = false;
-        for (int i = 0; i < enemy.Count; i++)
+        if (fadeScreen != null && !string.IsNullOrEmpty(fadeOutAnimName) && fadeScreen[fadeOutAnimName] != null)
         {
-            enemy[i].gameObject.SetActive(true);
+            fadeScreen.Play(fadeOutAnimName);
+        }
+        if (m_cutscenePanel != null) m_cutscenePanel.SetActive(false);
+        if (player != null) player.locked = false;
+        if (enemy != null)
+        {
+            for (int i = 0; i < enemy.Count; i++)
+            {
+                if (enemy[i] != null && enemy[i].gameObject != null)
+                {
+                    enemy[i].gameObject.SetActive(true);
+                }
+            }
         }
 
         // 👉 mulai toilet scene
@@ -952,7 +992,6 @@ public class GameControll : MonoBehaviour {
             toiletStarted = true;
             toiletIntro.StartPeeSequence();
         }
-
     }
 
     private IEnumerator WaitFadeAnim(string name)
