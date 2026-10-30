@@ -8,12 +8,14 @@ public class LanguageSelectorUI : MonoBehaviour
     public Text languageTitleText;
     public Button englishButton;
     public Button indonesianButton;
+    public Button japaneseButton;
     public Text englishButtonText;
     public Text indonesianButtonText;
+    public Text japaneseButtonText;
 
     [Header("Styling")]
-    public Color activeTextColor = new Color(1f, 0.85f, 0.2f, 1f);     // Bright Gold
-    public Color inactiveTextColor = new Color(0.55f, 0.55f, 0.55f, 1f); // Dim Grey
+    public Color activeTextColor = new Color(1f, 0.85f, 0.2f, 1f);       // Bright Gold
+    public Color inactiveTextColor = new Color(0.55f, 0.55f, 0.55f, 1f);   // Dim Grey
     public Color activeImageColor = Color.white;
     public Color inactiveImageColor = new Color(0.6f, 0.6f, 0.6f, 0.75f);
 
@@ -45,6 +47,12 @@ public class LanguageSelectorUI : MonoBehaviour
             indonesianButton.onClick.AddListener(SelectIndonesian);
         }
 
+        if (japaneseButton != null)
+        {
+            japaneseButton.onClick.RemoveAllListeners();
+            japaneseButton.onClick.AddListener(SelectJapanese);
+        }
+
         UpdateVisuals();
         LocalizationManager.OnLanguageChanged += UpdateVisuals;
     }
@@ -68,6 +76,13 @@ public class LanguageSelectorUI : MonoBehaviour
         UpdateVisuals();
     }
 
+    public void SelectJapanese()
+    {
+        PlayClickSound();
+        LocalizationManager.SetLanguage(GameLanguage.Japanese);
+        UpdateVisuals();
+    }
+
     private void PlayClickSound()
     {
         if (clickAudioSource != null)
@@ -78,37 +93,31 @@ public class LanguageSelectorUI : MonoBehaviour
 
     public void UpdateVisuals()
     {
-        bool isId = LocalizationManager.IsIndonesian;
+        GameLanguage lang = LocalizationManager.CurrentLanguage;
 
         if (languageTitleText != null)
         {
             languageTitleText.text = LocalizationManager.Get("LANGUAGE");
         }
 
-        if (englishButtonText != null)
+        UpdateButtonState(englishButton, englishButtonText, lang == GameLanguage.English, "ENGLISH");
+        UpdateButtonState(indonesianButton, indonesianButtonText, lang == GameLanguage.Indonesian, "INDONESIA");
+        UpdateButtonState(japaneseButton, japaneseButtonText, lang == GameLanguage.Japanese, "日本語");
+    }
+
+    private void UpdateButtonState(Button btn, Text txt, bool isActive, string label)
+    {
+        if (txt != null)
         {
-            englishButtonText.color = !isId ? activeTextColor : inactiveTextColor;
-            englishButtonText.text = "ENGLISH";
+            txt.color = isActive ? activeTextColor : inactiveTextColor;
+            txt.text = label;
         }
 
-        if (indonesianButtonText != null)
+        if (btn != null)
         {
-            indonesianButtonText.color = isId ? activeTextColor : inactiveTextColor;
-            indonesianButtonText.text = "INDONESIA";
-        }
-
-        if (englishButton != null)
-        {
-            var img = englishButton.GetComponent<Image>();
-            if (img != null) img.color = !isId ? activeImageColor : inactiveImageColor;
-            englishButton.transform.localScale = !isId ? new Vector3(1.05f, 1.05f, 1f) : Vector3.one;
-        }
-
-        if (indonesianButton != null)
-        {
-            var img = indonesianButton.GetComponent<Image>();
-            if (img != null) img.color = isId ? activeImageColor : inactiveImageColor;
-            indonesianButton.transform.localScale = isId ? new Vector3(1.05f, 1.05f, 1f) : Vector3.one;
+            var img = btn.GetComponent<Image>();
+            if (img != null) img.color = isActive ? activeImageColor : inactiveImageColor;
+            btn.transform.localScale = isActive ? new Vector3(1.04f, 1.04f, 1f) : Vector3.one;
         }
     }
 
@@ -184,13 +193,17 @@ public class LanguageSelectorUI : MonoBehaviour
             Font btnFont = refButton != null && refButton.GetComponentInChildren<Text>() != null 
                 ? refButton.GetComponentInChildren<Text>().font : null;
 
-            // Build English Button
+            // Build English Button (0.01 to 0.32)
             englishButton = CreateButton("Btn_English", containerObj.transform, 
-                new Vector2(0.02f, 0.05f), new Vector2(0.48f, 0.95f), "ENGLISH", btnSprite, btnFont, out englishButtonText);
+                new Vector2(0.01f, 0.05f), new Vector2(0.32f, 0.95f), "ENGLISH", btnSprite, btnFont, out englishButtonText);
 
-            // Build Indonesian Button
+            // Build Indonesian Button (0.35 to 0.66)
             indonesianButton = CreateButton("Btn_Indonesia", containerObj.transform, 
-                new Vector2(0.52f, 0.05f), new Vector2(0.98f, 0.95f), "INDONESIA", btnSprite, btnFont, out indonesianButtonText);
+                new Vector2(0.35f, 0.05f), new Vector2(0.66f, 0.95f), "INDONESIA", btnSprite, btnFont, out indonesianButtonText);
+
+            // Build Japanese Button (0.69 to 0.99)
+            japaneseButton = CreateButton("Btn_Japanese", containerObj.transform, 
+                new Vector2(0.69f, 0.05f), new Vector2(0.99f, 0.95f), "日本語", btnSprite, btnFont, out japaneseButtonText);
         }
         else
         {
@@ -211,6 +224,16 @@ public class LanguageSelectorUI : MonoBehaviour
                 {
                     indonesianButton = b.GetComponent<Button>();
                     indonesianButtonText = b.GetComponentInChildren<Text>();
+                }
+            }
+
+            if (japaneseButton == null)
+            {
+                var b = buttonsContainer.Find("Btn_Japanese");
+                if (b != null)
+                {
+                    japaneseButton = b.GetComponent<Button>();
+                    japaneseButtonText = b.GetComponentInChildren<Text>();
                 }
             }
         }
@@ -253,7 +276,7 @@ public class LanguageSelectorUI : MonoBehaviour
         outText = textObj.GetComponent<Text>();
         outText.text = text;
         if (font != null) outText.font = font;
-        outText.fontSize = 28;
+        outText.fontSize = 24;
         outText.alignment = TextAnchor.MiddleCenter;
         outText.color = activeTextColor;
 

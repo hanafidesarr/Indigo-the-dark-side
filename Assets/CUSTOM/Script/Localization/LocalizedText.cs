@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,7 +11,36 @@ public class LocalizedText : MonoBehaviour
 
     private Text uiText;
     private string originalText;
+    private Font originalFont;
     private bool initialized = false;
+
+    private static Font _cjkFallbackFont;
+
+    private static Font CJKFallbackFont
+    {
+        get
+        {
+            if (_cjkFallbackFont == null)
+            {
+                string[] fontNames = new string[] 
+                { 
+                    "Hiragino Sans", 
+                    "Meiryo", 
+                    "Yu Gothic", 
+                    "MS Gothic", 
+                    "Noto Sans CJK JP", 
+                    "DroidSansFallback", 
+                    "Arial" 
+                };
+                _cjkFallbackFont = Font.CreateDynamicFontFromOSFont(fontNames, 20);
+                if (_cjkFallbackFont == null)
+                {
+                    _cjkFallbackFont = Resources.GetBuiltinResource<Font>("Arial.font");
+                }
+            }
+            return _cjkFallbackFont;
+        }
+    }
 
     private void Awake()
     {
@@ -25,6 +55,8 @@ public class LocalizedText : MonoBehaviour
         if (uiText != null)
         {
             originalText = uiText.text;
+            originalFont = uiText.font;
+
             if (string.IsNullOrEmpty(localizationKey))
             {
                 localizationKey = originalText?.Trim() ?? "";
@@ -51,9 +83,38 @@ public class LocalizedText : MonoBehaviour
         if (uiText == null) return;
 
         string keyToUse = !string.IsNullOrEmpty(localizationKey) ? localizationKey : originalText;
-        if (!string.IsNullOrEmpty(keyToUse))
+        if (string.IsNullOrEmpty(keyToUse)) return;
+
+        // 1. Manage Japanese font fallback
+        if (LocalizationManager.IsJapanese)
+        {
+            if (CJKFallbackFont != null)
+            {
+                uiText.font = CJKFallbackFont;
+            }
+        }
+        else
+        {
+            if (originalFont != null && uiText.font != originalFont)
+            {
+                uiText.font = originalFont;
+            }
+        }
+
+        // 2. Resolve translation (with auto-translate fallback if unknown)
+        if (LocalizationManager.HasTranslation(keyToUse))
         {
             uiText.text = LocalizationManager.Get(keyToUse, originalText);
+        }
+        else
+        {
+            uiText.text = LocalizationManager.GetWithAutoTranslate(keyToUse, updatedResult =>
+            {
+                if (this != null && uiText != null && !string.IsNullOrEmpty(updatedResult))
+                {
+                    uiText.text = updatedResult;
+                }
+            });
         }
     }
 
