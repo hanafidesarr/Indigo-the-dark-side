@@ -13,47 +13,59 @@ public static class KampungGajahForestGenerator
     private const string MaterialDir = "Assets/CUSTOM/Material";
     private const string TextureDir = "Assets/CUSTOM/Texture";
 
-    // Dimensi Hutan Kampung Gajah
-    private const float MapSize = 130f;
-    private const float MapHeight = 22f;
-    private const int TerrainResolution = 129; // 128 + 1
-    private const int AlphamapResolution = 128;
-    private const int DetailResolution = 128;
+    // Dimensi Hutan Kampung Gajah (Skala Luas 300x300m)
+    private const float MapSize = 300f;
+    private const float MapHeight = 32f;
+    private const int TerrainResolution = 257; // 256 + 1 (Optimal & Halus untuk 300m)
+    private const int AlphamapResolution = 256;
+    private const int DetailResolution = 256;
 
-    // Koordinat Segmen Jalan Setapak (Trail Network)
+    // Koordinat Segmen Jaringan Jalan Setapak (Trail Network) di Hutan Luas 300x300m
     private static readonly Vector2[] MainRoad = new Vector2[]
     {
-        new Vector2(20f, 20f), // Spawn point
-        new Vector2(35f, 32f),
-        new Vector2(50f, 48f),
-        new Vector2(68f, 65f), // Pertigaan Tengah
-        new Vector2(85f, 78f),
-        new Vector2(102f, 96f) // Ujung Hutan
+        new Vector2(35f, 35f),   // Spawn point awal
+        new Vector2(70f, 60f),
+        new Vector2(115f, 95f),
+        new Vector2(150f, 150f), // Pertigaan Hutan Pusat
+        new Vector2(200f, 190f),
+        new Vector2(245f, 235f),
+        new Vector2(275f, 275f)  // Ujung Hutan / Gerbang Misterius
     };
 
     private static readonly Vector2[] LeftTrail = new Vector2[]
     {
-        new Vector2(35f, 32f),
-        new Vector2(24f, 58f),
-        new Vector2(36f, 82f),
-        new Vector2(68f, 65f)
+        new Vector2(70f, 60f),
+        new Vector2(48f, 115f),
+        new Vector2(45f, 175f),  // Lembah Hutan Beringin Angker
+        new Vector2(90f, 225f),
+        new Vector2(150f, 150f)
     };
 
     private static readonly Vector2[] RightTrail = new Vector2[]
     {
-        new Vector2(50f, 48f),
-        new Vector2(76f, 38f), // Menuju titik api utama
-        new Vector2(96f, 52f),
-        new Vector2(85f, 78f)
+        new Vector2(115f, 95f),
+        new Vector2(175f, 75f),  // Titik Api Kebakaran Utama 1
+        new Vector2(235f, 110f), // Titik Api Kebakaran Utama 2
+        new Vector2(255f, 175f),
+        new Vector2(200f, 190f)
     };
 
-    // Titik-titik Api Kebakaran Hutan Utama
+    private static readonly Vector2[] SouthSecretTrail = new Vector2[]
+    {
+        new Vector2(175f, 75f),
+        new Vector2(225f, 45f),  // Situs/Kemah Terbakar Selatan
+        new Vector2(265f, 65f)
+    };
+
+    // Titik-titik Kobaran Api Kebakaran Hutan di Seluruh Area 300x300m
     private static readonly Vector3[] FireCenters = new Vector3[]
     {
-        new Vector3(76f, 0f, 38f),  // Api Utama (Lembah Api Besar)
-        new Vector3(92f, 0f, 54f),  // Pohon Terbakar 1
-        new Vector3(36f, 0f, 78f),  // Api Tebing Hutan
-        new Vector3(88f, 0f, 80f)   // Api Dekat Persimpangan Ujung
+        new Vector3(175f, 0f, 75f),  // Api Utama 1 (Lembah Api Besar)
+        new Vector3(235f, 0f, 110f), // Api Utama 2 (Pohon Tumbang Hangus)
+        new Vector3(225f, 0f, 45f),  // Kemah Terbakar Selatan
+        new Vector3(255f, 0f, 175f), // Api Persimpangan Timur
+        new Vector3(90f, 0f, 225f),  // Api Lereng Barat
+        new Vector3(245f, 0f, 235f)  // Api Dekat Gerbang Ujung Hutan
     };
 
     [MenuItem("Nightmare Nusantara/Transform Kampung Gajah to Burning Forest")]
@@ -137,20 +149,20 @@ public static class KampungGajahForestGenerator
 
                 // Ratakan ketinggian di jalur jalan setapak
                 float roadDist = GetDistanceToRoadNetwork(worldX, worldZ);
-                if (roadDist < 5.5f)
+                if (roadDist < 6.0f)
                 {
-                    float roadBlend = Mathf.Clamp01(roadDist / 5.5f);
+                    float roadBlend = Mathf.Clamp01(roadDist / 6.0f);
                     float roadFlatHeight = 0.10f;
                     baseHeight = Mathf.Lerp(roadFlatHeight, baseHeight, roadBlend);
                 }
 
-                // Dinding tebing alami di tepi map
+                // Dinding tebing alami di tepi map (20m dari batas)
                 float edgeX = Mathf.Min(worldX, MapSize - worldX);
                 float edgeZ = Mathf.Min(worldZ, MapSize - worldZ);
                 float edgeDist = Mathf.Min(edgeX, edgeZ);
-                if (edgeDist < 12f)
+                if (edgeDist < 20f)
                 {
-                    float edgeRise = Mathf.Pow((12f - edgeDist) / 12f, 2f) * 0.35f;
+                    float edgeRise = Mathf.Pow((20f - edgeDist) / 20f, 2f) * 0.40f;
                     baseHeight += edgeRise;
                 }
 
@@ -176,21 +188,21 @@ public static class KampungGajahForestGenerator
 
         terrainGO.transform.position = Vector3.zero;
 
-        // Pengaturan Kualitas Visual & Performa Terrain
-        terrain.heightmapPixelError = 3; // Kontur tanah halus, tidak bergerigi/low-poly
-        terrain.basemapDistance = 150f;  // Tekstur tajam dari kejauhan
-        terrain.drawInstanced = true;    // GPU Instancing
+        // Pengaturan Kualitas Visual & Performa Terrain (Skala 300x300m)
+        terrain.heightmapPixelError = 3;
+        terrain.basemapDistance = 180f;
+        terrain.drawInstanced = true;
         terrain.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         terrain.drawTreesAndFoliage = true;
 
-        // Tampilan Pohon 3D Full LOD (Bukan karton 2D gepeng dekat pemain!)
-        terrain.treeDistance = 250f;
-        terrain.treeBillboardDistance = 120f;     // Pohon dalam radius 120m adalah 3D penuh!
-        terrain.treeMaximumFullLODCount = 350;     // Semua pohon di sekitar pemain adalah 3D penuh!
-        terrain.treeCrossFadeLength = 20f;
+        // Tampilan Pohon 3D Full LOD Skala Luas
+        terrain.treeDistance = 350f;
+        terrain.treeBillboardDistance = 140f;     // Pohon 3D penuh hingga 140m
+        terrain.treeMaximumFullLODCount = 500;     // 500 pohon 3D penuh di sekitar pemain
+        terrain.treeCrossFadeLength = 25f;
 
         // Tampilan Rumput Luas
-        terrain.detailObjectDistance = 75f;       // Rumput terlihat luas tanpa pop-in dekat
+        terrain.detailObjectDistance = 85f;
         terrain.detailObjectDensity = 0.85f;
 
         return terrain;
@@ -348,7 +360,7 @@ public static class KampungGajahForestGenerator
         List<TreeInstance> trees = new List<TreeInstance>();
         Random.InitState(889900);
 
-        int candidateCount = 950;
+        int candidateCount = 2600; // Skala 300x300m: ~1700 pohon lebat
         for (int i = 0; i < candidateCount; i++)
         {
             float normX = Random.Range(0.04f, 0.96f);
@@ -526,29 +538,26 @@ public static class KampungGajahForestGenerator
         rocksParent.SetParent(decoRoot.transform);
 
         int rockPlaced = 0;
-        for (int c = 0; c < 150 && rockPlaced < 45; c++)
+        for (int c = 0; c < 280 && rockPlaced < 75; c++)
         {
-            float wx = Random.Range(12f, MapSize - 12f);
-            float wz = Random.Range(12f, MapSize - 12f);
+            float wx = Random.Range(15f, MapSize - 15f);
+            float wz = Random.Range(15f, MapSize - 15f);
             float roadDist = GetDistanceToRoadNetwork(wx, wz);
             float steepness = terrain.terrainData.GetSteepness(wx / MapSize, wz / MapSize);
 
             // Letakkan di bahu jalan (2.9m - 4.8m dari as jalan) ATAU di kaki tebing lereng batu
             if ((roadDist >= 2.9f && roadDist <= 4.8f) || (steepness > 22f && roadDist > 2.6f))
             {
-                // Cluster berisi 1 batu induk + 1-2 batu pendamping
                 int clusterCount = Random.Range(2, 4);
-                for (int k = 0; k < clusterCount && rockPlaced < 45; k++)
+                for (int k = 0; k < clusterCount && rockPlaced < 75; k++)
                 {
                     float offsetX = (k == 0) ? 0f : Random.Range(-1.3f, 1.3f);
                     float offsetZ = (k == 0) ? 0f : Random.Range(-1.3f, 1.3f);
                     Vector3 rockPos = new Vector3(wx + offsetX, 0f, wz + offsetZ);
 
-                    // Pastikan batu tidak masuk ke badan jalan
                     if (GetDistanceToRoadNetwork(rockPos.x, rockPos.z) < 2.5f) continue;
 
-                    float scale = (k == 0) ? Random.Range(0.85f, 1.45f) : Random.Range(0.40f, 0.75f);
-                    // Tertanam pas di tanah (tidak melayang!)
+                    float scale = (k == 0) ? Random.Range(0.85f, 1.55f) : Random.Range(0.40f, 0.75f);
                     rockPos.y = terrain.SampleHeight(rockPos) - (scale * 0.20f);
 
                     GameObject rock = (rockPrefab != null)
@@ -559,7 +568,6 @@ public static class KampungGajahForestGenerator
                     rock.transform.SetParent(rocksParent);
                     rock.transform.position = rockPos;
 
-                    // Rotasi natural: HANYA berputar pada sumbu Y (yaw) dan sedikit miring alami
                     rock.transform.rotation = Quaternion.Euler(Random.Range(-5f, 5f), Random.Range(0f, 360f), Random.Range(-5f, 5f));
                     rock.transform.localScale = Vector3.one * scale;
                     rockPlaced++;
@@ -567,17 +575,17 @@ public static class KampungGajahForestGenerator
             }
         }
 
-        // 2. Tempatkan 60 Semak Rimbun HQ di Sela-sela Hutan & Pinggir Jalan
+        // 2. Tempatkan 120 Semak Rimbun HQ di Sela-sela Hutan & Pinggir Jalan
         if (bushPrefabs.Count > 0)
         {
             Transform bushesParent = new GameObject("Forest_Bushes").transform;
             bushesParent.SetParent(decoRoot.transform);
 
             int bushPlaced = 0;
-            for (int i = 0; i < 400 && bushPlaced < 60; i++)
+            for (int i = 0; i < 700 && bushPlaced < 120; i++)
             {
-                float wx = Random.Range(8f, MapSize - 8f);
-                float wz = Random.Range(8f, MapSize - 8f);
+                float wx = Random.Range(10f, MapSize - 10f);
+                float wz = Random.Range(10f, MapSize - 10f);
                 float roadDist = GetDistanceToRoadNetwork(wx, wz);
                 float fireDist = GetDistanceToNearestFire(wx, wz);
 
@@ -726,19 +734,19 @@ public static class KampungGajahForestGenerator
 
         ParticleSystem psEmbers = embersGO.AddComponent<ParticleSystem>();
         var mainEmbers = psEmbers.main;
-        mainEmbers.startLifetime = 7.0f;
+        mainEmbers.startLifetime = 7.5f;
         mainEmbers.startSpeed = 0.6f;
         mainEmbers.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.28f);
         mainEmbers.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.6f, 0.1f, 0.95f), new Color(1f, 0.95f, 0.35f, 0.95f));
-        mainEmbers.maxParticles = 140; // Ringan
+        mainEmbers.maxParticles = 250; // Skala 300x300m
         mainEmbers.simulationSpace = ParticleSystemSimulationSpace.World;
 
         var emissionEmbers = psEmbers.emission;
-        emissionEmbers.rateOverTime = 22f;
+        emissionEmbers.rateOverTime = 35f;
 
         var shapeEmbers = psEmbers.shape;
         shapeEmbers.shapeType = ParticleSystemShapeType.Box;
-        shapeEmbers.scale = new Vector3(MapSize * 0.85f, 12f, MapSize * 0.85f);
+        shapeEmbers.scale = new Vector3(MapSize * 0.90f, 15f, MapSize * 0.90f);
 
         // PERBAIKAN: Semua kurva velocityOverLifetime HARUS menggunakan mode yang sama (TwoConstants)
         var velEmbers = psEmbers.velocityOverLifetime;
@@ -853,7 +861,7 @@ public static class KampungGajahForestGenerator
         boundsParent.SetParent(parent);
 
         float size = MapSize;
-        float height = 25f;
+        float height = 35f;
         float thickness = 2f;
 
         CreateWall(boundsParent, new Vector3(size * 0.5f, height * 0.5f, 0f), new Vector3(size, height, thickness), "Wall_South");
@@ -886,7 +894,7 @@ public static class KampungGajahForestGenerator
 
         if (playerInstance != null)
         {
-            Vector3 spawnPos = new Vector3(20f, 0f, 20f);
+            Vector3 spawnPos = new Vector3(35f, 0f, 35f);
             spawnPos.y = terrain.SampleHeight(spawnPos) + 1.2f;
             playerInstance.transform.position = spawnPos;
             playerInstance.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
@@ -984,7 +992,8 @@ public static class KampungGajahForestGenerator
         float d1 = GetDistanceToPolyline(pt, MainRoad);
         float d2 = GetDistanceToPolyline(pt, LeftTrail);
         float d3 = GetDistanceToPolyline(pt, RightTrail);
-        return Mathf.Min(d1, Mathf.Min(d2, d3));
+        float d4 = GetDistanceToPolyline(pt, SouthSecretTrail);
+        return Mathf.Min(Mathf.Min(d1, d2), Mathf.Min(d3, d4));
     }
 
     private static float GetDistanceToPolyline(Vector2 pt, Vector2[] poly)
