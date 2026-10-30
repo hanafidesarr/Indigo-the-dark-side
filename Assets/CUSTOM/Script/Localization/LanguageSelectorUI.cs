@@ -347,10 +347,11 @@ public class LanguageSelectorUI : MonoBehaviour
         modalTitleText = titleObj.GetComponent<Text>();
         modalTitleText.text = "SELECT LANGUAGE";
         if (baseFont != null) modalTitleText.font = baseFont;
+        else if (HorrorUIThemeManager.BodyHorrorFont != null) modalTitleText.font = HorrorUIThemeManager.BodyHorrorFont;
         modalTitleText.fontSize = 28;
         modalTitleText.fontStyle = FontStyle.Bold;
         modalTitleText.alignment = TextAnchor.MiddleCenter;
-        modalTitleText.color = activeGoldColor;
+        modalTitleText.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : activeGoldColor;
 
         // 4. Items Container
         GameObject itemsObj = new GameObject("Items", typeof(RectTransform), typeof(VerticalLayoutGroup));
@@ -451,9 +452,10 @@ public class LanguageSelectorUI : MonoBehaviour
             string checkMark = isSelected ? "  ✔" : "";
             txt.text = $"{opt.DisplayName} ({opt.EnglishName}){checkMark}";
             if (baseFont != null) txt.font = baseFont;
+            else if (HorrorUIThemeManager.BodyHorrorFont != null) txt.font = HorrorUIThemeManager.BodyHorrorFont;
             txt.fontSize = 22;
             txt.alignment = TextAnchor.MiddleLeft;
-            txt.color = isSelected ? activeGoldColor : normalWhiteColor;
+            txt.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : (isSelected ? activeGoldColor : normalWhiteColor);
 
             // On Click
             GameLanguage langToSet = opt.Language;
@@ -502,9 +504,10 @@ public class LanguageSelectorUI : MonoBehaviour
         outText = textObj.GetComponent<Text>();
         outText.text = text;
         if (font != null) outText.font = font;
+        else if (HorrorUIThemeManager.BodyHorrorFont != null) outText.font = HorrorUIThemeManager.BodyHorrorFont;
         outText.fontSize = 24;
         outText.alignment = TextAnchor.MiddleCenter;
-        outText.color = activeGoldColor;
+        outText.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : activeGoldColor;
 
         Shadow shadow = textObj.AddComponent<Shadow>();
         shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);

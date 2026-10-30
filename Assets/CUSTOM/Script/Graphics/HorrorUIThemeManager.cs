@@ -66,6 +66,15 @@ public class HorrorUIThemeManager : MonoBehaviour
         }
     }
 
+    public static bool IsSleepParalysisScene
+    {
+        get
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            return !string.IsNullOrEmpty(sceneName) && sceneName.IndexOf("sleep", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+    }
+
     public static HorrorUIThemeManager Instance
     {
         get
@@ -116,7 +125,10 @@ public class HorrorUIThemeManager : MonoBehaviour
         // 4. Theme all Sliders
         ApplySlidersTheme();
 
-        // 5. Organize Settings & Options layout
+        // 5. Theme all Icons (Ensures crisp white icons)
+        ApplyIconsTheme();
+
+        // 6. Organize Settings & Options layout
         SettingsLayoutController.ApplyLayoutToScene();
     }
 
@@ -183,10 +195,15 @@ public class HorrorUIThemeManager : MonoBehaviour
             string nameLower = btn.gameObject.name.ToLower();
             string parentLower = btn.transform.parent != null ? btn.transform.parent.name.ToLower() : "";
 
-            // Special handling for Mobile gameplay control buttons (RunButton, CrouchButton, etc.)
+            // Special handling for Mobile & HUD gameplay control / icon buttons
             // Keep icons crisp white and responsive
-            if (nameLower.Contains("runbutton") || nameLower.Contains("crouchbutton") || nameLower.Contains("runarrows")
-                || nameLower == "run" || nameLower == "crouch" || parentLower.Contains("mobile") || nameLower.Contains("mobile"))
+            bool isIconButton = nameLower.Contains("runbutton") || nameLower.Contains("crouchbutton") || nameLower.Contains("runarrows")
+                || nameLower == "run" || nameLower == "crouch" || parentLower.Contains("mobile") || nameLower.Contains("mobile")
+                || nameLower.Contains("camerabutton") || nameLower.Contains("close") || nameLower.Contains("skip")
+                || nameLower.Contains("eyebutton") || nameLower.Contains("interact") || nameLower.Contains("reward")
+                || nameLower.Contains("pill") || nameLower.Contains("stamina");
+
+            if (isIconButton)
             {
                 Image iconImg = btn.targetGraphic as Image ?? btn.GetComponent<Image>();
                 if (iconImg != null)
@@ -203,6 +220,19 @@ public class HorrorUIThemeManager : MonoBehaviour
                 mcb.colorMultiplier = 1f;
                 mcb.fadeDuration = 0.1f;
                 btn.colors = mcb;
+
+                Text iconBtnTxt = btn.GetComponentInChildren<Text>();
+                if (iconBtnTxt != null)
+                {
+                    if (!LocalizationManager.IsJapanese && BodyHorrorFont != null)
+                    {
+                        iconBtnTxt.font = BodyHorrorFont;
+                    }
+                    if (IsSleepParalysisScene)
+                    {
+                        iconBtnTxt.color = Color.white;
+                    }
+                }
                 continue;
             }
 
@@ -269,7 +299,11 @@ public class HorrorUIThemeManager : MonoBehaviour
                     btnTxt.font = BodyHorrorFont;
                 }
 
-                if (nameLower.Contains("play") || nameLower.Contains("apply") || nameLower.Contains("continue"))
+                if (IsSleepParalysisScene)
+                {
+                    btnTxt.color = Color.white;
+                }
+                else if (nameLower.Contains("play") || nameLower.Contains("apply") || nameLower.Contains("continue"))
                 {
                     btnTxt.color = HeaderAntiqueGold;
                 }
@@ -362,6 +396,25 @@ public class HorrorUIThemeManager : MonoBehaviour
 
             string nameLower = txt.gameObject.name.ToLower();
             string contentLower = txt.text != null ? txt.text.ToLower() : "";
+
+            // For Sleep_Paralysis scene, user requires Impact_Label_Reversed font for everything and pure white color
+            if (IsSleepParalysisScene)
+            {
+                if (!LocalizationManager.IsJapanese && BodyHorrorFont != null)
+                {
+                    txt.font = BodyHorrorFont; // Impact_Label_Reversed
+                }
+                txt.color = Color.white;
+
+                Shadow shadow = txt.GetComponent<Shadow>();
+                if (shadow == null)
+                {
+                    shadow = txt.gameObject.AddComponent<Shadow>();
+                }
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+                shadow.effectDistance = new Vector2(1.5f, -1.5f);
+                continue;
+            }
 
             // Check if Title / Big Header
             bool isTitle = nameLower.Contains("title") || nameLower.Contains("header")
@@ -470,6 +523,45 @@ public class HorrorUIThemeManager : MonoBehaviour
             if (s.handleRect != null && s.handleRect.GetComponent<Image>() != null)
             {
                 s.handleRect.GetComponent<Image>().color = SliderHandleColor; // Antique gold/brass handle
+            }
+        }
+    }
+
+    private static void ApplyIconsTheme()
+    {
+        Image[] allImages = UnityEngine.Object.FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allImages.Length; i++)
+        {
+            Image img = allImages[i];
+            if (img == null) continue;
+
+            string nameLower = img.gameObject.name.ToLower();
+            string parentLower = img.transform.parent != null ? img.transform.parent.name.ToLower() : "";
+
+            // Avoid backgrounds, panels, screen fades, blood vignette, or fill bars
+            if (nameLower.Contains("panel") || nameLower.Contains("canvas") || nameLower.Contains("fade")
+                || nameLower.Contains("bloodscreen") || nameLower.Contains("overlay") || nameLower.Contains("bar")
+                || nameLower.Contains("fill") || nameLower.Contains("scroll") || nameLower.Contains("line")
+                || (nameLower == "background" && !parentLower.Contains("touchpad") && !parentLower.Contains("joystick"))
+                || (nameLower == "bg" && parentLower.Contains("fill")))
+            {
+                continue;
+            }
+
+            // Identify icons (hud, mobile buttons, camera controls, inventory, item inspection, indicators)
+            bool isIcon = nameLower.Contains("icon") || nameLower.Contains("eye") || nameLower.Contains("arrow")
+                || nameLower.Contains("camera") || nameLower.Contains("target") || nameLower.Contains("item")
+                || nameLower.Contains("check") || nameLower.Contains("hand") || nameLower.Contains("close")
+                || nameLower.Contains("skip") || nameLower.Contains("pill") || nameLower.Contains("stamina")
+                || nameLower.Contains("runarrows") || nameLower.Contains("runbutton") || nameLower.Contains("crouchbutton")
+                || nameLower.Contains("menubutton") || nameLower.Contains("eyebutton") || nameLower.Contains("interact")
+                || nameLower.Contains("joystick") || parentLower.Contains("mobile") || parentLower.Contains("videcam")
+                || parentLower.Contains("target") || parentLower.Contains("picture") || parentLower.Contains("inspect");
+
+            if (isIcon)
+            {
+                // Force pure white while preserving alpha transparency if any
+                img.color = new Color(1f, 1f, 1f, img.color.a);
             }
         }
     }

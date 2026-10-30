@@ -234,9 +234,13 @@ public class SettingsLayoutController : MonoBehaviour
                 Text btnTxt = selectBtn.GetComponentInChildren<Text>();
                 if (btnTxt != null)
                 {
+                    if (!LocalizationManager.IsJapanese && HorrorUIThemeManager.BodyHorrorFont != null)
+                    {
+                        btnTxt.font = HorrorUIThemeManager.BodyHorrorFont;
+                    }
                     btnTxt.fontSize = 20;
                     btnTxt.alignment = TextAnchor.MiddleCenter;
-                    btnTxt.color = HorrorUIThemeManager.HeaderAntiqueGold;
+                    btnTxt.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : HorrorUIThemeManager.HeaderAntiqueGold;
                 }
             }
             currentY -= (46f + spacingY);
@@ -360,13 +364,20 @@ public class SettingsLayoutController : MonoBehaviour
     private static void FormatTitleText(Text txt, string defaultLocalizationKey)
     {
         if (txt == null) return;
-        if (!LocalizationManager.IsJapanese && HorrorUIThemeManager.HeaderHorrorFont != null)
+        if (!LocalizationManager.IsJapanese)
         {
-            txt.font = HorrorUIThemeManager.HeaderHorrorFont;
+            if (HorrorUIThemeManager.IsSleepParalysisScene && HorrorUIThemeManager.BodyHorrorFont != null)
+            {
+                txt.font = HorrorUIThemeManager.BodyHorrorFont;
+            }
+            else if (HorrorUIThemeManager.HeaderHorrorFont != null)
+            {
+                txt.font = HorrorUIThemeManager.HeaderHorrorFont;
+            }
         }
         txt.fontSize = 24;
         txt.alignment = TextAnchor.MiddleLeft;
-        txt.color = HorrorUIThemeManager.HeaderAntiqueGold;
+        txt.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : HorrorUIThemeManager.HeaderAntiqueGold;
 
         LocalizedText loc = txt.GetComponent<LocalizedText>();
         if (loc == null)
@@ -460,7 +471,7 @@ public class SettingsLayoutController : MonoBehaviour
                 Image checkImg = checkmark.GetComponent<Image>();
                 if (checkImg != null)
                 {
-                    checkImg.color = HorrorUIThemeManager.HeaderAntiqueGold;
+                    checkImg.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : HorrorUIThemeManager.HeaderAntiqueGold;
                 }
             }
         }
@@ -484,7 +495,7 @@ public class SettingsLayoutController : MonoBehaviour
             }
             lbl.fontSize = 20;
             lbl.alignment = TextAnchor.MiddleLeft;
-            lbl.color = HorrorUIThemeManager.TextBoneWhite;
+            lbl.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : HorrorUIThemeManager.TextBoneWhite;
 
             LocalizedText loc = lbl.GetComponent<LocalizedText>();
             if (loc == null)
@@ -529,7 +540,7 @@ public class SettingsLayoutController : MonoBehaviour
             }
             txt.fontSize = 22;
             txt.alignment = TextAnchor.MiddleCenter;
-            txt.color = textColor;
+            txt.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : textColor;
 
             LocalizedText loc = txt.GetComponent<LocalizedText>();
             if (loc == null)
