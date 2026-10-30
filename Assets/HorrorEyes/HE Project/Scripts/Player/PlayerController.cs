@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityStandardAssets.CrossPlatformInput;
@@ -98,14 +98,33 @@ public class PlayerController : MonoBehaviour {
 
     private void Awake()
     {
-        m_runArrownImage.SetActive(m_running);
-        AS = GetComponent<AudioSource>();
-        inventory = GetComponent<Inventory>();
         characterController = GetComponent<CharacterController>();
         clampX = 0f;
         moveSpeed = walkSpeed;
+        AS = GetComponent<AudioSource>();
+        inventory = GetComponent<Inventory>();
 
+        if (m_runArrownImage == null)
+        {
+            GameObject runArrows = GameObject.Find("RunArrows");
+            if (runArrows != null) m_runArrownImage = runArrows;
+        }
 
+        if (m_runArrownImage != null)
+        {
+            m_runArrownImage.SetActive(m_running);
+        }
+
+        if (m_staminaBar == null)
+        {
+            GameObject runBar = GameObject.Find("RunBar");
+            if (runBar != null) m_staminaBar = runBar.GetComponent<Image>();
+        }
+
+        if (gameControll == null)
+        {
+            gameControll = FindObjectOfType<GameControll>();
+        }
     }
 
     private void Update()
@@ -120,10 +139,13 @@ public class PlayerController : MonoBehaviour {
    
         }else
         {
-            m_TPS_Player.SetFloat("DirectionY",0, 0.2f, Time.deltaTime);
-            m_TPS_Player.SetFloat("DirectionX", 0, 0.2f, Time.deltaTime);
-            m_TPS_Player.SetBool("Crouch", crouch);
-            m_TPS_Player.SetBool("Run", m_running);
+            if (m_TPS_Player != null)
+            {
+                m_TPS_Player.SetFloat("DirectionY",0, 0.2f, Time.deltaTime);
+                m_TPS_Player.SetFloat("DirectionX", 0, 0.2f, Time.deltaTime);
+                m_TPS_Player.SetBool("Crouch", crouch);
+                m_TPS_Player.SetBool("Run", m_running);
+            }
         }
     }
 
@@ -133,7 +155,7 @@ public class PlayerController : MonoBehaviour {
         if (!m_running && !m_staminaRecovery)
         {
             m_running = true;
-            m_runArrownImage.SetActive(m_running);
+            if (m_runArrownImage != null) m_runArrownImage.SetActive(m_running);
 
             if (!crouch)
             {
@@ -142,7 +164,7 @@ public class PlayerController : MonoBehaviour {
         }else
         {
             m_running = false;
-            m_runArrownImage.SetActive(m_running);
+            if (m_runArrownImage != null) m_runArrownImage.SetActive(m_running);
 
             if (!crouch)
             {
@@ -156,20 +178,22 @@ public class PlayerController : MonoBehaviour {
 
     private void Stamina()
     {
-
-        m_staminaBar.fillAmount = m_stamina / 100f;
+        if (m_staminaBar != null)
+        {
+            m_staminaBar.fillAmount = m_stamina / 100f;
+        }
 
         if(m_running && !crouch)
         {
-            if (characterController.velocity.magnitude > 3.5f && !m_unlimitedStamina)
+            if (characterController != null && characterController.velocity.magnitude > 3.5f && !m_unlimitedStamina)
             {
                 m_stamina -= m_staminaConsumptionSpeed * Time.deltaTime;
                 if (m_stamina <= 0 )
                 {
                     m_running = false;
-                    m_runArrownImage.SetActive(m_running);
+                    if (m_runArrownImage != null) m_runArrownImage.SetActive(m_running);
                     m_staminaRecovery = true;
-                    m_staminaBar.color = Color.red;
+                    if (m_staminaBar != null) m_staminaBar.color = Color.red;
                     if(!crouch)
                     {
                         moveSpeed = walkSpeed;
@@ -186,7 +210,7 @@ public class PlayerController : MonoBehaviour {
                     if(m_stamina >= m_maxStamina)
                     {
                         m_staminaRecovery = false;
-                        m_staminaBar.color = Color.green;
+                        if (m_staminaBar != null) m_staminaBar.color = Color.green;
                     }
                 }
             }
@@ -197,7 +221,7 @@ public class PlayerController : MonoBehaviour {
                 m_stamina += m_staminaRecoverySpeed * Time.deltaTime;
                 if (m_stamina >= m_maxStamina)
                 {
-                    m_staminaBar.color = Color.green;
+                    if (m_staminaBar != null) m_staminaBar.color = Color.green;
                     m_staminaRecovery = false;
                 }
             }
@@ -206,6 +230,8 @@ public class PlayerController : MonoBehaviour {
 
     private void PlayerStates()
     {
+        if (m_breathAS == null) return;
+
         if(m_enemySeePlayer)
         {
             if(m_breathAS.volume < 1)
@@ -249,24 +275,24 @@ public class PlayerController : MonoBehaviour {
     {
         if (state == 1)
         {
-            gameControll.ResetPlayerStates();
-            m_breathAS.gameObject.SetActive(false);
+            if (gameControll != null) gameControll.ResetPlayerStates();
+            if (m_breathAS != null && m_breathAS.gameObject != null) m_breathAS.gameObject.SetActive(false);
             StopAllCoroutines();
             locked = true;
             lockedByDying = true;
-            characterController.height = normalHeight;
-            cameraTransform.localPosition = new Vector3(0f, cameraNormalOffset, 0f);
+            if (characterController != null) characterController.height = normalHeight;
+            if (cameraTransform != null) cameraTransform.localPosition = new Vector3(0f, cameraNormalOffset, 0f);
             crouch = false;
             moveSpeed = walkSpeed;
         }
 
         if(state == 2)
         {
-            if (dyingSound)
+            if (dyingSound && AS != null)
             {
                 AS.PlayOneShot(dyingSound);
             }
-            gameControll.ScreenFade(2);
+            if (gameControll != null) gameControll.ScreenFade(2);
         }
 
 
@@ -283,21 +309,31 @@ public class PlayerController : MonoBehaviour {
 
 
 
-        m_TPS_Player.SetFloat("DirectionY", inputX, 0.2f, Time.deltaTime);
-        m_TPS_Player.SetFloat("DirectionX", inputY, 0.2f, Time.deltaTime);
-        m_TPS_Player.SetBool("Crouch", crouch);
-        m_TPS_Player.SetBool("Run", m_running);
+        if (m_TPS_Player != null)
+        {
+            m_TPS_Player.SetFloat("DirectionY", inputX, 0.2f, Time.deltaTime);
+            m_TPS_Player.SetFloat("DirectionX", inputY, 0.2f, Time.deltaTime);
+            m_TPS_Player.SetBool("Crouch", crouch);
+            m_TPS_Player.SetBool("Run", m_running);
+        }
 
-        if (characterController.velocity.magnitude > 0.5f)
+        if (characterController != null && characterController.velocity.magnitude > 0.5f)
         {
             playerMoving = true;
-            cameraAnimation.Play(cameraMoveAnimName);
-            cameraAnimation[cameraMoveAnimName].speed = characterController.velocity.magnitude / 3;       
+            if (cameraAnimation != null && !string.IsNullOrEmpty(cameraMoveAnimName))
+            {
+                cameraAnimation.Play(cameraMoveAnimName);
+                if (cameraAnimation[cameraMoveAnimName] != null)
+                    cameraAnimation[cameraMoveAnimName].speed = characterController.velocity.magnitude / 3;       
+            }
         }
         else
         {
             playerMoving = false;
-            cameraAnimation.Play(cameraIdleAnimName);         
+            if (cameraAnimation != null && !string.IsNullOrEmpty(cameraIdleAnimName))
+            {
+                cameraAnimation.Play(cameraIdleAnimName);         
+            }
         }
 
 
@@ -324,7 +360,7 @@ public class PlayerController : MonoBehaviour {
             ClampXAxis(clampXaxis.y);
         }
 
-        m_TPS_Player.SetFloat("SpineAngle", clampX * 1.3f, 0.2f, Time.deltaTime);
+        if (m_TPS_Player != null) m_TPS_Player.SetFloat("SpineAngle", clampX * 1.3f, 0.2f, Time.deltaTime);
         cameraTransform.Rotate(Vector3.left * mouseY);
         transform.Rotate(Vector3.up * mouseX);
     }

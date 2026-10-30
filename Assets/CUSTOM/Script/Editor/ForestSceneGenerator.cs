@@ -399,11 +399,13 @@ public static class ForestSceneGenerator
             gmInstance.name = "GameManager";
 
             GameControll gc = gmInstance.GetComponentInChildren<GameControll>();
+            PlayerController pc = (playerInstance != null) ? playerInstance.GetComponent<PlayerController>() : null;
             if (gc != null)
             {
-                if (playerInstance != null)
+                if (pc != null)
                 {
-                    gc.player = playerInstance.GetComponent<PlayerController>();
+                    gc.player = pc;
+                    pc.gameControll = gc;
                 }
 
                 // Auto-wire Mobile Controls & Sliders
@@ -434,7 +436,27 @@ public static class ForestSceneGenerator
                     {
                         gc.m_cutscenePanel = child.gameObject;
                     }
+                    else if (child.name == "RunArrows" && pc != null && pc.m_runArrownImage == null)
+                    {
+                        pc.m_runArrownImage = child.gameObject;
+                    }
+                    else if (child.name == "RunBar" && pc != null && pc.m_staminaBar == null)
+                    {
+                        pc.m_staminaBar = child.GetComponent<UnityEngine.UI.Image>();
+                    }
                 }
+
+                if (pc != null)
+                {
+                    pc.m_stamina = 100f;
+                    pc.m_maxStamina = 100f;
+                    pc.m_staminaConsumptionSpeed = 40f;
+                    pc.m_staminaRecoverySpeed = 5f;
+                    pc.baseStaminaRecoverySpeed = 100f;
+                    EditorUtility.SetDirty(pc);
+                }
+
+                EditorUtility.SetDirty(gc);
 
                 // Nonaktifkan cutscene awal agar player langsung bisa bergerak bebas
                 gc.m_cutsceneText = "";
