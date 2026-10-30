@@ -14,33 +14,7 @@ public class LocalizedText : MonoBehaviour
     private Font originalFont;
     private bool initialized = false;
 
-    private static Font _cjkFallbackFont;
-
-    private static Font CJKFallbackFont
-    {
-        get
-        {
-            if (_cjkFallbackFont == null)
-            {
-                string[] fontNames = new string[] 
-                { 
-                    "Hiragino Sans", 
-                    "Meiryo", 
-                    "Yu Gothic", 
-                    "MS Gothic", 
-                    "Noto Sans CJK JP", 
-                    "DroidSansFallback", 
-                    "Arial" 
-                };
-                _cjkFallbackFont = Font.CreateDynamicFontFromOSFont(fontNames, 20);
-                if (_cjkFallbackFont == null)
-                {
-                    _cjkFallbackFont = Resources.GetBuiltinResource<Font>("Arial.font");
-                }
-            }
-            return _cjkFallbackFont;
-        }
-    }
+    private static Font CJKFallbackFont => LocalizationManager.CJKFallbackFont;
 
     private void Awake()
     {

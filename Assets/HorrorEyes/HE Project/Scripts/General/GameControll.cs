@@ -113,6 +113,10 @@ public class GameControll : MonoBehaviour {
         m_videcams = FindObjectsOfType<Videcam>();
         m_spawner = GetComponent<ItemsSpawner>();    
         inventory = GetComponent<Inventory>();
+        if (m_cutsceneTextArea != null)
+        {
+            LocalizationManager.EnsureFontForLanguage(m_cutsceneTextArea);
+        }
         if (!string.IsNullOrEmpty(m_cutsceneText))
         {
             m_cutsceneText = LocalizationManager.Get(m_cutsceneText.Trim());
@@ -741,6 +745,10 @@ public class GameControll : MonoBehaviour {
 
     public void ShowTip(int itemId, int type)
     {
+        if (m_TipText != null)
+        {
+            LocalizationManager.EnsureFontForLanguage(m_TipText);
+        }
 
         StopCoroutine(WaitForTip());
 

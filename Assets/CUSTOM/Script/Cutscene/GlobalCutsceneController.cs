@@ -247,6 +247,7 @@ public class GlobalCutsceneController : MonoBehaviour
     private bool isPlaying = false;
 
     private Quaternion originalCameraRotation;
+    private Font defaultCutsceneFont;
 
 
     // =========================================================
@@ -268,6 +269,7 @@ public class GlobalCutsceneController : MonoBehaviour
 
         if (cutsceneText != null)
         {
+            defaultCutsceneFont = cutsceneText.font;
             cutsceneText.text = "";
             cutsceneText.gameObject.SetActive(false);
         }
@@ -421,6 +423,7 @@ public class GlobalCutsceneController : MonoBehaviour
 
         if (cutsceneText != null)
         {
+            defaultCutsceneFont = cutsceneText.font;
             cutsceneText.text = "";
             cutsceneText.gameObject.SetActive(false);
         }
@@ -1257,7 +1260,7 @@ public class GlobalCutsceneController : MonoBehaviour
         if (cutsceneText == null)
             yield break;
 
-
+        LocalizationManager.EnsureFontForLanguage(cutsceneText, defaultCutsceneFont);
         cutsceneText.text = "";
 
 

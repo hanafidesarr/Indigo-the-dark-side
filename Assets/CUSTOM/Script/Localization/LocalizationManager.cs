@@ -107,6 +107,52 @@ public static class LocalizationManager
     public static bool IsIndonesian => _currentLanguage == GameLanguage.Indonesian;
     public static bool IsJapanese => _currentLanguage == GameLanguage.Japanese;
 
+    private static Font _cjkFallbackFont;
+    public static Font CJKFallbackFont
+    {
+        get
+        {
+            if (_cjkFallbackFont == null)
+            {
+                string[] fontNames = new string[] 
+                { 
+                    "Hiragino Sans", 
+                    "Meiryo", 
+                    "Yu Gothic", 
+                    "MS Gothic", 
+                    "Noto Sans CJK JP", 
+                    "DroidSansFallback", 
+                    "Arial" 
+                };
+                _cjkFallbackFont = Font.CreateDynamicFontFromOSFont(fontNames, 20);
+                if (_cjkFallbackFont == null)
+                {
+                    _cjkFallbackFont = Resources.GetBuiltinResource<Font>("Arial.font");
+                }
+            }
+            return _cjkFallbackFont;
+        }
+    }
+
+    public static void EnsureFontForLanguage(Text txt, Font defaultFont = null)
+    {
+        if (txt == null) return;
+        if (IsJapanese)
+        {
+            if (CJKFallbackFont != null && txt.font != CJKFallbackFont)
+            {
+                txt.font = CJKFallbackFont;
+            }
+        }
+        else
+        {
+            if (defaultFont != null && txt.font != defaultFont)
+            {
+                txt.font = defaultFont;
+            }
+        }
+    }
+
     public static void SetLanguage(GameLanguage language)
     {
         if (_currentLanguage == language && _isInitialized) return;
@@ -292,6 +338,248 @@ public static class LocalizationManager
 
     private static void InitializeDictionary()
     {
+        // =====================================================================
+        // SLEEP PARALYSIS - INSPECTABLE OBJECTS (Titles & Descriptions)
+        // =====================================================================
+        Add("EMPLOYMENT TERMINATED",
+            "EMPLOYMENT TERMINATED",
+            "PEMBERHENTIAN KERJA",
+            "解雇通知");
+        Add("PEMBERHENTIAN KERJA",
+            "EMPLOYMENT TERMINATED",
+            "PEMBERHENTIAN KERJA",
+            "解雇通知");
+
+        Add("Your employment has been terminated effective immediately.",
+            "Your employment has been terminated effective immediately.",
+            "Hubungan kerja Anda telah diakhiri dan berlaku efektif segera.",
+            "貴殿の雇用は即日をもって終了となりました。");
+        Add("Hubungan kerja Anda telah diakhiri dan berlaku efektif segera.",
+            "Your employment has been terminated effective immediately.",
+            "Hubungan kerja Anda telah diakhiri dan berlaku efektif segera.",
+            "貴殿の雇用は即日をもって終了となりました。");
+
+        Add("Photo kenangan",
+            "Memorable Photo",
+            "Foto Kenangan",
+            "思い出の写真");
+        Add("Foto Kenangan",
+            "Memorable Photo",
+            "Foto Kenangan",
+            "思い出の写真");
+        Add("Memorable Photo",
+            "Memorable Photo",
+            "Foto Kenangan",
+            "思い出の写真");
+
+        Add("2003, photo penuh kenangan.",
+            "2003, a photo full of memories.",
+            "2003, foto penuh kenangan.",
+            "2003年、思い出に満ちた写真。");
+        Add("2003, a photo full of memories.",
+            "2003, a photo full of memories.",
+            "2003, foto penuh kenangan.",
+            "2003年、思い出に満ちた写真。");
+        Add("2003, foto penuh kenangan.",
+            "2003, a photo full of memories.",
+            "2003, foto penuh kenangan.",
+            "2003年、思い出に満ちた写真。");
+
+        Add("INI TEST",
+            "TEST OBJECT",
+            "OBJEK UJI COBA",
+            "テストオブジェクト");
+        Add("TEST OBJECT",
+            "TEST OBJECT",
+            "OBJEK UJI COBA",
+            "テストオブジェクト");
+
+        Add("HANAFI",
+            "HANAFI",
+            "HANAFI",
+            "ハナフィ");
+
+        // =====================================================================
+        // SLEEP PARALYSIS - CUTSCENE STEPS, TRIGGERS & MONOLOGUES
+        // =====================================================================
+        Add("Everything I've done was pointless.",
+            "Everything I've done was pointless.",
+            "Semua yang kulakukan sia-sia belaka.",
+            "私がしてきたことはすべて無駄だった。");
+        Add("Everything I’ve done was pointless.",
+            "Everything I've done was pointless.",
+            "Semua yang kulakukan sia-sia belaka.",
+            "私がしてきたことはすべて無駄だった。");
+        Add("Semua yang kulakukan sia-sia belaka.",
+            "Everything I've done was pointless.",
+            "Semua yang kulakukan sia-sia belaka.",
+            "私がしてきたことはすべて無駄だった。");
+
+        Add("W-what?",
+            "W-what?",
+            "A-apa ini?",
+            "な、何…？");
+        Add("A-apa ini?",
+            "W-what?",
+            "A-apa ini?",
+            "な、何…？");
+
+        Add("SUARA APA ITU< SEPERTINYA DI KAMAR",
+            "WHAT WAS THAT SOUND? SEEMS LIKE IT'S IN THE ROOM",
+            "SUARA APA ITU, SEPERTINYA DI KAMAR",
+            "何の音だ…？ 部屋の中から聞こえる…");
+        Add("SUARA APA ITU, SEPERTINYA DI KAMAR",
+            "WHAT WAS THAT SOUND? SEEMS LIKE IT'S IN THE ROOM",
+            "SUARA APA ITU, SEPERTINYA DI KAMAR",
+            "何の音だ…？ 部屋の中から聞こえる…");
+        Add("WHAT WAS THAT SOUND? SEEMS LIKE IT'S IN THE ROOM",
+            "WHAT WAS THAT SOUND? SEEMS LIKE IT'S IN THE ROOM",
+            "SUARA APA ITU, SEPERTINYA DI KAMAR",
+            "何の音だ…？ 部屋の中から聞こえる…");
+
+        Add("KENAPA BERHENTI?!",
+            "WHY DID IT STOP?!",
+            "KENAPA BERHENTI?!",
+            "なぜ止まったんだ…？！");
+        Add("WHY DID IT STOP?!",
+            "WHY DID IT STOP?!",
+            "KENAPA BERHENTI?!",
+            "なぜ止まったんだ…？！");
+
+        Add("A cat?",
+            "A cat?",
+            "Seekor kucing?",
+            "猫…？");
+        Add("Seekor kucing?",
+            "A cat?",
+            "Seekor kucing?",
+            "猫…？");
+
+        Add("Aku mendekati sesuatu...",
+            "I'm approaching something...",
+            "Aku mendekati sesuatu...",
+            "何かに近づいている…");
+        Add("I'm approaching something...",
+            "I'm approaching something...",
+            "Aku mendekati sesuatu...",
+            "何かに近づいている…");
+
+        Add("Wait.. where i am..",
+            "Wait.. where am I..",
+            "Tunggu.. di mana aku..",
+            "待って…ここはどこだ…");
+        Add("Wait.. where am I..",
+            "Wait.. where am I..",
+            "Tunggu.. di mana aku..",
+            "待って…ここはどこだ…");
+        Add("Tunggu.. di mana aku..",
+            "Wait.. where am I..",
+            "Tunggu.. di mana aku..",
+            "待って…ここはどこだ…");
+
+        Add("STEP 1",
+            "STEP 1",
+            "LANGKAH 1",
+            "ステップ 1");
+        Add("LANGKAH 1",
+            "STEP 1",
+            "LANGKAH 1",
+            "ステップ 1");
+
+        Add("STEP 2",
+            "STEP 2",
+            "LANGKAH 2",
+            "ステップ 2");
+        Add("LANGKAH 2",
+            "STEP 2",
+            "LANGKAH 2",
+            "ステップ 2");
+
+        Add("Rest In Peace",
+            "Rest In Peace",
+            "Beristirahatlah Dalam Damai",
+            "安らかに眠れ");
+        Add("Beristirahatlah Dalam Damai",
+            "Rest In Peace",
+            "Beristirahatlah Dalam Damai",
+            "安らかに眠れ");
+        Add("Button", "Button", "Tombol", "ボタン");
+        Add("Long text", "", "", "");
+
+        // =====================================================================
+        // ITEMS & ITEM DESCRIPTIONS (Database & Inventory)
+        // =====================================================================
+        Add("Eyes Pills", "Eye Pills", "Pil Mata", "目薬");
+        Add("Pills for see enemy", "Pills to see enemy", "Pil untuk melihat musuh", "敵を視認できる薬");
+        Add("Pil untuk melihat musuh", "Pills to see enemy", "Pil untuk melihat musuh", "敵を視認できる薬");
+
+        Add("Kelas 2A", "Class 2A Key", "Kunci Kelas 2A", "2年A組の鍵");
+        Add("Kunci Kelas 2A", "Class 2A Key", "Kunci Kelas 2A", "2年A組の鍵");
+        Add("Class 2A Key", "Class 2A Key", "Kunci Kelas 2A", "2年A組の鍵");
+
+        Add("Key for Main Room", "Key for Main Room", "Kunci Ruang Utama", "主室の鍵");
+        Add("Kunci Ruang Utama", "Key for Main Room", "Kunci Ruang Utama", "主室の鍵");
+
+        Add("Restroom key", "Restroom Key", "Kunci Toilet", "トイレの鍵");
+        Add("Kunci Toilet", "Restroom Key", "Kunci Toilet", "トイレの鍵");
+
+        Add("Key for some door", "Key for some door", "Kunci untuk sebuah pintu", "どこかの扉の鍵");
+        Add("Kunci untuk sebuah pintu", "Key for some door", "Kunci untuk sebuah pintu", "どこかの扉の鍵");
+
+        Add("Knife", "Knife", "Pisau", "ナイフ");
+        Add("Pisau", "Knife", "Pisau", "ナイフ");
+
+        Add("Fuse Detail", "Fuse Detail", "Komponen Sekering", "ヒューズ部品");
+        Add("Komponen Sekering", "Fuse Detail", "Komponen Sekering", "ヒューズ部品");
+        Add("Detail of fuse box", "Detail of fuse box", "Bagian dari kotak sekering", "ヒューズボックスの部品");
+        Add("Bagian dari kotak sekering", "Detail of fuse box", "Bagian dari kotak sekering", "ヒューズボックスの部品");
+
+        Add("Cutter", "Cutter", "Pemotong", "カッター");
+        Add("Pemotong", "Cutter", "Pemotong", "カッター");
+        Add("Cutter for wires or chains", "Cutter for wires or chains", "Pemotong kawat atau rantai", "針金や鎖用のカッター");
+        Add("Pemotong kawat atau rantai", "Cutter for wires or chains", "Pemotong kawat atau rantai", "針金や鎖用のカッター");
+
+        Add("Security Room Key", "Security Room Key", "Kunci Ruang Keamanan", "警備室の鍵");
+        Add("Kunci Ruang Keamanan", "Security Room Key", "Kunci Ruang Keamanan", "警備室の鍵");
+        Add("Key for security room door", "Key for security room door", "Kunci pintu ruang keamanan", "警備室のドアの鍵");
+        Add("Kunci pintu ruang keamanan", "Key for security room door", "Kunci pintu ruang keamanan", "警備室のドアの鍵");
+
+        Add("Key Bedroom", "Bedroom Key", "Kunci Kamar Tidur", "寝室の鍵");
+        Add("Bedroom Key", "Bedroom Key", "Kunci Kamar Tidur", "寝室の鍵");
+        Add("Kunci Kamar Tidur", "Bedroom Key", "Kunci Kamar Tidur", "寝室の鍵");
+
+        Add("Key Home 2", "House Key 2", "Kunci Rumah 2", "家の鍵 2");
+        Add("House Key 2", "House Key 2", "Kunci Rumah 2", "家の鍵 2");
+        Add("Kunci Rumah 2", "House Key 2", "Kunci Rumah 2", "家の鍵 2");
+
+        Add("Key Secret Home", "Secret House Key", "Kunci Rumah Rahasia", "秘密の家の鍵");
+        Add("Secret House Key", "Secret House Key", "Kunci Rumah Rahasia", "秘密の家の鍵");
+        Add("Kunci Rumah Rahasia", "Secret House Key", "Kunci Rumah Rahasia", "秘密の家の鍵");
+
+        Add("Prison Keys", "Prison Keys", "Kunci Penjara", "牢獄の鍵");
+        Add("Kunci Penjara", "Prison Keys", "Kunci Penjara", "牢獄の鍵");
+
+        Add("Morgue Key", "Morgue Key", "Kunci Kamar Mayat", "遺体安置所の鍵");
+        Add("Kunci Kamar Mayat", "Morgue Key", "Kunci Kamar Mayat", "遺体安置所の鍵");
+
+        Add("Latern", "Lantern", "Lentera", "ランタン");
+        Add("Lantern", "Lantern", "Lentera", "ランタン");
+        Add("Lentera", "Lantern", "Lentera", "ランタン");
+
+        // Win text variations
+        Add("You are finally free!\n\n    But not your friends\n\n    I'm sorry.",
+            "You are finally free!\n\nBut not your friends...\n\nI'm sorry.",
+            "Akhirnya kamu bebas!\n\nNamun tidak dengan teman-temanmu...\n\nMaafkan aku.",
+            "ついに自由になった！\n\nしかし、友人たちはまだ…\n\nすまない。");
+        Add("You are finally free!\n\nBut not your friends\n\nI'm sorry.",
+            "You are finally free!\n\nBut not your friends...\n\nI'm sorry.",
+            "Akhirnya kamu bebas!\n\nNamun tidak dengan teman-temanmu...\n\nMaafkan aku.",
+            "ついに自由になった！\n\nしかし、友人たちはまだ…\n\nすまない。");
+        Add("You are finally free!\n\n    But not your friends\n\n    I''m sorry.",
+            "You are finally free!\n\nBut not your friends...\n\nI'm sorry.",
+            "Akhirnya kamu bebas!\n\nNamun tidak dengan teman-temanmu...\n\nMaafkan aku.",
+            "ついに自由になった！\n\nしかし、友人たちはまだ…\n\nすまない。");
+
         // =====================================================================
         // SLEEP PARALYSIS & IN-GAME DIALOGS & MISSING SCENE STRINGS
         // =====================================================================

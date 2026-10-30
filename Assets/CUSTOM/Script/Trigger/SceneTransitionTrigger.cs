@@ -237,6 +237,7 @@ public class SceneTransitionTrigger : MonoBehaviour
     // Menandakan apakah trigger sudah pernah diaktifkan.
     // Digunakan agar trigger hanya berjalan satu kali.
     private bool hasTriggered = false;
+    private Font defaultTransitionFont;
 
 
     // =========================================================
@@ -249,8 +250,11 @@ public class SceneTransitionTrigger : MonoBehaviour
         // SEMBUNYIKAN TEXT
         // -----------------------------------------------------
 
-        // Text tidak ditampilkan ketika scene pertama kali dimulai.
-        transitionText.gameObject.SetActive(false);
+        if (transitionText != null)
+        {
+            defaultTransitionFont = transitionText.font;
+            transitionText.gameObject.SetActive(false);
+        }
 
 
         // -----------------------------------------------------
@@ -752,7 +756,11 @@ public class SceneTransitionTrigger : MonoBehaviour
     IEnumerator TypeText(string message)
     {
         // Kosongkan text sebelum mulai mengetik.
-        transitionText.text = "";
+        if (transitionText != null)
+        {
+            LocalizationManager.EnsureFontForLanguage(transitionText, defaultTransitionFont);
+            transitionText.text = "";
+        }
 
 
         // =====================================================
@@ -763,7 +771,7 @@ public class SceneTransitionTrigger : MonoBehaviour
         foreach (char c in localizedMessage)
         {
             // Tambahkan satu karakter ke text.
-            transitionText.text += c;
+            if (transitionText != null) transitionText.text += c;
 
             // Tunggu sesuai typing speed.
             yield return new WaitForSeconds(
@@ -789,14 +797,17 @@ public class SceneTransitionTrigger : MonoBehaviour
             preTriggerMessage))
         {
             // Masukkan text pre-trigger.
-            transitionText.text =
-                LocalizationManager.Get(preTriggerMessage);
+            if (transitionText != null)
+            {
+                LocalizationManager.EnsureFontForLanguage(transitionText, defaultTransitionFont);
+                transitionText.text =
+                    LocalizationManager.Get(preTriggerMessage);
 
-
-            // Tampilkan text.
-            transitionText.gameObject.SetActive(
-                true
-            );
+                // Tampilkan text.
+                transitionText.gameObject.SetActive(
+                    true
+                );
+            }
 
 
             // Tunggu sesuai preFadeDelay.

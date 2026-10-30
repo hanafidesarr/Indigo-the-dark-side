@@ -182,6 +182,7 @@ public class EventStartStopTrigger : MonoBehaviour
     private bool hasStarted = false;
 
     private Coroutine eventDurationCoroutine;
+    private Font defaultEventFont;
     private Coroutine textCoroutine;
 
 
@@ -197,6 +198,7 @@ public class EventStartStopTrigger : MonoBehaviour
 
         if (eventText != null)
         {
+            defaultEventFont = eventText.font;
             eventText.text = "";
             eventText.gameObject.SetActive(false);
         }
@@ -486,6 +488,7 @@ public class EventStartStopTrigger : MonoBehaviour
 
             if (!string.IsNullOrEmpty(stopMessage))
             {
+                LocalizationManager.EnsureFontForLanguage(eventText, defaultEventFont);
                 eventText.gameObject.SetActive(true);
 
                 eventText.text =
@@ -562,7 +565,11 @@ public class EventStartStopTrigger : MonoBehaviour
 
     private IEnumerator ShowStartText()
     {
-        eventText.gameObject.SetActive(true);
+        if (eventText != null)
+        {
+            LocalizationManager.EnsureFontForLanguage(eventText, defaultEventFont);
+            eventText.gameObject.SetActive(true);
+        }
 
 
         // -----------------------------------------------------

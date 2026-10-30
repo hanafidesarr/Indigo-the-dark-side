@@ -30,24 +30,80 @@ public class UIObjectPopup : MonoBehaviour
 
     public bool isShowing = false;
 
+    private Font defaultTitleFont;
+    private Font defaultDescFont;
+    private Font defaultPlayerFont;
+
+    private string currentTitle = "";
+    private string currentDescription = "";
+    private string currentPlayerDialog = "";
+
     void Awake()
     {
         instance = this;
+
+        if (titleText != null) defaultTitleFont = titleText.font;
+        if (descriptionText != null) defaultDescFont = descriptionText.font;
+        if (playerText != null) defaultPlayerFont = playerText.font;
 
         panelGroup.alpha = 0;
         panelGroup.interactable = false;
         panelGroup.blocksRaycasts = false;
     }
 
+    void OnEnable()
+    {
+        LocalizationManager.OnLanguageChanged += OnLanguageChanged;
+    }
+
+    void OnDisable()
+    {
+        LocalizationManager.OnLanguageChanged -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (!isShowing) return;
+        ApplyFonts();
+        if (titleText != null && !string.IsNullOrEmpty(currentTitle))
+        {
+            titleText.text = LocalizationManager.Get(currentTitle);
+        }
+        if (descriptionText != null && !string.IsNullOrEmpty(currentDescription))
+        {
+            descriptionText.text = LocalizationManager.Get(currentDescription);
+        }
+        if (playerText != null && !string.IsNullOrEmpty(currentPlayerDialog))
+        {
+            playerText.text = LocalizationManager.Get(currentPlayerDialog);
+        }
+    }
+
+    private void ApplyFonts()
+    {
+        LocalizationManager.EnsureFontForLanguage(titleText, defaultTitleFont);
+        LocalizationManager.EnsureFontForLanguage(descriptionText, defaultDescFont);
+        LocalizationManager.EnsureFontForLanguage(playerText, defaultPlayerFont);
+    }
+
     public void Show(string title, string description, string playerDialog, Sprite image)
     {
         isShowing = true;
+        currentTitle = title ?? "";
+        currentDescription = description ?? "";
+        currentPlayerDialog = playerDialog ?? "";
 
-        titleText.text = LocalizationManager.Get(title);
-        descriptionText.text = LocalizationManager.Get(description);
-        objectImage.sprite = image;
+        ApplyFonts();
 
-        playerText.text = "";
+        if (titleText != null)
+            titleText.text = LocalizationManager.Get(title);
+        if (descriptionText != null)
+            descriptionText.text = LocalizationManager.Get(description);
+        if (objectImage != null)
+            objectImage.sprite = image;
+
+        if (playerText != null)
+            playerText.text = "";
 
         if (audioSource != null && popupSound != null)
         {

@@ -133,6 +133,7 @@ public class PicturePaper : MonoBehaviour
             var txt = paperUI.GetComponentInChildren<Text>();
             if (txt != null)
             {
+                LocalizationManager.EnsureFontForLanguage(txt);
                 txt.text = LocalizationManager.Get(txt.text);
             }
             paperUI.SetActive(true);
