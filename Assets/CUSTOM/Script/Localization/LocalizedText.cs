@@ -47,19 +47,23 @@ public class LocalizedText : MonoBehaviour
         InitializeIfNeeded();
     }
 
-    private void InitializeIfNeeded()
+    public void InitializeIfNeeded()
     {
-        if (initialized) return;
+        if (initialized && uiText != null) return;
 
-        uiText = GetComponent<Text>();
+        if (uiText == null) uiText = GetComponent<Text>();
         if (uiText != null)
         {
-            originalText = uiText.text;
             originalFont = uiText.font;
 
-            if (string.IsNullOrEmpty(localizationKey))
+            if (string.IsNullOrEmpty(originalText) && !string.IsNullOrEmpty(uiText.text))
             {
-                localizationKey = originalText?.Trim() ?? "";
+                originalText = uiText.text;
+            }
+
+            if (string.IsNullOrEmpty(localizationKey) && !string.IsNullOrEmpty(originalText))
+            {
+                localizationKey = originalText.Trim();
             }
         }
         initialized = true;
@@ -79,6 +83,8 @@ public class LocalizedText : MonoBehaviour
 
     public void UpdateText()
     {
+        InitializeIfNeeded();
+
         if (uiText == null) uiText = GetComponent<Text>();
         if (uiText == null) return;
 
@@ -104,7 +110,7 @@ public class LocalizedText : MonoBehaviour
         // 2. Resolve translation (with auto-translate fallback if unknown)
         if (LocalizationManager.HasTranslation(keyToUse))
         {
-            uiText.text = LocalizationManager.Get(keyToUse, originalText);
+            uiText.text = LocalizationManager.Get(keyToUse, originalText ?? keyToUse);
         }
         else
         {
@@ -120,7 +126,16 @@ public class LocalizedText : MonoBehaviour
 
     public void SetKey(string newKey)
     {
-        localizationKey = newKey;
+        if (string.IsNullOrEmpty(newKey)) return;
+
+        InitializeIfNeeded();
+        localizationKey = newKey.Trim();
+
+        if (string.IsNullOrEmpty(originalText))
+        {
+            originalText = newKey;
+        }
+
         UpdateText();
     }
 }

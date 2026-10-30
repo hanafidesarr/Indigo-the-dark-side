@@ -59,38 +59,33 @@ public static class LocalizationManager
 
         if (scene.name == "MainMenu" || GameObject.Find("Options") != null)
         {
-            EnsureMainMenuLanguageUI();
+            EnsureAllScenesLanguageUI();
         }
     }
 
-    public static void EnsureMainMenuLanguageUI()
+    public static void EnsureAllScenesLanguageUI()
     {
-        GameObject options = GameObject.Find("Options");
-        if (options == null)
+        var allTrans = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allTrans.Length; i++)
         {
-            var allTrans = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < allTrans.Length; i++)
-            {
-                if (allTrans[i].name == "Options")
-                {
-                    options = allTrans[i].gameObject;
-                    break;
-                }
-            }
-        }
+            Transform t = allTrans[i];
+            if (t == null) continue;
+            string tName = t.name;
 
-        if (options != null)
-        {
-            Transform settings = options.transform.Find("Settings");
-            if (settings != null)
+            // Match Options in MainMenu and Options02 in Sleep_Paralysis and other in-game scenes
+            if (tName == "Options" || tName == "Options02" || tName == "Option")
             {
-                var selector = settings.GetComponent<LanguageSelectorUI>();
-                if (selector == null)
+                Transform settings = t.Find("Settings");
+                if (settings != null)
                 {
-                    selector = settings.gameObject.AddComponent<LanguageSelectorUI>();
+                    var selector = settings.GetComponent<LanguageSelectorUI>();
+                    if (selector == null)
+                    {
+                        selector = settings.gameObject.AddComponent<LanguageSelectorUI>();
+                    }
+                    selector.EnsureUIConstructed();
+                    selector.UpdateVisuals();
                 }
-                selector.EnsureUIConstructed();
-                selector.UpdateVisuals();
             }
         }
     }
@@ -246,22 +241,24 @@ public static class LocalizationManager
             Text txt = allTexts[i];
             if (txt == null) continue;
 
+            string current = txt.text?.Trim();
             LocalizedText locComp = txt.GetComponent<LocalizedText>();
+
             if (locComp != null)
             {
                 locComp.UpdateText();
                 continue;
             }
 
-            string current = txt.text?.Trim();
-            if (string.IsNullOrEmpty(current)) continue;
-
-            if (HasTranslation(current))
+            if (!string.IsNullOrEmpty(current) && HasTranslation(current))
             {
                 locComp = txt.gameObject.AddComponent<LocalizedText>();
-                locComp.UpdateText();
+                locComp.SetKey(current);
+                txt.text = Get(current, current);
             }
         }
+
+        EnsureAllScenesLanguageUI();
     }
 
     private static void Add(string key, string english, string indonesian, string japanese = null)
@@ -295,6 +292,50 @@ public static class LocalizationManager
 
     private static void InitializeDictionary()
     {
+        // =====================================================================
+        // SLEEP PARALYSIS & IN-GAME DIALOGS & MISSING SCENE STRINGS
+        // =====================================================================
+        Add("Another part of my life is falling apart.", 
+            "Another part of my life is falling apart.", 
+            "Satu lagi bagian dari hidupku yang hancur.", 
+            "私の人生のまた一部が崩れ去っていく。");
+        Add("Satu lagi bagian dari hidupku yang hancur.", 
+            "Another part of my life is falling apart.", 
+            "Satu lagi bagian dari hidupku yang hancur.", 
+            "私の人生のまた一部が崩れ去っていく。");
+
+        Add("GANTENG NYA", 
+            "So handsome...", 
+            "Gantengnya...", 
+            "なんてかっこいいんだろう…");
+        Add("Gantengnya...", 
+            "So handsome...", 
+            "Gantengnya...", 
+            "なんてかっこいいんだろう…");
+
+        Add("... aku harap kalian semua baik-baik saja.", 
+            "... I hope all of you are okay.", 
+            "... aku harap kalian semua baik-baik saja.", 
+            "…みんなが無事であることを願っている。");
+        Add("... I hope all of you are okay.", 
+            "... I hope all of you are okay.", 
+            "... aku harap kalian semua baik-baik saja.", 
+            "…みんなが無事であることを願っている。");
+
+        Add("I have to get out of here.", 
+            "I have to get out of here.", 
+            "Aku harus keluar dari sini.", 
+            "ここから脱出しなければならない。");
+        Add("Aku harus keluar dari sini.", 
+            "I have to get out of here.", 
+            "Aku harus keluar dari sini.", 
+            "ここから脱出しなければならない。");
+
+        Add("'You are finally free!", 
+            "You are finally free!", 
+            "Akhirnya kamu bebas!", 
+            "ついに自由の身になった！");
+
         // =====================================================================
         // MAIN MENU - GENERAL BUTTONS & LABELS
         // =====================================================================
