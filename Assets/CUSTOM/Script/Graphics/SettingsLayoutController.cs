@@ -312,6 +312,10 @@ public class SettingsLayoutController : MonoBehaviour
     {
         if (controlsTrans == null) return;
 
+        // Reset scale of controls container if distorted
+        RectTransform ctrlRt = controlsTrans.GetComponent<RectTransform>();
+        if (ctrlRt != null) ctrlRt.localScale = Vector3.one;
+
         // Look for Joystick and Touchpad toggles
         Transform joyTrans = controlsTrans.Find("Joystick");
         Transform touchTrans = controlsTrans.Find("Touchpad");
@@ -319,11 +323,12 @@ public class SettingsLayoutController : MonoBehaviour
         if (joyTrans != null)
         {
             RectTransform rt = joyTrans.GetComponent<RectTransform>();
+            rt.localScale = Vector3.one;
             rt.anchorMin = new Vector2(0f, 0.5f);
             rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0f, 0.5f);
             rt.anchoredPosition = new Vector2(0f, 0f);
-            rt.sizeDelta = new Vector2(240f, 38f);
+            rt.sizeDelta = new Vector2(220f, 36f);
 
             FormatSingleToggle(joyTrans, "JOYSTICK");
         }
@@ -331,11 +336,12 @@ public class SettingsLayoutController : MonoBehaviour
         if (touchTrans != null)
         {
             RectTransform rt = touchTrans.GetComponent<RectTransform>();
+            rt.localScale = Vector3.one;
             rt.anchorMin = new Vector2(0f, 0.5f);
             rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0f, 0.5f);
-            rt.anchoredPosition = new Vector2(260f, 0f);
-            rt.sizeDelta = new Vector2(240f, 38f);
+            rt.anchoredPosition = new Vector2(240f, 0f);
+            rt.sizeDelta = new Vector2(220f, 36f);
 
             FormatSingleToggle(touchTrans, "TOUCHPAD");
         }
@@ -343,9 +349,61 @@ public class SettingsLayoutController : MonoBehaviour
 
     private static void FormatSingleToggle(Transform toggleTrans, string defaultKey)
     {
-        Text lbl = toggleTrans.GetComponentInChildren<Text>();
+        // 1. Checkbox Background & Checkmark
+        Transform bg = toggleTrans.Find("Background");
+        if (bg != null)
+        {
+            RectTransform bgRt = bg.GetComponent<RectTransform>();
+            bgRt.localScale = Vector3.one;
+            bgRt.anchorMin = new Vector2(0f, 0.5f);
+            bgRt.anchorMax = new Vector2(0f, 0.5f);
+            bgRt.pivot = new Vector2(0f, 0.5f);
+            bgRt.anchoredPosition = new Vector2(0f, 0f);
+            bgRt.sizeDelta = new Vector2(26f, 26f);
+
+            Image bgImg = bg.GetComponent<Image>();
+            if (bgImg != null)
+            {
+                bgImg.color = new Color(0.10f, 0.09f, 0.12f, 0.95f);
+            }
+
+            Outline outline = bg.GetComponent<Outline>();
+            if (outline == null) outline = bg.gameObject.AddComponent<Outline>();
+            outline.effectColor = HorrorUIThemeManager.HeaderAntiqueGold;
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            Transform checkmark = bg.Find("Checkmark");
+            if (checkmark != null)
+            {
+                RectTransform checkRt = checkmark.GetComponent<RectTransform>();
+                checkRt.localScale = Vector3.one;
+                checkRt.anchorMin = new Vector2(0.5f, 0.5f);
+                checkRt.anchorMax = new Vector2(0.5f, 0.5f);
+                checkRt.pivot = new Vector2(0.5f, 0.5f);
+                checkRt.anchoredPosition = Vector2.zero;
+                checkRt.sizeDelta = new Vector2(18f, 18f);
+
+                Image checkImg = checkmark.GetComponent<Image>();
+                if (checkImg != null)
+                {
+                    checkImg.color = HorrorUIThemeManager.HeaderAntiqueGold;
+                }
+            }
+        }
+
+        // 2. Label Text
+        Transform lblTrans = toggleTrans.Find("Label");
+        Text lbl = lblTrans != null ? lblTrans.GetComponent<Text>() : toggleTrans.GetComponentInChildren<Text>();
         if (lbl != null)
         {
+            RectTransform lblRt = lbl.GetComponent<RectTransform>();
+            lblRt.localScale = Vector3.one;
+            lblRt.anchorMin = new Vector2(0f, 0.5f);
+            lblRt.anchorMax = new Vector2(0f, 0.5f);
+            lblRt.pivot = new Vector2(0f, 0.5f);
+            lblRt.anchoredPosition = new Vector2(36f, 0f);
+            lblRt.sizeDelta = new Vector2(175f, 32f);
+
             if (!LocalizationManager.IsJapanese && HorrorUIThemeManager.BodyHorrorFont != null)
             {
                 lbl.font = HorrorUIThemeManager.BodyHorrorFont;
@@ -361,31 +419,10 @@ public class SettingsLayoutController : MonoBehaviour
             }
             loc.SetKey(defaultKey);
 
-            RectTransform lblRt = lbl.GetComponent<RectTransform>();
-            lblRt.anchoredPosition = new Vector2(40f, 0f);
-            lblRt.sizeDelta = new Vector2(180f, 32f);
-        }
-
-        Transform bg = toggleTrans.Find("Background");
-        if (bg != null)
-        {
-            RectTransform bgRt = bg.GetComponent<RectTransform>();
-            bgRt.anchorMin = new Vector2(0f, 0.5f);
-            bgRt.anchorMax = new Vector2(0f, 0.5f);
-            bgRt.pivot = new Vector2(0f, 0.5f);
-            bgRt.anchoredPosition = new Vector2(0f, 0f);
-            bgRt.sizeDelta = new Vector2(30f, 30f);
-
-            Image bgImg = bg.GetComponent<Image>();
-            if (bgImg != null)
-            {
-                bgImg.color = new Color(0.12f, 0.12f, 0.14f, 1f);
-            }
-
-            Outline outline = bg.GetComponent<Outline>();
-            if (outline == null) outline = bg.gameObject.AddComponent<Outline>();
-            outline.effectColor = HorrorUIThemeManager.HeaderAntiqueGold;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            Shadow shadow = lbl.GetComponent<Shadow>();
+            if (shadow == null) shadow = lbl.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            shadow.effectDistance = new Vector2(1.5f, -1.5f);
         }
     }
 
