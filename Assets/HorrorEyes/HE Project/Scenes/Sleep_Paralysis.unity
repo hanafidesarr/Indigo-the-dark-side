@@ -180880,6 +180880,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Name: Crouch
+  standSprite: {fileID: 21300000, guid: 54a27cf440b47417f939bfb79bde055f, type: 3}
+  crouchSprite: {fileID: 21300000, guid: b7775d183343a450985f0e5520a50785, type: 3}
 --- !u!114 &1882279783
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -180944,7 +180946,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: b7775d183343a450985f0e5520a50785, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 54a27cf440b47417f939bfb79bde055f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

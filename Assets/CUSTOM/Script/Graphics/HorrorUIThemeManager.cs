@@ -135,6 +135,13 @@ public class HorrorUIThemeManager : MonoBehaviour
             if (img.GetComponent<Button>() != null) continue;
             if (nameLower.Contains("icon") || nameLower.Contains("eye") || nameLower.Contains("handle") || nameLower.Contains("fill")) continue;
 
+            // Avoid altering mobile gameplay controls/buttons/icons
+            if (nameLower.Contains("run") || nameLower.Contains("crouch") || nameLower.Contains("mobile")
+                || parentLower.Contains("mobile") || parentLower.Contains("run") || parentLower.Contains("crouch"))
+            {
+                continue;
+            }
+
             // Target background panels and dialog windows
             bool isPanel = nameLower.Contains("panel") || nameLower.Contains("window") || nameLower.Contains("menu")
                 || nameLower.Contains("options") || nameLower.Contains("settings") || nameLower.Contains("confirm")
@@ -174,6 +181,30 @@ public class HorrorUIThemeManager : MonoBehaviour
             if (btn == null) continue;
 
             string nameLower = btn.gameObject.name.ToLower();
+            string parentLower = btn.transform.parent != null ? btn.transform.parent.name.ToLower() : "";
+
+            // Special handling for Mobile gameplay control buttons (RunButton, CrouchButton, etc.)
+            // Keep icons crisp white and responsive
+            if (nameLower.Contains("runbutton") || nameLower.Contains("crouchbutton") || nameLower.Contains("runarrows")
+                || nameLower == "run" || nameLower == "crouch" || parentLower.Contains("mobile") || nameLower.Contains("mobile"))
+            {
+                Image iconImg = btn.targetGraphic as Image ?? btn.GetComponent<Image>();
+                if (iconImg != null)
+                {
+                    iconImg.color = Color.white;
+                }
+
+                ColorBlock mcb = btn.colors;
+                mcb.normalColor = Color.white;
+                mcb.highlightedColor = Color.white;
+                mcb.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+                mcb.selectedColor = Color.white;
+                mcb.disabledColor = new Color(1f, 1f, 1f, 0.5f);
+                mcb.colorMultiplier = 1f;
+                mcb.fadeDuration = 0.1f;
+                btn.colors = mcb;
+                continue;
+            }
 
             // Special handling for MenuButton / Pause / Hamburger buttons:
             // High contrast white icon with solid black background button
