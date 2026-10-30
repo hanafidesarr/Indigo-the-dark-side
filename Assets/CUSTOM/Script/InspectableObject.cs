@@ -19,6 +19,19 @@ public class InspectableObject : MonoBehaviour
         if (!hasDescription)
             return;
 
-        UIObjectPopup.instance.Show(title, description, playerDialog, objectImage);
+        if (UIObjectPopup.instance == null)
+        {
+            UIObjectPopup popup = Object.FindFirstObjectByType<UIObjectPopup>(FindObjectsInactive.Include);
+            if (popup != null)
+            {
+                UIObjectPopup.instance = popup;
+            }
+        }
+
+        if (UIObjectPopup.instance != null)
+        {
+            UIObjectPopup.instance.gameObject.SetActive(true);
+            UIObjectPopup.instance.Show(title, description, playerDialog, objectImage);
+        }
     }
 }

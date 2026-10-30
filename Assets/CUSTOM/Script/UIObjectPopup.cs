@@ -41,14 +41,19 @@ public class UIObjectPopup : MonoBehaviour
     void Awake()
     {
         instance = this;
+        isShowing = false;
 
         if (titleText != null) defaultTitleFont = titleText.font;
         if (descriptionText != null) defaultDescFont = descriptionText.font;
         if (playerText != null) defaultPlayerFont = playerText.font;
 
-        panelGroup.alpha = 0;
-        panelGroup.interactable = false;
-        panelGroup.blocksRaycasts = false;
+        if (panelGroup != null)
+        {
+            panelGroup.alpha = 0;
+            panelGroup.interactable = false;
+            panelGroup.blocksRaycasts = false;
+            panelGroup.gameObject.SetActive(false);
+        }
     }
 
     void OnEnable()
@@ -88,10 +93,19 @@ public class UIObjectPopup : MonoBehaviour
 
     public void Show(string title, string description, string playerDialog, Sprite image)
     {
+        gameObject.SetActive(true);
         isShowing = true;
         currentTitle = title ?? "";
         currentDescription = description ?? "";
         currentPlayerDialog = playerDialog ?? "";
+
+        if (panelGroup != null)
+        {
+            panelGroup.gameObject.SetActive(true);
+            panelGroup.alpha = 0;
+            panelGroup.interactable = false;
+            panelGroup.blocksRaycasts = false;
+        }
 
         ApplyFonts();
 
@@ -146,13 +160,20 @@ public class UIObjectPopup : MonoBehaviour
         while (time < fadeDuration)
         {
             time += Time.deltaTime;
-            panelGroup.alpha = Mathf.Lerp(1, 0, time / fadeDuration);
+            if (panelGroup != null)
+            {
+                panelGroup.alpha = Mathf.Lerp(1, 0, time / fadeDuration);
+            }
             yield return null;
         }
 
-        panelGroup.alpha = 0;
-        panelGroup.interactable = false;
-        panelGroup.blocksRaycasts = false;
+        if (panelGroup != null)
+        {
+            panelGroup.alpha = 0;
+            panelGroup.interactable = false;
+            panelGroup.blocksRaycasts = false;
+            panelGroup.gameObject.SetActive(false);
+        }
     }
 
     IEnumerator TypePlayerText(string dialog)

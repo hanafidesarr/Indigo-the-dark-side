@@ -19,7 +19,7 @@ public class TargetDetector : MonoBehaviour
     void Update()
     {
         // 🚫 Jika UI sedang terbuka
-        if (UIObjectPopup.instance.isShowing)
+        if (UIObjectPopup.instance != null && UIObjectPopup.instance.isShowing)
         {
             targetDot.SetActive(false);
             eyeIcon.SetActive(false);
