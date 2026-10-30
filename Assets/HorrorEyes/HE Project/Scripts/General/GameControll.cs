@@ -932,29 +932,44 @@ public class GameControll : MonoBehaviour {
 
     public void ConfigureApply()
     {
-        PlayerPrefs.SetFloat("Volume", volumeSlider.value);
-        PlayerPrefs.SetFloat("Sensitivity", sensitivitySlider.value);
-        AudioListener.volume = PlayerPrefs.GetFloat("Volume");
-        player.mouseSensetivity = PlayerPrefs.GetFloat("Sensitivity");
-
-        // === Save Controller Type ===
-        int controllerType = toggleJoystick.isOn ? 0 : 1;
-        PlayerPrefs.SetInt("ControllerType", controllerType);
-        m_mobileTouchInput = true;
-
-        joystickController.SetActive(controllerType == 0);
-        touchpadController.SetActive(controllerType == 1);
-
-        // === Paksa joystick untuk reset setelah aktif ===
-        if (controllerType == 0)
+        if (volumeSlider != null)
         {
-            var js = joystickController.GetComponent<JoystickControll>();
-            if (js != null)
+            PlayerPrefs.SetFloat("Volume", volumeSlider.value);
+            AudioListener.volume = PlayerPrefs.GetFloat("Volume");
+        }
+
+        if (sensitivitySlider != null)
+        {
+            PlayerPrefs.SetFloat("Sensitivity", sensitivitySlider.value);
+            if (player != null)
             {
-                js.enabled = false;  // matikan dulu
-                js.enabled = true;   // nyalakan lagi agar OnEnable() dipanggil ulang
+                player.mouseSensetivity = PlayerPrefs.GetFloat("Sensitivity");
             }
         }
+
+        // === Save Controller Type ===
+        if (toggleJoystick != null)
+        {
+            int controllerType = toggleJoystick.isOn ? 0 : 1;
+            PlayerPrefs.SetInt("ControllerType", controllerType);
+            m_mobileTouchInput = true;
+
+            if (joystickController != null) joystickController.SetActive(controllerType == 0);
+            if (touchpadController != null) touchpadController.SetActive(controllerType == 1);
+
+            // === Paksa joystick untuk reset setelah aktif ===
+            if (controllerType == 0 && joystickController != null)
+            {
+                var js = joystickController.GetComponent<JoystickControll>();
+                if (js != null)
+                {
+                    js.enabled = false;  // matikan dulu
+                    js.enabled = true;   // nyalakan lagi agar OnEnable() dipanggil ulang
+                }
+            }
+        }
+
+        PlayerPrefs.Save();
     }
 
 }

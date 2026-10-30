@@ -257,7 +257,13 @@ public class SettingsLayoutController : MonoBehaviour
             rt.anchoredPosition = new Vector2(leftMargin, bottomY);
             rt.sizeDelta = new Vector2(bottomBtnWidth, bottomBtnHeight);
 
-            FormatActionButton(backBtnTrans.GetComponent<Button>(), "BACK", HorrorUIThemeManager.TextBoneWhite);
+            Button backBtn = backBtnTrans.GetComponent<Button>();
+            FormatActionButton(backBtn, "BACK", HorrorUIThemeManager.TextBoneWhite);
+            if (backBtn != null)
+            {
+                backBtn.onClick.RemoveListener(OnBackClicked);
+                backBtn.onClick.AddListener(OnBackClicked);
+            }
         }
 
         if (applyBtnTrans != null)
@@ -269,7 +275,75 @@ public class SettingsLayoutController : MonoBehaviour
             rt.anchoredPosition = new Vector2(-leftMargin, bottomY);
             rt.sizeDelta = new Vector2(bottomBtnWidth, bottomBtnHeight);
 
-            FormatActionButton(applyBtnTrans.GetComponent<Button>(), "APPLY", HorrorUIThemeManager.HeaderAntiqueGold);
+            Button applyBtn = applyBtnTrans.GetComponent<Button>();
+            FormatActionButton(applyBtn, "APPLY", HorrorUIThemeManager.HeaderAntiqueGold);
+            if (applyBtn != null)
+            {
+                applyBtn.onClick.RemoveListener(OnApplySaveClicked);
+                applyBtn.onClick.AddListener(OnApplySaveClicked);
+            }
+        }
+    }
+
+    public static void OnApplySaveClicked()
+    {
+        // 1. Save all settings via GameControll if in game
+        GameControll gc = UnityEngine.Object.FindAnyObjectByType<GameControll>();
+        if (gc != null)
+        {
+            gc.ConfigureApply();
+        }
+
+        // 2. Ensure PlayerPrefs are flushed to disk
+        PlayerPrefs.Save();
+
+        // 3. Close the active Options panel and restore parent menu
+        CloseOptionsAndRestoreParentMenu();
+    }
+
+    public static void OnBackClicked()
+    {
+        CloseOptionsAndRestoreParentMenu();
+    }
+
+    private static void CloseOptionsAndRestoreParentMenu()
+    {
+        GameObject[] allGos = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allGos.Length; i++)
+        {
+            GameObject go = allGos[i];
+            if (go == null) continue;
+
+            string name = go.name;
+            if (name == "Options02" || name == "Options" || name == "Option")
+            {
+                Transform parent = go.transform.parent;
+                if (parent != null)
+                {
+                    // In-Game pause menu
+                    Transform pause01 = parent.Find("Pause01");
+                    if (pause01 != null)
+                    {
+                        pause01.gameObject.SetActive(true);
+                    }
+
+                    // Main Menu
+                    Transform mainMenu = parent.Find("MainMenu");
+                    if (mainMenu != null)
+                    {
+                        mainMenu.gameObject.SetActive(true);
+                    }
+
+                    // Saved text notification dismissal
+                    Transform savedText = parent.Find("Text Show Saved OPTION");
+                    if (savedText != null)
+                    {
+                        savedText.gameObject.SetActive(false);
+                    }
+                }
+
+                go.SetActive(false);
+            }
         }
     }
 
