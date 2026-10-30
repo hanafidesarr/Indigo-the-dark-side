@@ -13,38 +13,71 @@ public static class CustomTreeBuilder
     public static GameObject ForestTreePrefab { get; private set; }
     public static GameObject PineTreePrefab { get; private set; }
     public static GameObject BurntTreePrefab { get; private set; }
+    public static GameObject MahoniTreePrefab { get; private set; }
+    public static GameObject BeringinTreePrefab { get; private set; }
+    public static GameObject TransitionBurntTreePrefab { get; private set; }
 
     [MenuItem("Nightmare Nusantara/Build Lightweight Trees")]
     public static void GenerateAllTrees()
     {
         EnsureFoldersExist();
 
-        // 1. Buat Material Batang, Daun, dan Hangus
-        Material barkMat = CreateBarkMaterial();
-        Material leavesMat = CreateLeavesMaterial();
-        Material burntMat = CreateBurntMaterial();
+        // 1. Buat Material Batang dan Daun untuk Berbagai Jenis Pohon
+        Material barkForestMat = CreateBarkMaterial("M_Bark_HighQuality", new Color(0.85f, 0.82f, 0.78f), 0.15f);
+        Material leavesForestMat = CreateLeavesMaterial("M_Leaves_HighQuality", new Color(0.8f, 0.9f, 0.75f), 0.45f);
 
-        // 2. Buat Mesh Pohon Hutan Rimbun
+        // Material Pohon Mahoni (Kayu kemerahan & daun rimbun hijau tua)
+        Material barkMahoniMat = CreateBarkMaterial("M_Bark_Mahoni", new Color(0.48f, 0.32f, 0.22f), 0.20f);
+        Material leavesMahoniMat = CreateLeavesMaterial("M_Leaves_Mahoni", new Color(0.65f, 0.82f, 0.55f), 0.42f);
+
+        // Material Pohon Beringin (Akar kayu tua kelabu & daun lebat teduh)
+        Material barkBeringinMat = CreateBarkMaterial("M_Bark_Beringin", new Color(0.42f, 0.39f, 0.35f), 0.10f);
+        Material leavesBeringinMat = CreateLeavesMaterial("M_Leaves_Beringin", new Color(0.60f, 0.75f, 0.50f), 0.40f);
+
+        // Material Pohon Hangus Terbakar Penuh (Arang hitam)
+        Material burntFullMat = CreateBurntMaterial("M_Burnt_Bark_Full", new Color(0.09f, 0.08f, 0.07f), new Color(0.5f, 0.18f, 0.02f));
+
+        // Material Pohon Transisi Terbakar (Kayu hangus sebagian & sisa daun hangus)
+        Material barkTransisiMat = CreateBurntMaterial("M_Bark_Transisi", new Color(0.18f, 0.14f, 0.10f), new Color(0.4f, 0.14f, 0.02f));
+        Material leavesCharredMat = CreateLeavesMaterial("M_Leaves_Charred", new Color(0.45f, 0.28f, 0.15f), 0.55f); // Daun hangus kecokelatan
+
+        // 2. Buat Pohon Hutan Rimbun Standar
         Mesh forestTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Forest", 8.5f, 0.45f, 0.12f, 8);
         Mesh forestCanopyMesh = GenerateDeciduousCanopyMesh("Mesh_Canopy_Forest", 8.5f, 4.2f, 4);
-        ForestTreePrefab = CreateTreePrefab("Pohon_Hutan_Ringan", forestTrunkMesh, forestCanopyMesh, barkMat, leavesMat, 8.5f, 0.45f);
+        ForestTreePrefab = CreateTreePrefab("Pohon_Hutan_Ringan", forestTrunkMesh, forestCanopyMesh, barkForestMat, leavesForestMat, 8.5f, 0.45f);
 
-        // 3. Buat Mesh Pohon Pinus Ramping Tinggi
+        // 3. Buat Pohon Pinus Ramping Tinggi
         Mesh pineTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Pine", 11.5f, 0.40f, 0.08f, 7);
         Mesh pineCanopyMesh = GeneratePineCanopyMesh("Mesh_Canopy_Pine", 11.5f, 3.4f, 5);
-        PineTreePrefab = CreateTreePrefab("Pohon_Pinus_Ringan", pineTrunkMesh, pineCanopyMesh, barkMat, leavesMat, 11.5f, 0.40f);
+        PineTreePrefab = CreateTreePrefab("Pohon_Pinus_Ringan", pineTrunkMesh, pineCanopyMesh, barkForestMat, leavesForestMat, 11.5f, 0.40f);
 
-        // 4. Buat Mesh Pohon Hangus Terbakar
+        // 4. Buat Pohon Mahoni (Tegak Tinggi, Tajuk Kubah Rimbun Lebat)
+        Mesh mahoniTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Mahoni", 12.5f, 0.55f, 0.15f, 8);
+        Mesh mahoniCanopyMesh = GenerateDeciduousCanopyMesh("Mesh_Canopy_Mahoni", 12.5f, 5.8f, 5);
+        MahoniTreePrefab = CreateTreePrefab("Pohon_Mahoni", mahoniTrunkMesh, mahoniCanopyMesh, barkMahoniMat, leavesMahoniMat, 12.5f, 0.55f);
+
+        // 5. Buat Pohon Beringin (Akar Gantung Melebar & Tajuk Payung Raksasa Mistis)
+        Mesh beringinTrunkMesh = GenerateBanyanTrunkMesh("Mesh_Trunk_Beringin", 10.0f, 1.4f, 0.35f, 4);
+        Mesh beringinCanopyMesh = GenerateBanyanCanopyMesh("Mesh_Canopy_Beringin", 10.0f, 9.2f, 4);
+        BeringinTreePrefab = CreateTreePrefab("Pohon_Beringin", beringinTrunkMesh, beringinCanopyMesh, barkBeringinMat, leavesBeringinMat, 10.0f, 1.4f);
+
+        // 6. Buat Pohon yang Sudah Terbakar dengan Transisi Hitam Terbakar
+        Mesh transisiTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Transisi", 9.0f, 0.48f, 0.12f, 7);
+        Mesh transisiCanopyMesh = GenerateSparseCanopyMesh("Mesh_Canopy_Transisi", 9.0f, 3.5f, 3);
+        TransitionBurntTreePrefab = CreateTreePrefab("Pohon_Transisi_Terbakar", transisiTrunkMesh, transisiCanopyMesh, barkTransisiMat, leavesCharredMat, 9.0f, 0.48f);
+
+        // 7. Buat Pohon Hangus Terbakar Total (Batang Arang)
         Mesh burntTrunkMesh = GenerateBurntTrunkMesh("Mesh_Trunk_Burnt", 7.2f, 0.42f, 0.10f);
-        BurntTreePrefab = CreateTreePrefab("Pohon_Hangus_Ringan", burntTrunkMesh, null, burntMat, null, 7.2f, 0.42f);
+        BurntTreePrefab = CreateTreePrefab("Pohon_Hangus_Ringan", burntTrunkMesh, null, burntFullMat, null, 7.2f, 0.42f);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        Debug.Log("[CustomTreeBuilder] Berhasil membuat 3 varian pohon baru yang ultra ringan (hanya ~75 poligon/pohon):");
-        Debug.Log($"1. {PrefabDir}/Pohon_Hutan_Ringan.prefab");
-        Debug.Log($"2. {PrefabDir}/Pohon_Pinus_Ringan.prefab");
-        Debug.Log($"3. {PrefabDir}/Pohon_Hangus_Ringan.prefab");
+        Debug.Log("[CustomTreeBuilder] Berhasil membuat koleksi pohon lengkap:");
+        Debug.Log("• Pohon Mahoni (Tegak rimbun lebat)");
+        Debug.Log("• Pohon Beringin (Akar gantung melebar & tajuk raksasa)");
+        Debug.Log("• Pohon Transisi Terbakar (Gradasi hangus hitam & sisa daun bakar)");
+        Debug.Log("• Pohon Pinus & Pohon Hutan Ringan");
     }
 
     private static void EnsureFoldersExist()
@@ -56,44 +89,49 @@ public static class CustomTreeBuilder
         if (!AssetDatabase.IsValidFolder(MatDir)) AssetDatabase.CreateFolder("Assets/CUSTOM", "Material");
     }
 
-    private static Material CreateBarkMaterial()
+    private static Material CreateBarkMaterial(string matName, Color tint, float glossiness)
     {
-        string path = $"{MatDir}/M_Bark_HighQuality.mat";
+        string path = $"{MatDir}/{matName}.mat";
         Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (mat == null)
         {
             Shader shader = Shader.Find("Standard") ?? Shader.Find("Mobile/Bumped Diffuse");
             mat = new Material(shader);
-            mat.name = "M_Bark_HighQuality";
+            mat.name = matName;
 
             Texture2D barkTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/kampung gajah/TREE/birch-trees/textures/bark_birch.png")
                              ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/prefab/Accesories/TREE/tree/textures/tree2Color.png");
             Texture2D normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/kampung gajah/TREE/birch-trees/textures/bark_birch_normal.png");
 
             if (barkTex != null) mat.mainTexture = barkTex;
+            mat.color = tint;
             if (normalTex != null && mat.HasProperty("_BumpMap"))
             {
                 mat.EnableKeyword("_NORMALMAP");
                 mat.SetTexture("_BumpMap", normalTex);
             }
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.15f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", glossiness);
 
             AssetDatabase.CreateAsset(mat, path);
+        }
+        else
+        {
+            mat.color = tint;
+            EditorUtility.SetDirty(mat);
         }
         return mat;
     }
 
-    private static Material CreateLeavesMaterial()
+    private static Material CreateLeavesMaterial(string matName, Color tint, float cutoff)
     {
-        string path = $"{MatDir}/M_Leaves_HighQuality.mat";
+        string path = $"{MatDir}/{matName}.mat";
         Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (mat == null)
         {
             Shader shader = Shader.Find("Standard");
             mat = new Material(shader);
-            mat.name = "M_Leaves_HighQuality";
+            mat.name = matName;
 
-            // Atur Standard Shader ke mode Cutout (Alpha Cutoff)
             mat.SetFloat("_Mode", 1); // 1 = Cutout
             mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
             mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
@@ -102,54 +140,67 @@ public static class CustomTreeBuilder
             mat.DisableKeyword("_ALPHABLEND_ON");
             mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             mat.renderQueue = 2450;
-            mat.SetFloat("_Cutoff", 0.45f);
+            mat.SetFloat("_Cutoff", cutoff);
 
             Texture2D leafTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/prefab/Accesories/TREE/tree/textures/branch1color.png")
                              ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/kampung gajah/TREE/birch-trees/textures/leaves.tga.png");
             Texture2D normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/prefab/Accesories/TREE/tree/textures/branch1Normal_1.png");
 
             if (leafTex != null) mat.mainTexture = leafTex;
+            mat.color = tint;
             if (normalTex != null && mat.HasProperty("_BumpMap"))
             {
                 mat.EnableKeyword("_NORMALMAP");
                 mat.SetTexture("_BumpMap", normalTex);
             }
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.2f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.15f);
 
-            // Double sided rendering
             mat.doubleSidedGI = true;
-
             AssetDatabase.CreateAsset(mat, path);
+        }
+        else
+        {
+            mat.color = tint;
+            EditorUtility.SetDirty(mat);
         }
         return mat;
     }
 
-    private static Material CreateBurntMaterial()
+    private static Material CreateBurntMaterial(string matName, Color tint, Color emission)
     {
-        string path = $"{MatDir}/M_Burnt_Bark.mat";
+        string path = $"{MatDir}/{matName}.mat";
         Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (mat == null)
         {
             Shader shader = Shader.Find("Standard");
             mat = new Material(shader);
-            mat.name = "M_Burnt_Bark";
+            mat.name = matName;
 
-            mat.color = new Color(0.12f, 0.10f, 0.09f); // Arang hitam pekat
+            Texture2D barkTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/kampung gajah/TREE/birch-trees/textures/bark_birch.png")
+                             ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/prefab/Accesories/TREE/tree/textures/tree2Color.png");
+            if (barkTex != null) mat.mainTexture = barkTex;
+
+            mat.color = tint;
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.05f);
 
-            // Sedikit emisi bara api di celah kayu
             if (mat.HasProperty("_EmissionColor"))
             {
                 mat.EnableKeyword("_EMISSION");
-                mat.SetColor("_EmissionColor", new Color(0.4f, 0.15f, 0.02f));
+                mat.SetColor("_EmissionColor", emission);
             }
 
             AssetDatabase.CreateAsset(mat, path);
         }
+        else
+        {
+            mat.color = tint;
+            if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", emission);
+            EditorUtility.SetDirty(mat);
+        }
         return mat;
     }
 
-    // Generator Mesh Batang Silinder Tapered (8 sisi, super mulus dengan smooth normals)
+    // Generator Batang Silinder Tapered
     private static Mesh GenerateTrunkMesh(string meshName, float height, float baseRadius, float topRadius, int segments)
     {
         string path = $"{MeshDir}/{meshName}.asset";
@@ -174,16 +225,14 @@ public static class CustomTreeBuilder
             float cos = Mathf.Cos(angle);
             float sin = Mathf.Sin(angle);
 
-            // Base vertex
             vertices[i] = new Vector3(cos * baseRadius, 0f, sin * baseRadius);
             normals[i] = new Vector3(cos, 0f, sin).normalized;
             uvs[i] = new Vector2((float)i / segments, 0f);
 
-            // Top vertex
             int topIdx = i + segments + 1;
             vertices[topIdx] = new Vector3(cos * topRadius, height, sin * topRadius);
             normals[topIdx] = new Vector3(cos, 0f, sin).normalized;
-            uvs[topIdx] = new Vector2((float)i / segments, 3f); // Tile vertikal 3x
+            uvs[topIdx] = new Vector2((float)i / segments, 3.5f);
         }
 
         int triIdx = 0;
@@ -213,7 +262,163 @@ public static class CustomTreeBuilder
         return mesh;
     }
 
-    // Generator Mesh Tajuk Daun Rimbun (Criss-Cross Layered Quads)
+    // Generator Batang Pohon Beringin (Batang Utama Besar + 4 Akar Gantung Melebar)
+    private static Mesh GenerateBanyanTrunkMesh(string meshName, float height, float baseRadius, float topRadius, int rootPillars)
+    {
+        string path = $"{MeshDir}/{meshName}.asset";
+        Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null)
+        {
+            mesh = new Mesh();
+            mesh.name = meshName;
+            AssetDatabase.CreateAsset(mesh, path);
+        }
+        mesh.Clear();
+
+        List<Vector3> verts = new List<Vector3>();
+        List<Vector3> norms = new List<Vector3>();
+        List<Vector2> uvs = new List<Vector2>();
+        List<int> tris = new List<int>();
+
+        // 1. Batang Tengah Utama (8 sisi)
+        int segs = 8;
+        int mainStart = verts.Count;
+        for (int i = 0; i <= segs; i++)
+        {
+            float a = (float)i / segs * Mathf.PI * 2f;
+            float cos = Mathf.Cos(a);
+            float sin = Mathf.Sin(a);
+
+            verts.Add(new Vector3(cos * baseRadius, 0f, sin * baseRadius));
+            norms.Add(new Vector3(cos, 0f, sin).normalized);
+            uvs.Add(new Vector2((float)i / segs, 0f));
+        }
+        for (int i = 0; i <= segs; i++)
+        {
+            float a = (float)i / segs * Mathf.PI * 2f;
+            float cos = Mathf.Cos(a);
+            float sin = Mathf.Sin(a);
+
+            verts.Add(new Vector3(cos * topRadius, height, sin * topRadius));
+            norms.Add(new Vector3(cos, 0f, sin).normalized);
+            uvs.Add(new Vector2((float)i / segs, 3f));
+        }
+        for (int i = 0; i < segs; i++)
+        {
+            int b1 = mainStart + i;
+            int b2 = mainStart + i + 1;
+            int t1 = mainStart + i + segs + 1;
+            int t2 = mainStart + i + segs + 2;
+
+            tris.Add(b1); tris.Add(t1); tris.Add(b2);
+            tris.Add(b2); tris.Add(t1); tris.Add(t2);
+        }
+
+        // 2. Akar-akar Gantung / Buttress Roots di Sekeliling Batang
+        float rootSpread = baseRadius * 1.6f;
+        for (int r = 0; r < rootPillars; r++)
+        {
+            float angle = (float)r / rootPillars * Mathf.PI * 2f + 0.35f;
+            Vector3 rootBase = new Vector3(Mathf.Cos(angle) * rootSpread, 0f, Mathf.Sin(angle) * rootSpread);
+            Vector3 rootTop = new Vector3(Mathf.Cos(angle) * (baseRadius * 0.85f), height * 0.45f, Mathf.Sin(angle) * (baseRadius * 0.85f));
+
+            AddRootPillar(verts, norms, uvs, tris, rootBase, rootTop, 0.22f, 0.10f);
+        }
+
+        mesh.SetVertices(verts);
+        mesh.SetNormals(norms);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+
+        EditorUtility.SetDirty(mesh);
+        return mesh;
+    }
+
+    private static void AddRootPillar(List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris, Vector3 bPos, Vector3 tPos, float bRadius, float tRadius)
+    {
+        int segs = 5;
+        int startIndex = verts.Count;
+        Vector3 dir = (tPos - bPos).normalized;
+        Vector3 side = Vector3.Cross(dir, Vector3.up).normalized;
+        if (side == Vector3.zero) side = Vector3.right;
+        Vector3 forward = Vector3.Cross(dir, side).normalized;
+
+        for (int i = 0; i <= segs; i++)
+        {
+            float a = (float)i / segs * Mathf.PI * 2f;
+            Vector3 offset = (side * Mathf.Cos(a) + forward * Mathf.Sin(a)) * bRadius;
+            verts.Add(bPos + offset);
+            norms.Add(offset.normalized);
+            uvs.Add(new Vector2((float)i / segs, 0f));
+        }
+
+        for (int i = 0; i <= segs; i++)
+        {
+            float a = (float)i / segs * Mathf.PI * 2f;
+            Vector3 offset = (side * Mathf.Cos(a) + forward * Mathf.Sin(a)) * tRadius;
+            verts.Add(tPos + offset);
+            norms.Add(offset.normalized);
+            uvs.Add(new Vector2((float)i / segs, 2f));
+        }
+
+        for (int i = 0; i < segs; i++)
+        {
+            int b1 = startIndex + i;
+            int b2 = startIndex + i + 1;
+            int t1 = startIndex + i + segs + 1;
+            int t2 = startIndex + i + segs + 2;
+
+            tris.Add(b1); tris.Add(t1); tris.Add(b2);
+            tris.Add(b2); tris.Add(t1); tris.Add(t2);
+        }
+    }
+
+    // Generator Tajuk Beringin (Payung Raksasa Melebar Rimbun)
+    private static Mesh GenerateBanyanCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
+    {
+        string path = $"{MeshDir}/{meshName}.asset";
+        Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null)
+        {
+            mesh = new Mesh();
+            mesh.name = meshName;
+            AssetDatabase.CreateAsset(mesh, path);
+        }
+        mesh.Clear();
+
+        List<Vector3> verts = new List<Vector3>();
+        List<Vector3> norms = new List<Vector3>();
+        List<Vector2> uvs = new List<Vector2>();
+        List<int> tris = new List<int>();
+
+        float startHeight = treeHeight * 0.40f;
+        float canopyHeight = treeHeight * 0.60f;
+
+        for (int t = 0; t < tiers; t++)
+        {
+            float tFactor = (float)t / (tiers - 1);
+            float y = startHeight + tFactor * canopyHeight;
+            // Melebar horizontal di tengah
+            float spread = (1.1f - Mathf.Abs(tFactor - 0.4f) * 0.6f) * maxSpread;
+
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 0f + t * 15f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 45f + t * 15f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 90f + t * 15f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 135f + t * 15f);
+        }
+
+        mesh.SetVertices(verts);
+        mesh.SetNormals(norms);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+
+        EditorUtility.SetDirty(mesh);
+        return mesh;
+    }
+
+    // Generator Tajuk Pohon Rimbun (Criss-Cross Layered Quads)
     private static Mesh GenerateDeciduousCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
     {
         string path = $"{MeshDir}/{meshName}.asset";
@@ -240,11 +445,10 @@ public static class CustomTreeBuilder
             float y = startHeight + tFactor * canopyHeight;
             float spread = Mathf.Sin(tFactor * Mathf.PI) * maxSpread + 1.2f;
 
-            // 4 Quad menyilang (45 derajat) membentuk tajuk rimbun
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.2f, 0f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.2f, 45f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.2f, 90f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.2f, 135f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 0f + t * 25f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 45f + t * 25f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 90f + t * 25f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 135f + t * 25f);
         }
 
         mesh.SetVertices(verts);
@@ -257,7 +461,7 @@ public static class CustomTreeBuilder
         return mesh;
     }
 
-    // Generator Mesh Tajuk Pinus (Tapering Conical Quads)
+    // Generator Tajuk Pinus (Tapering Conical Quads)
     private static Mesh GeneratePineCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
     {
         string path = $"{MeshDir}/{meshName}.asset";
@@ -282,12 +486,53 @@ public static class CustomTreeBuilder
         {
             float tFactor = (float)t / (tiers - 1);
             float y = startHeight + tFactor * canopyHeight;
-            // Kerucut mengecil ke atas
             float spread = (1.0f - tFactor * 0.85f) * maxSpread;
 
             AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.0f, 0f + t * 20f);
             AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.0f, 60f + t * 20f);
             AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.0f, 120f + t * 20f);
+        }
+
+        mesh.SetVertices(verts);
+        mesh.SetNormals(norms);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+
+        EditorUtility.SetDirty(mesh);
+        return mesh;
+    }
+
+    // Generator Tajuk Jarang untuk Pohon Transisi Terbakar (Sisa Daun Hangus)
+    private static Mesh GenerateSparseCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
+    {
+        string path = $"{MeshDir}/{meshName}.asset";
+        Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null)
+        {
+            mesh = new Mesh();
+            mesh.name = meshName;
+            AssetDatabase.CreateAsset(mesh, path);
+        }
+        mesh.Clear();
+
+        List<Vector3> verts = new List<Vector3>();
+        List<Vector3> norms = new List<Vector3>();
+        List<Vector2> uvs = new List<Vector2>();
+        List<int> tris = new List<int>();
+
+        float startHeight = treeHeight * 0.45f;
+        float canopyHeight = treeHeight * 0.55f;
+
+        for (int t = 0; t < tiers; t++)
+        {
+            float tFactor = (float)t / (tiers - 1);
+            float y = startHeight + tFactor * canopyHeight;
+            float spread = Mathf.Sin(tFactor * Mathf.PI) * maxSpread * 0.75f;
+
+            // Daun jarang / hangus sebagian
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 1.8f, 20f + t * 35f);
+            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 1.8f, 110f + t * 35f);
         }
 
         mesh.SetVertices(verts);
@@ -348,7 +593,7 @@ public static class CustomTreeBuilder
         tris.Add(startIndex + 3);
     }
 
-    // Generator Batang Pohon Hangus Terbakar dengan Dahan Patah
+    // Generator Batang Pohon Hangus Terbakar Total
     private static Mesh GenerateBurntTrunkMesh(string meshName, float height, float baseRadius, float topRadius)
     {
         string path = $"{MeshDir}/{meshName}.asset";
@@ -379,7 +624,6 @@ public static class CustomTreeBuilder
             uvs[i] = new Vector2((float)i / segments, 0f);
 
             int topIdx = i + segments + 1;
-            // Patah miring di puncak
             float brokenH = height + (sin * 0.35f);
             vertices[topIdx] = new Vector3(cos * topRadius, brokenH, sin * topRadius);
             normals[topIdx] = new Vector3(cos, 0.4f, sin).normalized;
@@ -419,7 +663,6 @@ public static class CustomTreeBuilder
 
         GameObject rootGO = new GameObject(prefabName);
 
-        // Batang (Trunk)
         GameObject trunkGO = new GameObject("Trunk");
         trunkGO.transform.SetParent(rootGO.transform);
         trunkGO.transform.localPosition = Vector3.zero;
@@ -430,7 +673,6 @@ public static class CustomTreeBuilder
         mrTrunk.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         mrTrunk.receiveShadows = true;
 
-        // Dedaunan (Canopy) jika ada
         if (canopyMesh != null && canopyMat != null)
         {
             GameObject canopyGO = new GameObject("Canopy");
@@ -444,14 +686,12 @@ public static class CustomTreeBuilder
             mrCanopy.receiveShadows = true;
         }
 
-        // Capsule Collider di batang agar pemain tidak tembus
         CapsuleCollider col = rootGO.AddComponent<CapsuleCollider>();
         col.center = new Vector3(0f, height * 0.35f, 0f);
         col.radius = radius * 1.1f;
         col.height = height * 0.7f;
-        col.direction = 1; // Y axis
+        col.direction = 1;
 
-        // Simpan Prefab
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(rootGO, path);
         Object.DestroyImmediate(rootGO);
 

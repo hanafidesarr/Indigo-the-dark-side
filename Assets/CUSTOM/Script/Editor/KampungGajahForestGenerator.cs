@@ -276,55 +276,79 @@ public static class KampungGajahForestGenerator
     {
         TerrainData td = terrain.terrainData;
 
-        // 1. Pastikan Prefab Pohon Baru yang Ultra Ringan Sudah Di-generate
+        // 1. Generate / Muat Koleksi Pohon Baru yang Dioptimasi (Mahoni, Beringin, Transisi Terbakar, Pinus, dll)
         CustomTreeBuilder.GenerateAllTrees();
 
-        string forestTreePath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hutan_Ringan.prefab";
-        string pineTreePath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Pinus_Ringan.prefab";
-        string burntTreePath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hangus_Ringan.prefab";
+        string mahoniPath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Mahoni.prefab";
+        string beringinPath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Beringin.prefab";
+        string transisiPath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Transisi_Terbakar.prefab";
+        string burntPath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hangus_Ringan.prefab";
+        string pinePath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Pinus_Ringan.prefab";
+        string forestPath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hutan_Ringan.prefab";
 
-        GameObject forestTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(forestTreePath);
-        GameObject pineTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(pineTreePath);
-        GameObject burntTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(burntTreePath);
+        GameObject mahoniPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(mahoniPath);
+        GameObject beringinPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(beringinPath);
+        GameObject transisiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(transisiPath);
+        GameObject burntPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(burntPath);
+        GameObject pinePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(pinePath);
+        GameObject forestPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(forestPath);
 
         List<TreePrototype> protoList = new List<TreePrototype>();
 
-        int forestIdx = -1;
-        if (forestTreePrefab != null)
+        int mahoniIdx = -1;
+        if (mahoniPrefab != null)
         {
-            TreePrototype tp = new TreePrototype { prefab = forestTreePrefab, bendFactor = 0.2f };
-            protoList.Add(tp);
-            forestIdx = protoList.Count - 1;
+            protoList.Add(new TreePrototype { prefab = mahoniPrefab, bendFactor = 0.22f });
+            mahoniIdx = protoList.Count - 1;
         }
 
-        int pineIdx = -1;
-        if (pineTreePrefab != null)
+        int beringinIdx = -1;
+        if (beringinPrefab != null)
         {
-            TreePrototype tp = new TreePrototype { prefab = pineTreePrefab, bendFactor = 0.15f };
-            protoList.Add(tp);
-            pineIdx = protoList.Count - 1;
+            protoList.Add(new TreePrototype { prefab = beringinPrefab, bendFactor = 0.12f });
+            beringinIdx = protoList.Count - 1;
+        }
+
+        int transisiIdx = -1;
+        if (transisiPrefab != null)
+        {
+            protoList.Add(new TreePrototype { prefab = transisiPrefab, bendFactor = 0.10f });
+            transisiIdx = protoList.Count - 1;
         }
 
         int burntIdx = -1;
-        if (burntTreePrefab != null)
+        if (burntPrefab != null)
         {
-            TreePrototype tp = new TreePrototype { prefab = burntTreePrefab, bendFactor = 0.05f };
-            protoList.Add(tp);
+            protoList.Add(new TreePrototype { prefab = burntPrefab, bendFactor = 0.05f });
             burntIdx = protoList.Count - 1;
+        }
+
+        int pineIdx = -1;
+        if (pinePrefab != null)
+        {
+            protoList.Add(new TreePrototype { prefab = pinePrefab, bendFactor = 0.18f });
+            pineIdx = protoList.Count - 1;
+        }
+
+        int forestIdx = -1;
+        if (forestPrefab != null)
+        {
+            protoList.Add(new TreePrototype { prefab = forestPrefab, bendFactor = 0.20f });
+            forestIdx = protoList.Count - 1;
         }
 
         if (protoList.Count == 0)
         {
-            Debug.LogError("[KampungGajah] Prefab pohon baru tidak ditemukan!");
+            Debug.LogError("[KampungGajah] Prefab pohon tidak ditemukan!");
             return;
         }
 
         td.treePrototypes = protoList.ToArray();
 
         List<TreeInstance> trees = new List<TreeInstance>();
-        Random.InitState(778899);
+        Random.InitState(889900);
 
-        int candidateCount = 900;
+        int candidateCount = 950;
         for (int i = 0; i < candidateCount; i++)
         {
             float normX = Random.Range(0.04f, 0.96f);
@@ -332,11 +356,11 @@ public static class KampungGajahForestGenerator
             float worldX = normX * MapSize;
             float worldZ = normZ * MapSize;
 
-            // Jangan ada pohon di atas jalan setapak
+            // 1. Jangan tanam pohon di atas jalan setapak
             float roadDist = GetDistanceToRoadNetwork(worldX, worldZ);
-            if (roadDist < 3.2f) continue;
+            if (roadDist < 3.4f) continue;
 
-            // Jangan ada pohon menabrak tepat di tengah titik api
+            // 2. Jangan tanam pohon tepat di tengah titik api
             float fireDist = GetDistanceToNearestFire(worldX, worldZ);
             if (fireDist < 2.8f) continue;
 
@@ -347,26 +371,53 @@ public static class KampungGajahForestGenerator
             if (densityNoise < 0.20f && Random.value > 0.35f) continue;
 
             TreeInstance tree = new TreeInstance();
-            
-            // Pemilihan jenis pohon secara cerdas:
-            // Di dekat area kebakaran (radius 3m - 14m), tanam pohon hangus terbakar
-            if (fireDist < 14f && burntIdx >= 0)
+            float scale = 1.0f;
+
+            // ZONA 1: Pusat Kebakaran (3m - 7m dari api) -> Pohon Hangus Total
+            if (fireDist <= 7.0f && burntIdx >= 0)
             {
                 tree.prototypeIndex = burntIdx;
+                scale = Random.Range(0.95f, 1.35f);
             }
-            // Di lereng bukit atau ketinggian, tanam pohon pinus
-            else if (steepness > 15f && pineIdx >= 0)
+            // ZONA 2: Transisi Kebakaran (7m - 19m dari api) -> Pohon Transisi Hitam Terbakar
+            else if (fireDist <= 19.0f && transisiIdx >= 0)
+            {
+                tree.prototypeIndex = (Random.value < 0.75f) ? transisiIdx : (burntIdx >= 0 ? burntIdx : transisiIdx);
+                scale = Random.Range(1.0f, 1.4f);
+            }
+            // ZONA 3: Lereng Bukit Curam -> Pohon Pinus Ramping
+            else if (steepness > 16f && pineIdx >= 0)
             {
                 tree.prototypeIndex = pineIdx;
+                scale = Random.Range(1.0f, 1.45f);
             }
-            // Sisanya campurkan pohon hutan rimbun dan pinus
+            // ZONA 4: Hutan Rimbun Alami -> Campuran Mahoni, Beringin Megah, dan Pohon Hutan
             else
             {
-                tree.prototypeIndex = (Random.value < 0.7f && forestIdx >= 0) ? forestIdx : (pineIdx >= 0 ? pineIdx : 0);
+                float typeRoll = Random.value;
+                if (typeRoll < 0.12f && beringinIdx >= 0) // 12% Pohon Beringin Raksasa
+                {
+                    tree.prototypeIndex = beringinIdx;
+                    scale = Random.Range(1.15f, 1.60f); // Beringin tampak megah dan besar
+                }
+                else if (typeRoll < 0.60f && mahoniIdx >= 0) // 48% Pohon Mahoni Lebat
+                {
+                    tree.prototypeIndex = mahoniIdx;
+                    scale = Random.Range(1.0f, 1.45f);
+                }
+                else if (forestIdx >= 0)
+                {
+                    tree.prototypeIndex = forestIdx;
+                    scale = Random.Range(0.95f, 1.35f);
+                }
+                else
+                {
+                    tree.prototypeIndex = 0;
+                    scale = 1.0f;
+                }
             }
 
             tree.position = new Vector3(normX, 0f, normZ);
-            float scale = Random.Range(0.95f, 1.45f);
             tree.widthScale = scale;
             tree.heightScale = scale * Random.Range(0.95f, 1.25f);
             tree.color = Color.white;
@@ -376,7 +427,7 @@ public static class KampungGajahForestGenerator
         }
 
         td.SetTreeInstances(trees.ToArray(), true);
-        Debug.Log($"[KampungGajah] Berhasil menanam {trees.Count} pohon baru yang ultra ringan di Terrain.");
+        Debug.Log($"[KampungGajah] Berhasil menanam {trees.Count} pohon lebat (Mahoni, Beringin, Transisi Terbakar, Pinus) di Terrain.");
     }
 
     private static void SetupTerrainDetails(Terrain terrain)
@@ -470,41 +521,49 @@ public static class KampungGajahForestGenerator
 
         Random.InitState(334455);
 
-        // 1. Tempatkan 40 Batu Alami di Bahu Jalan dan Lereng Tebing
+        // 1. Tempatkan Batu dalam Gugusan Alami (Rock Clusters) di Bahu Jalan dan Lereng Tebing
         Transform rocksParent = new GameObject("Roadside_Rocks").transform;
         rocksParent.SetParent(decoRoot.transform);
 
         int rockPlaced = 0;
-        for (int i = 0; i < 300 && rockPlaced < 40; i++)
+        for (int c = 0; c < 150 && rockPlaced < 45; c++)
         {
-            float wx = Random.Range(10f, MapSize - 10f);
-            float wz = Random.Range(10f, MapSize - 10f);
+            float wx = Random.Range(12f, MapSize - 12f);
+            float wz = Random.Range(12f, MapSize - 12f);
             float roadDist = GetDistanceToRoadNetwork(wx, wz);
+            float steepness = terrain.terrainData.GetSteepness(wx / MapSize, wz / MapSize);
 
-            // Letakkan di bahu jalan (2.2m - 4.5m dari as jalan)
-            if (roadDist >= 2.2f && roadDist <= 4.5f)
+            // Letakkan di bahu jalan (2.9m - 4.8m dari as jalan) ATAU di kaki tebing lereng batu
+            if ((roadDist >= 2.9f && roadDist <= 4.8f) || (steepness > 22f && roadDist > 2.6f))
             {
-                Vector3 pos = new Vector3(wx, 0f, wz);
-                pos.y = terrain.SampleHeight(pos);
-
-                GameObject rock = null;
-                if (rockPrefab != null)
+                // Cluster berisi 1 batu induk + 1-2 batu pendamping
+                int clusterCount = Random.Range(2, 4);
+                for (int k = 0; k < clusterCount && rockPlaced < 45; k++)
                 {
-                    rock = (GameObject)PrefabUtility.InstantiatePrefab(rockPrefab);
-                }
-                else
-                {
-                    rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                }
+                    float offsetX = (k == 0) ? 0f : Random.Range(-1.3f, 1.3f);
+                    float offsetZ = (k == 0) ? 0f : Random.Range(-1.3f, 1.3f);
+                    Vector3 rockPos = new Vector3(wx + offsetX, 0f, wz + offsetZ);
 
-                rock.name = $"Rock_{rockPlaced + 1}";
-                rock.transform.SetParent(rocksParent);
-                rock.transform.position = pos;
-                rock.transform.rotation = Random.rotation;
+                    // Pastikan batu tidak masuk ke badan jalan
+                    if (GetDistanceToRoadNetwork(rockPos.x, rockPos.z) < 2.5f) continue;
 
-                float scale = Random.Range(0.6f, 1.4f);
-                rock.transform.localScale = Vector3.one * scale;
-                rockPlaced++;
+                    float scale = (k == 0) ? Random.Range(0.85f, 1.45f) : Random.Range(0.40f, 0.75f);
+                    // Tertanam pas di tanah (tidak melayang!)
+                    rockPos.y = terrain.SampleHeight(rockPos) - (scale * 0.20f);
+
+                    GameObject rock = (rockPrefab != null)
+                        ? (GameObject)PrefabUtility.InstantiatePrefab(rockPrefab)
+                        : GameObject.CreatePrimitive(PrimitiveType.Sphere);
+
+                    rock.name = $"Rock_Cluster_{c + 1}_{k + 1}";
+                    rock.transform.SetParent(rocksParent);
+                    rock.transform.position = rockPos;
+
+                    // Rotasi natural: HANYA berputar pada sumbu Y (yaw) dan sedikit miring alami
+                    rock.transform.rotation = Quaternion.Euler(Random.Range(-5f, 5f), Random.Range(0f, 360f), Random.Range(-5f, 5f));
+                    rock.transform.localScale = Vector3.one * scale;
+                    rockPlaced++;
+                }
             }
         }
 
