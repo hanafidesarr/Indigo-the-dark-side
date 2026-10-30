@@ -276,30 +276,46 @@ public static class KampungGajahForestGenerator
     {
         TerrainData td = terrain.terrainData;
 
-        // Menggunakan Pohon Berkualitas Tinggi dengan Normal Map & Tekstur Daun Bagus
-        // (Menghindari model retro pixelated PSX yang membuat visual tampak jelek/low)
-        string[] treePaths = new string[]
-        {
-            "Assets/CUSTOM/prefab/Accesories/TREE/tree/source/tree2.fbx",
-            "Assets/CUSTOM/kampung gajah/TREE/birch-trees/source/brich-2.fbx"
-        };
+        // 1. Pastikan Prefab Pohon Baru yang Ultra Ringan Sudah Di-generate
+        CustomTreeBuilder.GenerateAllTrees();
+
+        string forestTreePath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hutan_Ringan.prefab";
+        string pineTreePath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Pinus_Ringan.prefab";
+        string burntTreePath = "Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hangus_Ringan.prefab";
+
+        GameObject forestTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(forestTreePath);
+        GameObject pineTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(pineTreePath);
+        GameObject burntTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(burntTreePath);
 
         List<TreePrototype> protoList = new List<TreePrototype>();
-        foreach (string path in treePaths)
+
+        int forestIdx = -1;
+        if (forestTreePrefab != null)
         {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (prefab != null)
-            {
-                TreePrototype tp = new TreePrototype();
-                tp.prefab = prefab;
-                tp.bendFactor = 0.25f;
-                protoList.Add(tp);
-            }
+            TreePrototype tp = new TreePrototype { prefab = forestTreePrefab, bendFactor = 0.2f };
+            protoList.Add(tp);
+            forestIdx = protoList.Count - 1;
+        }
+
+        int pineIdx = -1;
+        if (pineTreePrefab != null)
+        {
+            TreePrototype tp = new TreePrototype { prefab = pineTreePrefab, bendFactor = 0.15f };
+            protoList.Add(tp);
+            pineIdx = protoList.Count - 1;
+        }
+
+        int burntIdx = -1;
+        if (burntTreePrefab != null)
+        {
+            TreePrototype tp = new TreePrototype { prefab = burntTreePrefab, bendFactor = 0.05f };
+            protoList.Add(tp);
+            burntIdx = protoList.Count - 1;
         }
 
         if (protoList.Count == 0)
         {
-            Debug.LogError("[KampungGajah] Prefab pohon HQ tidak ditemukan!");
+            Debug.LogError("[KampungGajah] Prefab pohon baru tidak ditemukan!");
             return;
         }
 
@@ -308,7 +324,7 @@ public static class KampungGajahForestGenerator
         List<TreeInstance> trees = new List<TreeInstance>();
         Random.InitState(778899);
 
-        int candidateCount = 850;
+        int candidateCount = 900;
         for (int i = 0; i < candidateCount; i++)
         {
             float normX = Random.Range(0.04f, 0.96f);
@@ -318,24 +334,41 @@ public static class KampungGajahForestGenerator
 
             // Jangan ada pohon di atas jalan setapak
             float roadDist = GetDistanceToRoadNetwork(worldX, worldZ);
-            if (roadDist < 3.5f) continue;
+            if (roadDist < 3.2f) continue;
 
-            // Jangan ada pohon menabrak tepat di titik kobaran api
+            // Jangan ada pohon menabrak tepat di tengah titik api
             float fireDist = GetDistanceToNearestFire(worldX, worldZ);
-            if (fireDist < 3.2f) continue;
+            if (fireDist < 2.8f) continue;
 
             float steepness = td.GetSteepness(normX, normZ);
             if (steepness > 35f) continue;
 
             float densityNoise = Mathf.PerlinNoise(worldX * 0.045f, worldZ * 0.045f);
-            if (densityNoise < 0.22f && Random.value > 0.35f) continue;
+            if (densityNoise < 0.20f && Random.value > 0.35f) continue;
 
             TreeInstance tree = new TreeInstance();
-            tree.prototypeIndex = Random.Range(0, protoList.Count);
+            
+            // Pemilihan jenis pohon secara cerdas:
+            // Di dekat area kebakaran (radius 3m - 14m), tanam pohon hangus terbakar
+            if (fireDist < 14f && burntIdx >= 0)
+            {
+                tree.prototypeIndex = burntIdx;
+            }
+            // Di lereng bukit atau ketinggian, tanam pohon pinus
+            else if (steepness > 15f && pineIdx >= 0)
+            {
+                tree.prototypeIndex = pineIdx;
+            }
+            // Sisanya campurkan pohon hutan rimbun dan pinus
+            else
+            {
+                tree.prototypeIndex = (Random.value < 0.7f && forestIdx >= 0) ? forestIdx : (pineIdx >= 0 ? pineIdx : 0);
+            }
+
             tree.position = new Vector3(normX, 0f, normZ);
             float scale = Random.Range(0.95f, 1.45f);
             tree.widthScale = scale;
-            tree.heightScale = scale * Random.Range(0.95f, 1.2f);
+            tree.heightScale = scale * Random.Range(0.95f, 1.25f);
             tree.color = Color.white;
             tree.lightmapColor = Color.white;
 
@@ -343,7 +376,7 @@ public static class KampungGajahForestGenerator
         }
 
         td.SetTreeInstances(trees.ToArray(), true);
-        Debug.Log($"[KampungGajah] Berhasil menanam {trees.Count} pohon HQ di Terrain.");
+        Debug.Log($"[KampungGajah] Berhasil menanam {trees.Count} pohon baru yang ultra ringan di Terrain.");
     }
 
     private static void SetupTerrainDetails(Terrain terrain)
@@ -528,8 +561,9 @@ public static class KampungGajahForestGenerator
             if (smokeMat != null) smokeMat.mainTexture = softTex;
         }
 
-        // Prefab batang pohon untuk diletakkan di titik api sebagai sumber kebakaran
-        GameObject burntTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Accesories/TREE/tree/source/tree2.fbx");
+        // Prefab batang pohon hangus untuk diletakkan di titik api sebagai sumber kebakaran
+        GameObject burntTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hangus_Ringan.prefab")
+                                  ?? AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Accesories/TREE/tree/source/tree2.fbx");
 
         // 1. Buat 4 Titik Kobaran Api Kebakaran Hutan Nyata
         for (int i = 0; i < FireCenters.Length; i++)
@@ -547,16 +581,9 @@ public static class KampungGajahForestGenerator
                 GameObject burntLog = (GameObject)PrefabUtility.InstantiatePrefab(burntTreePrefab);
                 burntLog.name = "Burnt_Tree_Log";
                 burntLog.transform.SetParent(fireSite.transform);
-                burntLog.transform.position = center + Vector3.down * 0.2f;
-                burntLog.transform.rotation = Quaternion.Euler(75f, i * 45f + 25f, 0f); // Tumbang miring
-                burntLog.transform.localScale = new Vector3(0.9f, 0.9f, 0.9f);
-
-                // Tint kayu menjadi hitam arang
-                Renderer[] rends = burntLog.GetComponentsInChildren<Renderer>();
-                foreach (Renderer r in rends)
-                {
-                    r.material.color = new Color(0.12f, 0.10f, 0.08f);
-                }
+                burntLog.transform.position = center + Vector3.down * 0.1f;
+                burntLog.transform.rotation = Quaternion.Euler(78f, i * 45f + 30f, 0f); // Tumbang miring di atas tanah
+                burntLog.transform.localScale = new Vector3(1.1f, 1.1f, 1.1f);
             }
 
             // Kobaran Api (Flame Particle System)
