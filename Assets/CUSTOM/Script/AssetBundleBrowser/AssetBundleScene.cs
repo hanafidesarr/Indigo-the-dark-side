@@ -32,7 +32,7 @@ public class AssetBundleScene : MonoBehaviour
         NextButton.SetActive(false);
         BackButton.SetActive(false);
 
-        labelText.text = "Loading...";
+        labelText.text = LocalizationManager.Get("Loading");
 
         if (IsConnectedToInternet())
         {
@@ -42,7 +42,7 @@ public class AssetBundleScene : MonoBehaviour
         else
         {
             Debug.Log("Tidak ada koneksi internet.");
-            labelText.text = "Offline mode. Meload data lokal...";
+            labelText.text = LocalizationManager.Get("OFFLINE_LOADING_LOCAL");
             Invoke("LoadAssetBundle", 0f);
         }
     }
@@ -101,7 +101,7 @@ public class AssetBundleScene : MonoBehaviour
         while (!www.isDone)
         {
             float progress = Mathf.RoundToInt(www.downloadProgress * 100);
-            labelText.text = $"Downloading: {progress}%";
+            labelText.text = LocalizationManager.Get("DOWNLOADING") + $"{progress}%";
             yield return null;
         }
 
@@ -110,7 +110,7 @@ public class AssetBundleScene : MonoBehaviour
         if (www.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError("Download gagal: " + www.error);
-            labelText.text = "Download gagal.";
+            labelText.text = LocalizationManager.Get("DOWNLOAD_FAILED");
             yield break;
         }
 
@@ -126,7 +126,7 @@ public class AssetBundleScene : MonoBehaviour
         if (!File.Exists(assetBundlePath))
         {
             Debug.LogError("File asset bundle tidak ditemukan.");
-            labelText.text = "Gagal memuat scene.";
+            labelText.text = LocalizationManager.Get("FAILED_LOAD_SCENE");
             return;
         }
 
@@ -141,7 +141,7 @@ public class AssetBundleScene : MonoBehaviour
         if (assetBundle == null)
         {
             Debug.LogError("Gagal memuat asset bundle.");
-            labelText.text = "Asset bundle corrupt.";
+            labelText.text = LocalizationManager.Get("ASSET_BUNDLE_CORRUPT");
             return;
         }
 

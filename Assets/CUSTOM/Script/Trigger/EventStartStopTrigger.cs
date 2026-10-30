@@ -489,7 +489,7 @@ public class EventStartStopTrigger : MonoBehaviour
                 eventText.gameObject.SetActive(true);
 
                 eventText.text =
-                    stopMessage;
+                    LocalizationManager.Get(stopMessage);
             }
             else
             {
@@ -573,8 +573,8 @@ public class EventStartStopTrigger : MonoBehaviour
         {
             eventText.text = "";
 
-
-            foreach (char c in startMessage)
+            string localizedStartMessage = LocalizationManager.Get(startMessage);
+            foreach (char c in localizedStartMessage)
             {
                 eventText.text += c;
 
@@ -586,7 +586,7 @@ public class EventStartStopTrigger : MonoBehaviour
         else
         {
             eventText.text =
-                startMessage;
+                LocalizationManager.Get(startMessage);
         }
 
 

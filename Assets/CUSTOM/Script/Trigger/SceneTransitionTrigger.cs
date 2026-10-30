@@ -759,7 +759,8 @@ public class SceneTransitionTrigger : MonoBehaviour
         // TYPING EFFECT
         // =====================================================
 
-        foreach (char c in message)
+        string localizedMessage = LocalizationManager.Get(message);
+        foreach (char c in localizedMessage)
         {
             // Tambahkan satu karakter ke text.
             transitionText.text += c;
@@ -789,7 +790,7 @@ public class SceneTransitionTrigger : MonoBehaviour
         {
             // Masukkan text pre-trigger.
             transitionText.text =
-                preTriggerMessage;
+                LocalizationManager.Get(preTriggerMessage);
 
 
             // Tampilkan text.

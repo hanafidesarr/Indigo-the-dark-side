@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -102,7 +102,7 @@ public class MainMenu : MonoBehaviour {
 
                 if(PlayerPrefs.HasKey("CollectedPictures"))
                 {
-                   m_collectedPicturesCountText.text = "You Collect " + PlayerPrefs.GetInt("CollectedPictures") + " Pictures!";
+                   m_collectedPicturesCountText.text = LocalizationManager.GetFormatted("YOU_COLLECT_PICTURES", PlayerPrefs.GetInt("CollectedPictures"));
                 }
 
                 PlayerPrefs.SetInt("ReturnFromGame", 0);
@@ -146,14 +146,14 @@ public class MainMenu : MonoBehaviour {
 
     private void GameSetup()
     {
-        m_levelNameText.text = m_levels[levelID].name;
-        m_levelDescriptionText.text = m_levels[levelID].m_description;
+        m_levelNameText.text = LocalizationManager.Get(m_levels[levelID].name);
+        m_levelDescriptionText.text = LocalizationManager.Get(m_levels[levelID].m_description);
 
-        m_enemyNameText.text = m_enemys[enemyID].name;
-        m_enemyDescriptionText.text = m_enemys[enemyID].m_description;
+        m_enemyNameText.text = LocalizationManager.Get(m_enemys[enemyID].name);
+        m_enemyDescriptionText.text = LocalizationManager.Get(m_enemys[enemyID].m_description);
 
-        m_difficultNameText.text = m_difficults[difficultID].name;
-        m_difficultDescriptionText.text = m_difficults[difficultID].m_description;
+        m_difficultNameText.text = LocalizationManager.Get(m_difficults[difficultID].name);
+        m_difficultDescriptionText.text = LocalizationManager.Get(m_difficults[difficultID].m_description);
 
         m_levels[levelID].m_levelShowGameobject.SetActive(true);
 
@@ -189,8 +189,8 @@ public class MainMenu : MonoBehaviour {
         }
 
 
-        m_levelNameText.text = m_levels[levelID].name;
-        m_levelDescriptionText.text = m_levels[levelID].m_description;
+        m_levelNameText.text = LocalizationManager.Get(m_levels[levelID].name);
+        m_levelDescriptionText.text = LocalizationManager.Get(m_levels[levelID].m_description);
 
         m_levels[levelID].m_levelShowGameobject.SetActive(true);
 
@@ -228,8 +228,8 @@ public class MainMenu : MonoBehaviour {
         {
             m_enemys[enemyID].m_enemyShowGameobject[i].SetActive(true);
         }
-        m_enemyNameText.text = m_enemys[enemyID].name;
-        m_enemyDescriptionText.text = m_enemys[enemyID].m_description;
+        m_enemyNameText.text = LocalizationManager.Get(m_enemys[enemyID].name);
+        m_enemyDescriptionText.text = LocalizationManager.Get(m_enemys[enemyID].m_description);
         UpdateGameInfo();
     }
 
@@ -253,8 +253,8 @@ public class MainMenu : MonoBehaviour {
             }
         }
 
-        m_difficultNameText.text = m_difficults[difficultID].name;
-        m_difficultDescriptionText.text = m_difficults[difficultID].m_description;
+        m_difficultNameText.text = LocalizationManager.Get(m_difficults[difficultID].name);
+        m_difficultDescriptionText.text = LocalizationManager.Get(m_difficults[difficultID].m_description);
 
     }
 
@@ -414,7 +414,7 @@ public class MainMenu : MonoBehaviour {
 
     public void StartGame()
     {
-        labelText.text = "Prepare...";
+        labelText.text = LocalizationManager.Get("Prepare...");
         if (!m_selectedEnemyIsLocked && !m_selectedLevelIsLocked)
         {
 
@@ -448,7 +448,7 @@ public class MainMenu : MonoBehaviour {
             else
             {
                 Debug.Log("TIDAK KONEK TO INTERNET");
-                labelText.text = "Failed Connect to server for update";
+                labelText.text = LocalizationManager.Get("Failed Connect to server for update");
                 m_playButton.interactable = true;
                 m_backButton.interactable = true;
                 m_prevLevel.interactable = true;
@@ -509,7 +509,7 @@ public class MainMenu : MonoBehaviour {
             Debug.Log("Downloading asset bundle...");
             while (!www.isDone) {
                 Debug.Log("Download progress: " + Mathf.RoundToInt(www.progress * 100) + "%");
-                labelText.text = "Checking Assets: " + Mathf.RoundToInt(www.progress * 100) + "%";
+                labelText.text = LocalizationManager.Get("Checking Assets: ") + Mathf.RoundToInt(www.progress * 100) + "%";
                 yield return null;
             }
 
@@ -579,10 +579,17 @@ public class MainMenu : MonoBehaviour {
     void OnEnable()
     {
         IronSourceInterstitialEvents.onAdClosedEvent += OnInterstitialClosed;
+        LocalizationManager.OnLanguageChanged += OnLanguageChanged;
     }
     void OnDisable()
     {
         IronSourceInterstitialEvents.onAdClosedEvent -= OnInterstitialClosed;
+        LocalizationManager.OnLanguageChanged -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged()
+    {
+        GameSetup();
     }
 
     void OnInterstitialClosed(IronSourceAdInfo adInfo)

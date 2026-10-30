@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -54,7 +54,7 @@ public class SceneLoader : MonoBehaviour {
         else
         {
             Debug.Log("TIDAK KONEK TO INTERNET");
-            labelText.text = "Failed Connect to server for update";
+            labelText.text = LocalizationManager.Get("Failed Connect to server for update");
             Invoke("LoadAssetBundle", 0f);
             yield break;
         }
@@ -106,7 +106,7 @@ public class SceneLoader : MonoBehaviour {
             Debug.Log("Downloading asset bundle...");
             while (!www.isDone) {
                 Debug.Log("Download progress: " + Mathf.RoundToInt(www.progress * 100) + "%");
-                labelText.text = "Checking Assets: " + Mathf.RoundToInt(www.progress * 100) + "%";
+                labelText.text = LocalizationManager.Get("Checking Assets: ") + Mathf.RoundToInt(www.progress * 100) + "%";
                 yield return null;
             }
 

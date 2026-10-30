@@ -1,4 +1,4 @@
-﻿// using System.Collections;
+// using System.Collections;
 // using System.Collections.Generic;
 // using UnityEngine;
 // using UnityEngine.UI;
@@ -129,7 +129,14 @@ public class PicturePaper : MonoBehaviour
         AudioSource.PlayClipAtPoint(m_readSound[r], transform.position);
 
         if (paperUI != null)
+        {
+            var txt = paperUI.GetComponentInChildren<Text>();
+            if (txt != null)
+            {
+                txt.text = LocalizationManager.Get(txt.text);
+            }
             paperUI.SetActive(true);
+        }
 
         // 🔒 lock player
         if (gameController != null && gameController.player != null)

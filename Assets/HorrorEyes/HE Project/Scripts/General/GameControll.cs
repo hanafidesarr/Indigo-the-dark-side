@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityStandardAssets.CrossPlatformInput;
 using UnityEngine.SceneManagement;
@@ -113,6 +113,10 @@ public class GameControll : MonoBehaviour {
         m_videcams = FindObjectsOfType<Videcam>();
         m_spawner = GetComponent<ItemsSpawner>();    
         inventory = GetComponent<Inventory>();
+        if (!string.IsNullOrEmpty(m_cutsceneText))
+        {
+            m_cutsceneText = LocalizationManager.Get(m_cutsceneText.Trim());
+        }
         m_charCount = m_cutsceneText.Length;
         m_cutscenePanel.SetActive(true);
         player.locked = true;
@@ -569,14 +573,14 @@ public class GameControll : MonoBehaviour {
                     m_videcams[m_currentVidecam].m_camera.SetActive(false);
                     m_currentVidecam += 1;
                     m_videcams[m_currentVidecam].m_camera.SetActive(true);
-                    m_videcamRoomNameText.text = "Camera " + m_videcams[m_currentVidecam].m_cameraRoonName;
+                    m_videcamRoomNameText.text = LocalizationManager.Get("CAMERA") + " " + LocalizationManager.Get(m_videcams[m_currentVidecam].m_cameraRoonName);
                 }
                 else
                 {
                     m_videcams[m_currentVidecam].m_camera.SetActive(false);
                     m_currentVidecam = 0;
                     m_videcams[m_currentVidecam].m_camera.SetActive(true);
-                    m_videcamRoomNameText.text = "Camera " + m_videcams[m_currentVidecam].m_cameraRoonName;
+                    m_videcamRoomNameText.text = LocalizationManager.Get("CAMERA") + " " + LocalizationManager.Get(m_videcams[m_currentVidecam].m_cameraRoonName);
                 }
             }
             else
@@ -587,14 +591,14 @@ public class GameControll : MonoBehaviour {
                     m_videcams[m_currentVidecam].m_camera.SetActive(false);
                     m_currentVidecam -= 1;
                     m_videcams[m_currentVidecam].m_camera.SetActive(true);
-                    m_videcamRoomNameText.text = "Camera " + m_videcams[m_currentVidecam].m_cameraRoonName;
+                    m_videcamRoomNameText.text = LocalizationManager.Get("CAMERA") + " " + LocalizationManager.Get(m_videcams[m_currentVidecam].m_cameraRoonName);
                 }
                 else
                 {
                     m_videcams[m_currentVidecam].m_camera.SetActive(false);
                     m_currentVidecam = m_videcams.Length - 1;
                     m_videcams[m_currentVidecam].m_camera.SetActive(true);
-                    m_videcamRoomNameText.text = "Camera " + m_videcams[m_currentVidecam].m_cameraRoonName;
+                    m_videcamRoomNameText.text = LocalizationManager.Get("CAMERA") + " " + LocalizationManager.Get(m_videcams[m_currentVidecam].m_cameraRoonName);
                 }
             }
         }
@@ -617,7 +621,7 @@ public class GameControll : MonoBehaviour {
                 player.cameraTransform.gameObject.SetActive(false);
                 m_videcams[m_currentVidecam].m_camera.SetActive(true);
                 AudioSource.PlayClipAtPoint(m_videcamOnSound, m_videcams[m_currentVidecam].transform.position);
-                m_videcamRoomNameText.text = "Camera " + m_videcams[m_currentVidecam].m_cameraRoonName;
+                m_videcamRoomNameText.text = LocalizationManager.Get("CAMERA") + " " + LocalizationManager.Get(m_videcams[m_currentVidecam].m_cameraRoonName);
                }
             }
             else
@@ -743,42 +747,42 @@ public class GameControll : MonoBehaviour {
         if (type == 0)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = "You need " + inventory.m_itemsDatabase.Items[itemId].name;
+            m_TipText.text = LocalizationManager.Get("TIP_YOU_NEED") + LocalizationManager.Get(inventory.m_itemsDatabase.Items[itemId].name);
             StartCoroutine(WaitForTip());
         }
 
         if (type == 1)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = "Door Damaged!";
+            m_TipText.text = LocalizationManager.Get("TIP_DOOR_DAMAGED");
             StartCoroutine(WaitForTip());
         }
 
         if (type == 3)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = "You need to find all the papers before leaving!";
+            m_TipText.text = LocalizationManager.Get("TIP_FIND_PAPERS");
             StartCoroutine(WaitForTip());
         }
 
         if (type == 4)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = "Use " + inventory.m_itemsDatabase.Items[itemId].name;
+            m_TipText.text = LocalizationManager.Get("TIP_USE") + LocalizationManager.Get(inventory.m_itemsDatabase.Items[itemId].name);
             StartCoroutine(WaitForTip());
         }
 
         if (type == 5)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = "No power!";
+            m_TipText.text = LocalizationManager.Get("TIP_NO_POWER");
             StartCoroutine(WaitForTip());
         }
 
         if (type == 6)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = "You picked up " + inventory.m_itemsDatabase.Items[itemId].name;
+            m_TipText.text = LocalizationManager.Get("TIP_PICKED_UP") + LocalizationManager.Get(inventory.m_itemsDatabase.Items[itemId].name);
             StartCoroutine(WaitForTip());
         }
     }

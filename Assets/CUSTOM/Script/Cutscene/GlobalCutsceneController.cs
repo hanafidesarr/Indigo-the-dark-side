@@ -595,7 +595,7 @@ public class GlobalCutsceneController : MonoBehaviour
 
             yield return StartCoroutine(
                 TypeText(
-                    step.message,
+                    LocalizationManager.Get(step.message),
                     typingSpeed
                 )
             );
@@ -1055,7 +1055,7 @@ public class GlobalCutsceneController : MonoBehaviour
             else
             {
                 spawnFadeText.text =
-                    spawnFadeMessage;
+                    LocalizationManager.Get(spawnFadeMessage);
             }
         }
 
@@ -1233,7 +1233,8 @@ public class GlobalCutsceneController : MonoBehaviour
         spawnFadeText.text = "";
 
 
-        foreach (char c in spawnFadeMessage)
+        string localizedSpawnMsg = LocalizationManager.Get(spawnFadeMessage);
+        foreach (char c in localizedSpawnMsg)
         {
             spawnFadeText.text += c;
 

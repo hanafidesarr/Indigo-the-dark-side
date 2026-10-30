@@ -43,8 +43,8 @@ public class UIObjectPopup : MonoBehaviour
     {
         isShowing = true;
 
-        titleText.text = title;
-        descriptionText.text = description;
+        titleText.text = LocalizationManager.Get(title);
+        descriptionText.text = LocalizationManager.Get(description);
         objectImage.sprite = image;
 
         playerText.text = "";
@@ -57,7 +57,7 @@ public class UIObjectPopup : MonoBehaviour
         StopAllCoroutines();
         StartCoroutine(FadeIn());
 
-        StartCoroutine(TypePlayerText(playerDialog));
+        StartCoroutine(TypePlayerText(LocalizationManager.Get(playerDialog)));
     }
 
     public void Hide()

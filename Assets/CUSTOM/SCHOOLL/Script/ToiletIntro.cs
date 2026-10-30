@@ -96,7 +96,7 @@ public class ToiletIntro : MonoBehaviour
         if (innerText != null)
         {
             innerText.gameObject.SetActive(true);
-            innerText.text = "ah.. leganya";
+            innerText.text = LocalizationManager.Get("ah.. leganya");
         }
 
         yield return new WaitForSeconds(textDuration);

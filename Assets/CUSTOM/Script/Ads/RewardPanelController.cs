@@ -49,6 +49,8 @@ public class RewardPanelController : MonoBehaviour
 
     private void OpenStaminaPanel()
     {
+        if (staminaDescriptionText != null)
+            staminaDescriptionText.text = LocalizationManager.Get("REWARD_STAMINA_DESC");
         staminaRewardPanel.SetActive(true);
     }
 
@@ -59,6 +61,8 @@ public class RewardPanelController : MonoBehaviour
 
     private void OpenEyePillsPanel()
     {
+        if (eyePillsDescriptionText != null)
+            eyePillsDescriptionText.text = LocalizationManager.Get("REWARD_EYEPILLS_DESC");
         eyePillsRewardPanel.SetActive(true);
     }
 
