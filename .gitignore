@@ -54,3 +54,7 @@ Desktop.ini
 *.7z
 *.rar
 *.unitypackage
+
+# AI Agent, Diagnostics & Local Scratch
+scratch/
+*.log
