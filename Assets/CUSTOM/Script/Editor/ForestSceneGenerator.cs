@@ -373,13 +373,14 @@ public static class ForestSceneGenerator
     private static void SpawnPlayerAndUI(Terrain terrain)
     {
         // 1. Letakkan Player di Ujung Hutan (x=12, z=12)
+        GameObject playerInstance = null;
         GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/HorrorEyes/HE Project/Resources/Player.prefab");
         if (playerPrefab != null)
         {
             Vector3 spawnPos = new Vector3(12f, 0f, 12f);
             spawnPos.y = terrain.SampleHeight(spawnPos) + 1.2f;
 
-            GameObject playerInstance = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
+            playerInstance = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             playerInstance.name = "Player";
             playerInstance.transform.position = spawnPos;
             // Arahkan pandangan player ke arah dalam hutan (menghadap diagonal ke tengah)
@@ -396,6 +397,52 @@ public static class ForestSceneGenerator
         {
             GameObject gmInstance = (GameObject)PrefabUtility.InstantiatePrefab(gmPrefab);
             gmInstance.name = "GameManager";
+
+            GameControll gc = gmInstance.GetComponentInChildren<GameControll>();
+            if (gc != null)
+            {
+                if (playerInstance != null)
+                {
+                    gc.player = playerInstance.GetComponent<PlayerController>();
+                }
+
+                // Auto-wire Mobile Controls & Sliders
+                Transform[] allChildren = gmInstance.GetComponentsInChildren<Transform>(true);
+                foreach (Transform child in allChildren)
+                {
+                    if (child.name == "JoystickMovement" && gc.joystickController == null)
+                    {
+                        gc.joystickController = child.gameObject;
+                    }
+                    else if (child.name == "TurnAndLookTouchpad" && gc.touchpadController == null)
+                    {
+                        gc.touchpadController = child.gameObject;
+                    }
+                    else if (child.name == "VolumeSlider" && gc.volumeSlider == null)
+                    {
+                        gc.volumeSlider = child.GetComponent<UnityEngine.UI.Slider>();
+                    }
+                    else if (child.name == "SensitivitySlider" && gc.sensitivitySlider == null)
+                    {
+                        gc.sensitivitySlider = child.GetComponent<UnityEngine.UI.Slider>();
+                    }
+                    else if (child.name == "PauseMenu" && gc.pausePanel == null)
+                    {
+                        gc.pausePanel = child.gameObject;
+                    }
+                    else if (child.name == "StartCutscenePrint" && gc.m_cutscenePanel == null)
+                    {
+                        gc.m_cutscenePanel = child.gameObject;
+                    }
+                }
+
+                // Nonaktifkan cutscene awal agar player langsung bisa bergerak bebas
+                gc.m_cutsceneText = "";
+                if (gc.m_cutscenePanel != null)
+                {
+                    gc.m_cutscenePanel.SetActive(false);
+                }
+            }
         }
         else
         {

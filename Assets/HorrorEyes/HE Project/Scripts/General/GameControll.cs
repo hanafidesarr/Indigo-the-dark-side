@@ -122,56 +122,80 @@ public class GameControll : MonoBehaviour {
             m_cutsceneText = LocalizationManager.Get(m_cutsceneText.Trim());
         }
         m_charCount = m_cutsceneText.Length;
-        m_cutscenePanel.SetActive(true);
-        player.locked = true;
-        m_TipText.text = "";
-        m_TipText.gameObject.SetActive(false);
-        if (enemy.Count > 0)
+        if (m_cutscenePanel != null)
+        {
+            m_cutscenePanel.SetActive(!string.IsNullOrEmpty(m_cutsceneText));
+        }
+        if (player != null)
+        {
+            // Jangan kunci player jika tidak ada teks cutscene awal
+            player.locked = (m_cutscenePanel != null && m_cutscenePanel.activeSelf && !string.IsNullOrEmpty(m_cutsceneText));
+        }
+        if (m_TipText != null)
+        {
+            m_TipText.text = "";
+            m_TipText.gameObject.SetActive(false);
+        }
+        if (enemy != null && enemy.Count > 0)
         {
             for (int i = 0; i < enemy.Count; i++)
             {
-                enemy[i].gameObject.SetActive(false);
+                if (enemy[i] != null && enemy[i].gameObject != null)
+                {
+                    enemy[i].gameObject.SetActive(false);
+                }
             }
         }
-        enemy.Clear();
+        if (enemy != null) enemy.Clear();
         PrepareGame();
 
     }
 
     private void Start()
     {
-        m_spawner.SpawnPictures(m_needPicturesCount);
-        m_spawner.SpawnPills();
+        if (m_spawner != null)
+        {
+            m_spawner.SpawnPictures(m_needPicturesCount);
+            m_spawner.SpawnPills();
+        }
         Time.timeScale = 1.0f;
-        pausePanel.SetActive(false);
-        enemyEyesControllPanel.SetActive(false);
-        m_currentPapersCountText.text = m_currenPicturestCount.ToString() + "/" + m_needPicturesCount.ToString();
-
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (enemyEyesControllPanel != null) enemyEyesControllPanel.SetActive(false);
+        if (m_currentPapersCountText != null)
+        {
+            m_currentPapersCountText.text = m_currenPicturestCount.ToString() + "/" + m_needPicturesCount.ToString();
+        }
     }
 
     private void PrepareGame()
     {
-
         if (PlayerPrefs.HasKey("Volume"))
         {
             AudioListener.volume = PlayerPrefs.GetFloat("Volume");
-            volumeSlider.value = PlayerPrefs.GetFloat("Volume");
+            if (volumeSlider != null) volumeSlider.value = PlayerPrefs.GetFloat("Volume");
         }
         else
         {
             AudioListener.volume = 1f;
-            volumeSlider.value = 1f;
+            if (volumeSlider != null) volumeSlider.value = 1f;
         }
 
         if (PlayerPrefs.HasKey("Sensitivity"))
         {
-            player.mouseSensetivity = PlayerPrefs.GetFloat("Sensitivity");
-            sensitivitySlider.value = PlayerPrefs.GetFloat("Sensitivity");
+            if (player != null) player.mouseSensetivity = PlayerPrefs.GetFloat("Sensitivity");
+            if (sensitivitySlider != null) sensitivitySlider.value = PlayerPrefs.GetFloat("Sensitivity");
         }
         else
         {
-            sensitivitySlider.value = sensitivitySlider.maxValue / 2f;
-            player.mouseSensetivity = sensitivitySlider.value;
+            if (sensitivitySlider != null)
+            {
+                sensitivitySlider.value = sensitivitySlider.maxValue / 2f;
+                if (player != null) player.mouseSensetivity = sensitivitySlider.value;
+            }
+            else if (player != null)
+            {
+                player.mouseSensetivity = 2f;
+            }
         }
 
 
@@ -180,28 +204,28 @@ public class GameControll : MonoBehaviour {
             int controllerType = PlayerPrefs.GetInt("ControllerType");
             if (controllerType == 0)
             {
-                toggleJoystick.isOn = true;
-                toggleTouchpad.isOn = false;
-                joystickController.SetActive(true);
-                touchpadController.SetActive(false);
+                if (toggleJoystick != null) toggleJoystick.isOn = true;
+                if (toggleTouchpad != null) toggleTouchpad.isOn = false;
+                if (joystickController != null) joystickController.SetActive(true);
+                if (touchpadController != null) touchpadController.SetActive(false);
                 m_mobileTouchInput = true;
             }
             else
             {
-                toggleJoystick.isOn = false;
-                toggleTouchpad.isOn = true;
-                joystickController.SetActive(false);
-                touchpadController.SetActive(true);
+                if (toggleJoystick != null) toggleJoystick.isOn = false;
+                if (toggleTouchpad != null) toggleTouchpad.isOn = true;
+                if (joystickController != null) joystickController.SetActive(false);
+                if (touchpadController != null) touchpadController.SetActive(true);
                 m_mobileTouchInput = true;
             }
         }
         else
         {
             // Default joystick jika belum ada setting
-            toggleJoystick.isOn = true;
-            toggleTouchpad.isOn = false;
-            joystickController.SetActive(true);
-            touchpadController.SetActive(false);
+            if (toggleJoystick != null) toggleJoystick.isOn = true;
+            if (toggleTouchpad != null) toggleTouchpad.isOn = false;
+            if (joystickController != null) joystickController.SetActive(true);
+            if (touchpadController != null) touchpadController.SetActive(false);
             m_mobileTouchInput = true;
         }
 
