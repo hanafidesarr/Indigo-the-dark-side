@@ -372,3 +372,37 @@ After the change, report:
 - any remaining uncertainty.
 
 Do not claim Unity behavior was verified if Unity Editor was not actually available for verification.
+
+---
+
+## 14. Cross-Platform Graphics & Horror Performance Baseline
+
+### 14.1 Philosophy: "Sedang tapi Ringan" (Balanced, Lightweight & Responsive)
+For cross-platform deployment across Mobile (Android/iOS) and Desktop (PC/Mac/Steam), prioritize smooth responsiveness and stable 60 FPS over heavy post-processing effects. Because this is a horror game set in dark indoor environments (abandoned school, hospital, morgue, caves), visual atmosphere depends primarily on darkness, directional flashlight, and audio tension, rather than complex shaders.
+
+### 14.2 Horror Lighting & Shadow Rules
+1. **Flashlight Must Cast Shadows:**
+   - In horror gameplay, the player's flashlight (`Spot Light`) **must have shadows enabled** (`ShadowQuality.HardOnly` on mobile, `ShadowQuality.All` on desktop).
+   - Never disable shadows globally (`shadows: 0`). Disabling shadows causes flashlight beams to penetrate solid walls, doors, and floors, ruining jump scares and revealing monsters prematurely.
+2. **Indoor Shadow Distance Capping:**
+   - Indoor corridors do not require large shadow draw distances.
+   - Cap `QualitySettings.shadowDistance` to **20m - 25m on Mobile** and **40m - 50m on Desktop**.
+   - Do not leave shadow distance at default terrain values (e.g. 150m), as this forces the GPU to calculate shadow maps for occluded distant rooms.
+3. **Single Shadow Cascade on Mobile:**
+   - Set `QualitySettings.shadowCascades = 1` on mobile. Multi-cascade shadows redraw the shadow depth map 2x or 4x per frame, causing severe GPU thermal throttling.
+4. **Pixel Light Budgeting:**
+   - Keep `QualitySettings.pixelLightCount <= 2` on mobile (Player Flashlight = 1, nearest environment/candle lamp = 1).
+   - Static corridor lamps, fluorescent tubes, and room ambience must be baked into Lightmaps or use vertex lighting.
+
+### 14.3 Mobile Fillrate & Memory Optimization
+1. **Hardware MSAA Strictly Disabled on Mobile:**
+   - Set `QualitySettings.antiAliasing = 0` for mobile tiers.
+   - Modern smartphones have high pixel densities (1080p to 1440p). Hardware MSAA (2x/4x) consumes excessive memory bandwidth, generating high heat and battery drain with almost zero perceptible improvement in dark scenes.
+2. **Texture Streaming (Mipmaps):**
+   - Keep `QualitySettings.streamingMipmapsActive = true` and `streamingMipmapsMemoryBudget = 512`.
+   - This prevents out-of-memory (OOM) crashes on low-to-mid range mobile devices with 3GB - 4GB RAM.
+3. **Target Frame Rate & VSync:**
+   - Always enforce `Application.targetFrameRate = 60` on mobile with `QualitySettings.vSyncCount = 0` to prevent jitter.
+   - Set `Screen.sleepTimeout = SleepTimeout.NeverSleep` so the screen does not lock during slow cutscenes or stealth hide moments.
+4. **Runtime Controller:**
+   - Runtime graphics enforcement is managed by `Assets/CUSTOM/Script/Graphics/HorrorGraphicsManager.cs`.
