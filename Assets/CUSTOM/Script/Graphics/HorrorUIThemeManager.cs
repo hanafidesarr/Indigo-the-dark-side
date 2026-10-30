@@ -115,6 +115,9 @@ public class HorrorUIThemeManager : MonoBehaviour
 
         // 4. Theme all Sliders
         ApplySlidersTheme();
+
+        // 5. Organize Settings & Options layout
+        SettingsLayoutController.ApplyLayoutToScene();
     }
 
     private static void ApplyPanelsTheme()
@@ -171,6 +174,30 @@ public class HorrorUIThemeManager : MonoBehaviour
             if (btn == null) continue;
 
             string nameLower = btn.gameObject.name.ToLower();
+
+            // Special handling for MenuButton / Pause / Hamburger buttons:
+            // High contrast white icon with solid black background button
+            if (nameLower.Contains("menubutton") || nameLower.Contains("btn_menu") || nameLower == "pause" || nameLower.Contains("hamburger"))
+            {
+                Image iconImg = btn.targetGraphic as Image ?? btn.GetComponent<Image>();
+                if (iconImg != null)
+                {
+                    iconImg.color = Color.white;
+                }
+
+                ColorBlock mcb = btn.colors;
+                mcb.normalColor = Color.white;
+                mcb.highlightedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+                mcb.pressedColor = new Color(0.6f, 0.6f, 0.6f, 1f);
+                mcb.selectedColor = Color.white;
+                mcb.disabledColor = new Color(1f, 1f, 1f, 0.5f);
+                mcb.colorMultiplier = 1f;
+                mcb.fadeDuration = 0.1f;
+                btn.colors = mcb;
+
+                EnsureMenuButtonBlackBackground(btn);
+                continue;
+            }
 
             // Set Horror ColorBlock
             ColorBlock cb = btn.colors;
@@ -232,6 +259,61 @@ public class HorrorUIThemeManager : MonoBehaviour
                 }
                 shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
                 shadow.effectDistance = new Vector2(2f, -2f);
+            }
+        }
+    }
+
+    private static void EnsureMenuButtonBlackBackground(Button btn)
+    {
+        if (btn == null) return;
+        Transform parent = btn.transform.parent;
+        if (parent == null) return;
+
+        // Check if black background already exists
+        Transform existingBg = parent.Find("MenuButton_BlackBG");
+        if (existingBg == null)
+        {
+            GameObject bgObj = new GameObject("MenuButton_BlackBG", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            bgObj.transform.SetParent(parent, false);
+
+            // Place it immediately behind the button
+            int btnIndex = btn.transform.GetSiblingIndex();
+            bgObj.transform.SetSiblingIndex(btnIndex);
+
+            RectTransform btnRt = btn.GetComponent<RectTransform>();
+            RectTransform bgRt = bgObj.GetComponent<RectTransform>();
+            if (btnRt != null)
+            {
+                bgRt.anchorMin = btnRt.anchorMin;
+                bgRt.anchorMax = btnRt.anchorMax;
+                bgRt.pivot = btnRt.pivot;
+                bgRt.anchoredPosition = btnRt.anchoredPosition;
+                bgRt.localScale = btnRt.localScale;
+                bgRt.localRotation = btnRt.localRotation;
+                bgRt.sizeDelta = btnRt.sizeDelta;
+            }
+
+            Image img = bgObj.GetComponent<Image>();
+            img.color = new Color(0.04f, 0.04f, 0.05f, 0.96f); // Solid pitch black
+            img.raycastTarget = false; // Do not block button clicks
+
+            Outline outline = bgObj.AddComponent<Outline>();
+            outline.effectColor = new Color(0.45f, 0.45f, 0.45f, 0.8f); // Crisp subtle border
+            outline.effectDistance = new Vector2(2f, -2f);
+        }
+        else
+        {
+            // Ensure proper position and properties
+            int btnIndex = btn.transform.GetSiblingIndex();
+            if (existingBg.GetSiblingIndex() > btnIndex)
+            {
+                existingBg.SetSiblingIndex(btnIndex);
+            }
+            Image img = existingBg.GetComponent<Image>();
+            if (img != null)
+            {
+                img.color = new Color(0.04f, 0.04f, 0.05f, 0.96f);
+                img.raycastTarget = false;
             }
         }
     }

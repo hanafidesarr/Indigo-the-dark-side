@@ -199,10 +199,11 @@ public class LanguageSelectorUI : MonoBehaviour
                     GameObject langTitleObj = Instantiate(volTitle.gameObject, titleParent);
                     langTitleObj.name = "LanguageTitle";
                     RectTransform rt = langTitleObj.GetComponent<RectTransform>();
-                    rt.anchorMin = new Vector2(0f, 0.5f);
-                    rt.anchorMax = new Vector2(0f, 0.5f);
-                    rt.anchoredPosition = new Vector2(419f, -64f);
-                    rt.sizeDelta = new Vector2(468f, 101f);
+                    rt.anchorMin = new Vector2(0f, 1f);
+                    rt.anchorMax = new Vector2(0f, 1f);
+                    rt.pivot = new Vector2(0f, 1f);
+                    rt.anchoredPosition = new Vector2(75f, -335f);
+                    rt.sizeDelta = new Vector2(560f, 30f);
 
                     languageTitleText = langTitleObj.GetComponent<Text>();
                     if (languageTitleText != null)
@@ -229,11 +230,11 @@ public class LanguageSelectorUI : MonoBehaviour
             GameObject containerObj = new GameObject("LanguageSelectBox", typeof(RectTransform));
             containerObj.transform.SetParent(settingsTrans, false);
             RectTransform containerRt = containerObj.GetComponent<RectTransform>();
-            containerRt.anchorMin = new Vector2(0.12f, 0.05f);
-            containerRt.anchorMax = new Vector2(0.88f, 0.28f);
-            containerRt.anchoredPosition = Vector2.zero;
-            containerRt.sizeDelta = Vector2.zero;
-            containerRt.pivot = new Vector2(0.5f, 0.5f);
+            containerRt.anchorMin = new Vector2(0f, 1f);
+            containerRt.anchorMax = new Vector2(0f, 1f);
+            containerRt.pivot = new Vector2(0f, 1f);
+            containerRt.anchoredPosition = new Vector2(75f, -370f);
+            containerRt.sizeDelta = new Vector2(380f, 46f);
 
             // Fetch reference button sprite & font
             Button refBtn = settingsTrans.parent != null ? settingsTrans.parent.GetComponentInChildren<Button>(true) : null;
@@ -260,6 +261,15 @@ public class LanguageSelectorUI : MonoBehaviour
         }
 
         EnsureModalConstructed();
+
+        if (settingsTrans.parent != null)
+        {
+            SettingsLayoutController.ApplyLayoutToOptionsPanel(settingsTrans.parent.gameObject);
+        }
+        else
+        {
+            SettingsLayoutController.ApplyLayoutToOptionsPanel(settingsTrans.gameObject);
+        }
     }
 
     /// <summary>
