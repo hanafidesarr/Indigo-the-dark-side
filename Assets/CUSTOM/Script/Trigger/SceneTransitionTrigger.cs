@@ -275,6 +275,8 @@ public class SceneTransitionTrigger : MonoBehaviour
             fadeCanvasGroup.gameObject.SetActive(false);
         }
 
+        HideCanvasHierarchyIfFinished();
+
 
         // =====================================================
         // TRIGGER AUDIO
@@ -427,8 +429,13 @@ public class SceneTransitionTrigger : MonoBehaviour
         // FADE CANVAS
         // =====================================================
 
+        EnsureCanvasHierarchyActive();
+
         // Aktifkan GameObject Canvas Fade.
-        fadeCanvasGroup.gameObject.SetActive(true);
+        if (fadeCanvasGroup != null)
+        {
+            fadeCanvasGroup.gameObject.SetActive(true);
+        }
 
 
         // =====================================================
@@ -563,6 +570,8 @@ public class SceneTransitionTrigger : MonoBehaviour
             // Matikan GameObject Canvas setelah transisi selesai.
             fadeCanvasGroup.gameObject.SetActive(false);
         }
+
+        HideCanvasHierarchyIfFinished();
     }
 
 
@@ -841,5 +850,42 @@ public class SceneTransitionTrigger : MonoBehaviour
         yield return StartCoroutine(
             Transition()
         );
+    }
+
+
+    // =========================================================
+    // CANVAS HIERARCHY MANAGEMENT
+    // =========================================================
+
+    private void EnsureCanvasHierarchyActive()
+    {
+        ActivateHierarchy(fadeCanvasGroup != null ? fadeCanvasGroup.transform : null);
+        ActivateHierarchy(transitionText != null ? transitionText.transform : null);
+    }
+
+    private void ActivateHierarchy(Transform t)
+    {
+        while (t != null)
+        {
+            if (!t.gameObject.activeSelf)
+            {
+                t.gameObject.SetActive(true);
+            }
+            t = t.parent;
+        }
+    }
+
+    private void HideCanvasHierarchyIfFinished()
+    {
+        Transform rootCanvasGlobal = null;
+        if (fadeCanvasGroup != null && fadeCanvasGroup.transform.root != null && fadeCanvasGroup.transform.root.name.Contains("CANVAS GLOBAL"))
+            rootCanvasGlobal = fadeCanvasGroup.transform.root;
+        else if (transitionText != null && transitionText.transform.root != null && transitionText.transform.root.name.Contains("CANVAS GLOBAL"))
+            rootCanvasGlobal = transitionText.transform.root;
+
+        if (rootCanvasGlobal != null)
+        {
+            rootCanvasGlobal.gameObject.SetActive(false);
+        }
     }
 }

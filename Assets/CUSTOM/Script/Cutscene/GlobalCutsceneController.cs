@@ -316,6 +316,8 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             mobileController.SetActive(true);
         }
+
+        HideCanvasHierarchyIfFinished();
     }
 
 
@@ -375,6 +377,13 @@ public class GlobalCutsceneController : MonoBehaviour
                 playerController.m_runArrownImage.SetActive(false);
             }
         }
+
+
+        // =====================================================
+        // ENSURE CANVAS HIERARCHY ACTIVE
+        // =====================================================
+
+        EnsureCanvasHierarchyActive();
 
 
         // =====================================================
@@ -517,6 +526,8 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             audioSource.Stop();
         }
+
+        HideCanvasHierarchyIfFinished();
     }
 
 
@@ -1408,6 +1419,79 @@ public class GlobalCutsceneController : MonoBehaviour
         // Kembalikan volume agar siap digunakan
         // ketika cutscene berikutnya dimainkan.
         audioSource.volume = startVolume;
+    }
+
+
+    // =========================================================
+    // CANVAS HIERARCHY MANAGEMENT
+    // =========================================================
+
+    private void EnsureCanvasHierarchyActive()
+    {
+        ActivateHierarchy(fadeCanvasGroup != null ? fadeCanvasGroup.transform : null);
+        ActivateHierarchy(cutsceneText != null ? cutsceneText.transform : null);
+        ActivateHierarchy(spawnFadeCanvasGroup != null ? spawnFadeCanvasGroup.transform : null);
+        ActivateHierarchy(spawnFadeText != null ? spawnFadeText.transform : null);
+
+        if (steps != null)
+        {
+            for (int i = 0; i < steps.Count; i++)
+            {
+                if (steps[i] != null && steps[i].eyeBlinkOverlay != null)
+                {
+                    ActivateHierarchy(steps[i].eyeBlinkOverlay.transform);
+                }
+            }
+        }
+    }
+
+    private void ActivateHierarchy(Transform t)
+    {
+        while (t != null)
+        {
+            if (!t.gameObject.activeSelf)
+            {
+                t.gameObject.SetActive(true);
+            }
+            t = t.parent;
+        }
+    }
+
+    private void HideCanvasHierarchyIfFinished()
+    {
+        if (fadeCanvasGroup != null)
+        {
+            fadeCanvasGroup.alpha = 0f;
+            fadeCanvasGroup.blocksRaycasts = false;
+        }
+        if (cutsceneText != null)
+        {
+            cutsceneText.text = "";
+            cutsceneText.gameObject.SetActive(false);
+        }
+        if (spawnFadeCanvasGroup != null)
+        {
+            spawnFadeCanvasGroup.alpha = 0f;
+            spawnFadeCanvasGroup.blocksRaycasts = false;
+        }
+        if (spawnFadeText != null)
+        {
+            spawnFadeText.text = "";
+            spawnFadeText.gameObject.SetActive(false);
+        }
+
+        Transform rootCanvasGlobal = null;
+        if (fadeCanvasGroup != null && fadeCanvasGroup.transform.root != null && fadeCanvasGroup.transform.root.name.Contains("CANVAS GLOBAL"))
+            rootCanvasGlobal = fadeCanvasGroup.transform.root;
+        else if (cutsceneText != null && cutsceneText.transform.root != null && cutsceneText.transform.root.name.Contains("CANVAS GLOBAL"))
+            rootCanvasGlobal = cutsceneText.transform.root;
+        else if (spawnFadeCanvasGroup != null && spawnFadeCanvasGroup.transform.root != null && spawnFadeCanvasGroup.transform.root.name.Contains("CANVAS GLOBAL"))
+            rootCanvasGlobal = spawnFadeCanvasGroup.transform.root;
+
+        if (rootCanvasGlobal != null)
+        {
+            rootCanvasGlobal.gameObject.SetActive(false);
+        }
     }
 }
 
