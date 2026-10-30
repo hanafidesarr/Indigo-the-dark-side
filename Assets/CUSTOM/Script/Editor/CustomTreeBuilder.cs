@@ -24,51 +24,51 @@ public static class CustomTreeBuilder
 
         // 1. Buat Material Batang dan Daun untuk Berbagai Jenis Pohon
         Material barkForestMat = CreateBarkMaterial("M_Bark_HighQuality", new Color(0.85f, 0.82f, 0.78f), 0.15f);
-        Material leavesForestMat = CreateLeavesMaterial("M_Leaves_HighQuality", new Color(0.8f, 0.9f, 0.75f), 0.45f);
+        Material leavesForestMat = CreateLeavesMaterial("M_Leaves_HighQuality", new Color(0.80f, 0.92f, 0.70f), 0.28f);
 
-        // Material Pohon Mahoni (Kayu kemerahan & daun rimbun hijau tua)
+        // Material Pohon Mahoni (Kayu kemerahan & daun rimbun lebat hijau tua)
         Material barkMahoniMat = CreateBarkMaterial("M_Bark_Mahoni", new Color(0.48f, 0.32f, 0.22f), 0.20f);
-        Material leavesMahoniMat = CreateLeavesMaterial("M_Leaves_Mahoni", new Color(0.65f, 0.82f, 0.55f), 0.42f);
+        Material leavesMahoniMat = CreateLeavesMaterial("M_Leaves_Mahoni", new Color(0.72f, 0.90f, 0.62f), 0.28f);
 
-        // Material Pohon Beringin (Akar kayu tua kelabu & daun lebat teduh)
+        // Material Pohon Beringin (Akar kayu tua kelabu & daun rimbun lebat teduh)
         Material barkBeringinMat = CreateBarkMaterial("M_Bark_Beringin", new Color(0.42f, 0.39f, 0.35f), 0.10f);
-        Material leavesBeringinMat = CreateLeavesMaterial("M_Leaves_Beringin", new Color(0.60f, 0.75f, 0.50f), 0.40f);
+        Material leavesBeringinMat = CreateLeavesMaterial("M_Leaves_Beringin", new Color(0.68f, 0.85f, 0.58f), 0.28f);
 
         // Material Pohon Hangus Terbakar Penuh (Arang hitam)
         Material burntFullMat = CreateBurntMaterial("M_Burnt_Bark_Full", new Color(0.09f, 0.08f, 0.07f), new Color(0.5f, 0.18f, 0.02f));
 
         // Material Pohon Transisi Terbakar (Kayu hangus sebagian & sisa daun hangus)
         Material barkTransisiMat = CreateBurntMaterial("M_Bark_Transisi", new Color(0.18f, 0.14f, 0.10f), new Color(0.4f, 0.14f, 0.02f));
-        Material leavesCharredMat = CreateLeavesMaterial("M_Leaves_Charred", new Color(0.45f, 0.28f, 0.15f), 0.55f); // Daun hangus kecokelatan
+        Material leavesCharredMat = CreateLeavesMaterial("M_Leaves_Charred", new Color(0.55f, 0.35f, 0.18f), 0.30f); // Daun hangus kecokelatan
 
         // 2. Buat Pohon Hutan Rimbun Standar
         Mesh forestTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Forest", 8.5f, 0.45f, 0.12f, 8);
-        Mesh forestCanopyMesh = GenerateDeciduousCanopyMesh("Mesh_Canopy_Forest", 8.5f, 4.2f, 4);
+        Mesh forestCanopyMesh = GenerateDeciduousCanopyMesh("Mesh_Canopy_Forest", 8.5f, 4.6f);
         ForestTreePrefab = CreateTreePrefab("Pohon_Hutan_Ringan", forestTrunkMesh, forestCanopyMesh, barkForestMat, leavesForestMat, 8.5f, 0.45f);
 
         // 3. Buat Pohon Pinus Ramping Tinggi
         Mesh pineTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Pine", 11.5f, 0.40f, 0.08f, 7);
-        Mesh pineCanopyMesh = GeneratePineCanopyMesh("Mesh_Canopy_Pine", 11.5f, 3.4f, 5);
+        Mesh pineCanopyMesh = GeneratePineCanopyMesh("Mesh_Canopy_Pine", 11.5f, 3.8f);
         PineTreePrefab = CreateTreePrefab("Pohon_Pinus_Ringan", pineTrunkMesh, pineCanopyMesh, barkForestMat, leavesForestMat, 11.5f, 0.40f);
 
-        // 4. Buat Pohon Mahoni (Tegak Tinggi, Tajuk Kubah Rimbun Lebat)
+        // 4. Buat Pohon Mahoni (Tegak Tinggi, Tajuk Kubah Rimbun Lebat Banyak Daun)
         Mesh mahoniTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Mahoni", 12.5f, 0.55f, 0.15f, 8);
-        Mesh mahoniCanopyMesh = GenerateDeciduousCanopyMesh("Mesh_Canopy_Mahoni", 12.5f, 5.8f, 5);
+        Mesh mahoniCanopyMesh = GenerateMahoniCanopyMesh("Mesh_Canopy_Mahoni", 12.5f, 6.4f);
         MahoniTreePrefab = CreateTreePrefab("Pohon_Mahoni", mahoniTrunkMesh, mahoniCanopyMesh, barkMahoniMat, leavesMahoniMat, 12.5f, 0.55f);
 
-        // 5. Buat Pohon Beringin (Akar Gantung Melebar & Tajuk Payung Raksasa Mistis)
-        Mesh beringinTrunkMesh = GenerateBanyanTrunkMesh("Mesh_Trunk_Beringin", 10.0f, 1.4f, 0.35f, 4);
-        Mesh beringinCanopyMesh = GenerateBanyanCanopyMesh("Mesh_Canopy_Beringin", 10.0f, 9.2f, 4);
-        BeringinTreePrefab = CreateTreePrefab("Pohon_Beringin", beringinTrunkMesh, beringinCanopyMesh, barkBeringinMat, leavesBeringinMat, 10.0f, 1.4f);
+        // 5. Buat Pohon Beringin (Akar Gantung Melebar & Tajuk Payung Raksasa Banyak Daun)
+        Mesh beringinTrunkMesh = GenerateBanyanTrunkMesh("Mesh_Trunk_Beringin", 10.5f, 1.5f, 0.38f, 5);
+        Mesh beringinCanopyMesh = GenerateBanyanCanopyMesh("Mesh_Canopy_Beringin", 10.5f, 10.5f);
+        BeringinTreePrefab = CreateTreePrefab("Pohon_Beringin", beringinTrunkMesh, beringinCanopyMesh, barkBeringinMat, leavesBeringinMat, 10.5f, 1.5f);
 
         // 6. Buat Pohon yang Sudah Terbakar dengan Transisi Hitam Terbakar
         Mesh transisiTrunkMesh = GenerateTrunkMesh("Mesh_Trunk_Transisi", 9.0f, 0.48f, 0.12f, 7);
-        Mesh transisiCanopyMesh = GenerateSparseCanopyMesh("Mesh_Canopy_Transisi", 9.0f, 3.5f, 3);
+        Mesh transisiCanopyMesh = GenerateSparseCanopyMesh("Mesh_Canopy_Transisi", 9.0f, 4.0f);
         TransitionBurntTreePrefab = CreateTreePrefab("Pohon_Transisi_Terbakar", transisiTrunkMesh, transisiCanopyMesh, barkTransisiMat, leavesCharredMat, 9.0f, 0.48f);
 
         // 7. Buat Pohon Hangus Terbakar Total (Batang Arang)
-        Mesh burntTrunkMesh = GenerateBurntTrunkMesh("Mesh_Trunk_Burnt", 7.2f, 0.42f, 0.10f);
-        BurntTreePrefab = CreateTreePrefab("Pohon_Hangus_Ringan", burntTrunkMesh, null, burntFullMat, null, 7.2f, 0.42f);
+        Mesh burntTrunkMesh = GenerateBurntTrunkMesh("Mesh_Trunk_Burnt", 7.2f, 0.45f, 0.12f);
+        BurntTreePrefab = CreateTreePrefab("Pohon_Hangus_Ringan", burntTrunkMesh, null, burntFullMat, null, 7.2f, 0.45f);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -374,8 +374,8 @@ public static class CustomTreeBuilder
         }
     }
 
-    // Generator Tajuk Beringin (Payung Raksasa Melebar Rimbun)
-    private static Mesh GenerateBanyanCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
+    // Generator Tajuk Beringin (Payung Raksasa Melebar Sangat Rimbun Banyak Daun)
+    private static Mesh GenerateBanyanCanopyMesh(string meshName, float treeHeight, float maxSpread)
     {
         string path = $"{MeshDir}/{meshName}.asset";
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -392,20 +392,45 @@ public static class CustomTreeBuilder
         List<Vector2> uvs = new List<Vector2>();
         List<int> tris = new List<int>();
 
-        float startHeight = treeHeight * 0.40f;
-        float canopyHeight = treeHeight * 0.60f;
+        Vector3 canopyOrigin = new Vector3(0f, treeHeight * 0.70f, 0f);
 
-        for (int t = 0; t < tiers; t++)
+        // 1. Kluster Batang Pusat (3 Ketinggian)
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.52f, 0f), canopyOrigin, 4.4f, 3.2f, 0f);
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.72f, 0f), canopyOrigin, 4.6f, 3.4f, 40f);
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.90f, 0f), canopyOrigin, 4.0f, 2.8f, 80f);
+
+        // 2. Cincin Cabang Dalam (6 Kluster pada Radius ~3.0m)
+        int innerCount = 6;
+        float innerRadius = maxSpread * 0.32f;
+        for (int i = 0; i < innerCount; i++)
         {
-            float tFactor = (float)t / (tiers - 1);
-            float y = startHeight + tFactor * canopyHeight;
-            // Melebar horizontal di tengah
-            float spread = (1.1f - Mathf.Abs(tFactor - 0.4f) * 0.6f) * maxSpread;
+            float angle = (float)i / innerCount * Mathf.PI * 2f;
+            Vector3 pos = new Vector3(Mathf.Cos(angle) * innerRadius, treeHeight * 0.68f, Mathf.Sin(angle) * innerRadius);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 4.2f, 3.2f, i * 60f + 25f);
+        }
 
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 0f + t * 15f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 45f + t * 15f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 90f + t * 15f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.5f, 135f + t * 15f);
+        // 3. Cincin Cabang Luar / Payung Melebar Raksasa (8 Kluster pada Radius ~5.0m)
+        int outerCount = 8;
+        float outerRadius = maxSpread * 0.50f;
+        for (int i = 0; i < outerCount; i++)
+        {
+            float angle = (float)i / outerCount * Mathf.PI * 2f + 0.3f;
+            Vector3 pos = new Vector3(Mathf.Cos(angle) * outerRadius, treeHeight * 0.60f, Mathf.Sin(angle) * outerRadius);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 4.4f, 3.4f, i * 45f + 15f);
+
+            // Rumbai dedaunan menjuntai ke bawah khas Pohon Beringin
+            Vector3 hangPos = pos + Vector3.down * 0.8f;
+            AddCanopyQuad(verts, norms, uvs, tris, hangPos, canopyOrigin, 3.4f, 2.8f, i * 45f, 25f, 0f);
+        }
+
+        // 4. Kubah Puncak Beringin (5 Kluster Penutup Atas pada Radius ~2.2m)
+        int topCount = 5;
+        float topRadius = maxSpread * 0.22f;
+        for (int i = 0; i < topCount; i++)
+        {
+            float angle = (float)i / topCount * Mathf.PI * 2f + 0.6f;
+            Vector3 pos = new Vector3(Mathf.Cos(angle) * topRadius, treeHeight * 0.88f, Mathf.Sin(angle) * topRadius);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.8f, 2.8f, i * 72f + 30f);
         }
 
         mesh.SetVertices(verts);
@@ -418,8 +443,8 @@ public static class CustomTreeBuilder
         return mesh;
     }
 
-    // Generator Tajuk Pohon Rimbun (Criss-Cross Layered Quads)
-    private static Mesh GenerateDeciduousCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
+    // Generator Tajuk Mahoni (Kubah Raksasa Super Rimbun Banyak Daun)
+    private static Mesh GenerateMahoniCanopyMesh(string meshName, float treeHeight, float maxSpread)
     {
         string path = $"{MeshDir}/{meshName}.asset";
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -436,19 +461,132 @@ public static class CustomTreeBuilder
         List<Vector2> uvs = new List<Vector2>();
         List<int> tris = new List<int>();
 
-        float startHeight = treeHeight * 0.35f;
-        float canopyHeight = treeHeight * 0.65f;
+        Vector3 canopyOrigin = new Vector3(0f, treeHeight * 0.72f, 0f);
 
-        for (int t = 0; t < tiers; t++)
+        // Tier 1: Dasar Tajuk (y = 0.44 * H) - 5 Kluster Cabang Bawah
+        int t1Count = 5;
+        float r1 = maxSpread * 0.36f;
+        for (int i = 0; i < t1Count; i++)
         {
-            float tFactor = (float)t / (tiers - 1);
-            float y = startHeight + tFactor * canopyHeight;
-            float spread = Mathf.Sin(tFactor * Mathf.PI) * maxSpread + 1.2f;
+            float a = (float)i / t1Count * Mathf.PI * 2f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r1, treeHeight * 0.44f, Mathf.Sin(a) * r1);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.8f, 3.0f, i * 72f);
+        }
 
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 0f + t * 25f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 45f + t * 25f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 90f + t * 25f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.4f, 135f + t * 25f);
+        // Tier 2: Bagian Bawah-Tengah (y = 0.58 * H) - Pusat + 6 Cabang
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.58f, 0f), canopyOrigin, 4.0f, 3.2f, 15f);
+        int t2Count = 6;
+        float r2 = maxSpread * 0.48f;
+        for (int i = 0; i < t2Count; i++)
+        {
+            float a = (float)i / t2Count * Mathf.PI * 2f + 0.3f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r2, treeHeight * 0.58f, Mathf.Sin(a) * r2);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 4.0f, 3.2f, i * 60f + 20f);
+        }
+
+        // Tier 3: Bagian Tengah-Atas (y = 0.74 * H) - Pusat + 6 Cabang Melebar
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.74f, 0f), canopyOrigin, 4.0f, 3.2f, 45f);
+        int t3Count = 6;
+        float r3 = maxSpread * 0.46f;
+        for (int i = 0; i < t3Count; i++)
+        {
+            float a = (float)i / t3Count * Mathf.PI * 2f + 0.6f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r3, treeHeight * 0.74f, Mathf.Sin(a) * r3);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.8f, 3.0f, i * 60f + 50f);
+        }
+
+        // Tier 4: Bagian Atas Kubah (y = 0.88 * H) - Pusat + 5 Cabang
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.88f, 0f), canopyOrigin, 3.8f, 3.0f, 75f);
+        int t4Count = 5;
+        float r4 = maxSpread * 0.32f;
+        for (int i = 0; i < t4Count; i++)
+        {
+            float a = (float)i / t4Count * Mathf.PI * 2f + 0.2f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r4, treeHeight * 0.88f, Mathf.Sin(a) * r4);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.6f, 2.8f, i * 72f + 35f);
+        }
+
+        // Tier 5: Pucuk Mahkota Mahoni (y = 0.98 * H) - 3 Kluster Penutup Puncak
+        int t5Count = 3;
+        float r5 = maxSpread * 0.16f;
+        for (int i = 0; i < t5Count; i++)
+        {
+            float a = (float)i / t5Count * Mathf.PI * 2f + 0.5f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r5, treeHeight * 0.98f, Mathf.Sin(a) * r5);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.2f, 2.6f, i * 120f);
+        }
+
+        mesh.SetVertices(verts);
+        mesh.SetNormals(norms);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+
+        EditorUtility.SetDirty(mesh);
+        return mesh;
+    }
+
+    // Generator Tajuk Pohon Hutan Rimbun (Banyak Daun dengan Kluster Berlapis)
+    private static Mesh GenerateDeciduousCanopyMesh(string meshName, float treeHeight, float maxSpread)
+    {
+        string path = $"{MeshDir}/{meshName}.asset";
+        Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (mesh == null)
+        {
+            mesh = new Mesh();
+            mesh.name = meshName;
+            AssetDatabase.CreateAsset(mesh, path);
+        }
+        mesh.Clear();
+
+        List<Vector3> verts = new List<Vector3>();
+        List<Vector3> norms = new List<Vector3>();
+        List<Vector2> uvs = new List<Vector2>();
+        List<int> tris = new List<int>();
+
+        Vector3 canopyOrigin = new Vector3(0f, treeHeight * 0.65f, 0f);
+
+        // Tier 1 (y = 0.45 * H) - 4 Cabang Bawah
+        int c1 = 4;
+        float r1 = maxSpread * 0.35f;
+        for (int i = 0; i < c1; i++)
+        {
+            float a = (float)i / c1 * Mathf.PI * 2f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r1, treeHeight * 0.45f, Mathf.Sin(a) * r1);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.6f, 2.8f, i * 90f);
+        }
+
+        // Tier 2 (y = 0.62 * H) - Pusat + 5 Cabang
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.62f, 0f), canopyOrigin, 3.8f, 3.0f, 20f);
+        int c2 = 5;
+        float r2 = maxSpread * 0.45f;
+        for (int i = 0; i < c2; i++)
+        {
+            float a = (float)i / c2 * Mathf.PI * 2f + 0.4f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r2, treeHeight * 0.62f, Mathf.Sin(a) * r2);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.6f, 2.8f, i * 72f + 30f);
+        }
+
+        // Tier 3 (y = 0.78 * H) - Pusat + 5 Cabang
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.78f, 0f), canopyOrigin, 3.6f, 2.8f, 50f);
+        int c3 = 5;
+        float r3 = maxSpread * 0.38f;
+        for (int i = 0; i < c3; i++)
+        {
+            float a = (float)i / c3 * Mathf.PI * 2f + 0.7f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r3, treeHeight * 0.78f, Mathf.Sin(a) * r3);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.4f, 2.6f, i * 72f + 55f);
+        }
+
+        // Tier 4 (y = 0.92 * H) - Puncak Mahkota
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.92f, 0f), canopyOrigin, 3.4f, 2.6f, 80f);
+        int c4 = 3;
+        float r4 = maxSpread * 0.20f;
+        for (int i = 0; i < c4; i++)
+        {
+            float a = (float)i / c4 * Mathf.PI * 2f + 0.2f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r4, treeHeight * 0.92f, Mathf.Sin(a) * r4);
+            AddFoliageCluster(verts, norms, uvs, tris, pos, canopyOrigin, 3.0f, 2.4f, i * 120f);
         }
 
         mesh.SetVertices(verts);
@@ -462,7 +600,7 @@ public static class CustomTreeBuilder
     }
 
     // Generator Tajuk Pinus (Tapering Conical Quads)
-    private static Mesh GeneratePineCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
+    private static Mesh GeneratePineCanopyMesh(string meshName, float treeHeight, float maxSpread)
     {
         string path = $"{MeshDir}/{meshName}.asset";
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -479,18 +617,27 @@ public static class CustomTreeBuilder
         List<Vector2> uvs = new List<Vector2>();
         List<int> tris = new List<int>();
 
-        float startHeight = treeHeight * 0.25f;
-        float canopyHeight = treeHeight * 0.75f;
+        Vector3 canopyOrigin = new Vector3(0f, treeHeight * 0.60f, 0f);
+        int tiers = 6;
 
         for (int t = 0; t < tiers; t++)
         {
-            float tFactor = (float)t / (tiers - 1);
-            float y = startHeight + tFactor * canopyHeight;
-            float spread = (1.0f - tFactor * 0.85f) * maxSpread;
+            float factor = (float)t / (tiers - 1);
+            float y = treeHeight * (0.28f + factor * 0.68f);
+            float radius = (1.0f - factor * 0.75f) * maxSpread * 0.45f;
+            int branchCount = Mathf.Max(3, 6 - t);
 
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.0f, 0f + t * 20f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.0f, 60f + t * 20f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 2.0f, 120f + t * 20f);
+            // Kluster pusat
+            AddCanopyQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), canopyOrigin, radius * 2.2f, 2.2f, t * 25f, 0f, 0f);
+            AddCanopyQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), canopyOrigin, radius * 2.2f, 2.2f, t * 25f + 90f, 0f, 0f);
+
+            // Cabang miring keluar khas pinus
+            for (int b = 0; b < branchCount; b++)
+            {
+                float a = (float)b / branchCount * Mathf.PI * 2f + t * 0.5f;
+                Vector3 pos = new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius);
+                AddCanopyQuad(verts, norms, uvs, tris, pos, canopyOrigin, 2.6f, 2.0f, a * Mathf.Rad2Deg, 25f, 0f);
+            }
         }
 
         mesh.SetVertices(verts);
@@ -503,8 +650,8 @@ public static class CustomTreeBuilder
         return mesh;
     }
 
-    // Generator Tajuk Jarang untuk Pohon Transisi Terbakar (Sisa Daun Hangus)
-    private static Mesh GenerateSparseCanopyMesh(string meshName, float treeHeight, float maxSpread, int tiers)
+    // Generator Tajuk untuk Pohon Transisi Terbakar (Sisa Daun Hangus Terpapar Panas)
+    private static Mesh GenerateSparseCanopyMesh(string meshName, float treeHeight, float maxSpread)
     {
         string path = $"{MeshDir}/{meshName}.asset";
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -521,18 +668,19 @@ public static class CustomTreeBuilder
         List<Vector2> uvs = new List<Vector2>();
         List<int> tris = new List<int>();
 
-        float startHeight = treeHeight * 0.45f;
-        float canopyHeight = treeHeight * 0.55f;
+        Vector3 canopyOrigin = new Vector3(0f, treeHeight * 0.65f, 0f);
 
-        for (int t = 0; t < tiers; t++)
+        // Hanya beberapa kluster sisa yang hangus sebagian
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.55f, 0f), canopyOrigin, 3.4f, 2.6f, 15f);
+        AddFoliageCluster(verts, norms, uvs, tris, new Vector3(0f, treeHeight * 0.75f, 0f), canopyOrigin, 3.0f, 2.4f, 55f);
+
+        // 3 cabang samping yang masih memiliki sisa daun hangus
+        for (int i = 0; i < 3; i++)
         {
-            float tFactor = (float)t / (tiers - 1);
-            float y = startHeight + tFactor * canopyHeight;
-            float spread = Mathf.Sin(tFactor * Mathf.PI) * maxSpread * 0.75f;
-
-            // Daun jarang / hangus sebagian
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 1.8f, 20f + t * 35f);
-            AddCanopyCrossQuad(verts, norms, uvs, tris, new Vector3(0f, y, 0f), spread, 1.8f, 110f + t * 35f);
+            float a = (float)i / 3f * Mathf.PI * 2f + 0.4f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * (maxSpread * 0.35f), treeHeight * 0.62f, Mathf.Sin(a) * (maxSpread * 0.35f));
+            AddCanopyQuad(verts, norms, uvs, tris, pos, canopyOrigin, 3.2f, 2.4f, i * 120f, 20f, 0f);
+            AddCanopyQuad(verts, norms, uvs, tris, pos, canopyOrigin, 3.2f, 2.4f, i * 120f + 90f, -15f, 0f);
         }
 
         mesh.SetVertices(verts);
@@ -545,11 +693,13 @@ public static class CustomTreeBuilder
         return mesh;
     }
 
-    private static void AddCanopyCrossQuad(List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris, Vector3 center, float width, float height, float angleDeg)
+    // Helper: Tambahkan 1 Quad Daun dengan Rotasi 3D & Spherical Normal (Lit smoothly like a 3D volume)
+    private static void AddCanopyQuad(List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris, 
+        Vector3 center, Vector3 canopyOrigin, float width, float height, float yawDeg, float pitchDeg, float rollDeg)
     {
-        Quaternion rot = Quaternion.Euler(0f, angleDeg, 0f);
-        Vector3 right = rot * Vector3.right * (width * 0.5f);
-        Vector3 up = Vector3.up * height;
+        Quaternion rot = Quaternion.Euler(pitchDeg, yawDeg, rollDeg);
+        Vector3 right = rot * (Vector3.right * (width * 0.5f));
+        Vector3 up = rot * (Vector3.up * height);
 
         int startIndex = verts.Count;
 
@@ -563,18 +713,23 @@ public static class CustomTreeBuilder
         verts.Add(p2);
         verts.Add(p3);
 
-        Vector3 normal = rot * Vector3.forward;
-        norms.Add(normal);
-        norms.Add(normal);
-        norms.Add(normal);
-        norms.Add(normal);
+        Vector3 quadNorm = rot * Vector3.forward;
+        Vector3 n0 = ((p0 - canopyOrigin).normalized * 0.65f + quadNorm * 0.35f).normalized;
+        Vector3 n1 = ((p1 - canopyOrigin).normalized * 0.65f + quadNorm * 0.35f).normalized;
+        Vector3 n2 = ((p2 - canopyOrigin).normalized * 0.65f + quadNorm * 0.35f).normalized;
+        Vector3 n3 = ((p3 - canopyOrigin).normalized * 0.65f + quadNorm * 0.35f).normalized;
+
+        norms.Add(n0);
+        norms.Add(n1);
+        norms.Add(n2);
+        norms.Add(n3);
 
         uvs.Add(new Vector2(0f, 0f));
         uvs.Add(new Vector2(1f, 0f));
         uvs.Add(new Vector2(1f, 1f));
         uvs.Add(new Vector2(0f, 1f));
 
-        // Front face
+        // Muka Depan (Front Face)
         tris.Add(startIndex + 0);
         tris.Add(startIndex + 2);
         tris.Add(startIndex + 1);
@@ -583,7 +738,7 @@ public static class CustomTreeBuilder
         tris.Add(startIndex + 3);
         tris.Add(startIndex + 2);
 
-        // Back face (Double sided)
+        // Muka Belakang (Back Face - Double Sided)
         tris.Add(startIndex + 0);
         tris.Add(startIndex + 1);
         tris.Add(startIndex + 2);
@@ -591,6 +746,20 @@ public static class CustomTreeBuilder
         tris.Add(startIndex + 0);
         tris.Add(startIndex + 2);
         tris.Add(startIndex + 3);
+    }
+
+    // Helper: Buat 1 Kluster Daun Rimbun (Foliage Puff / Cluster) berisi 5 Quad Daun Bersilangan & Miring
+    private static void AddFoliageCluster(List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris,
+        Vector3 clusterCenter, Vector3 canopyOrigin, float width, float height, float baseAngle)
+    {
+        // 4 Quad tegak dan miring menyilang 360 derajat
+        AddCanopyQuad(verts, norms, uvs, tris, clusterCenter, canopyOrigin, width, height, baseAngle + 0f, 0f, 0f);
+        AddCanopyQuad(verts, norms, uvs, tris, clusterCenter, canopyOrigin, width, height, baseAngle + 45f, 16f, -12f);
+        AddCanopyQuad(verts, norms, uvs, tris, clusterCenter, canopyOrigin, width, height, baseAngle + 90f, -14f, 10f);
+        AddCanopyQuad(verts, norms, uvs, tris, clusterCenter, canopyOrigin, width, height, baseAngle + 135f, 20f, 15f);
+
+        // 1 Quad diagonal penutup atas agar daun tampak rimbun padat dari atas dan bawah
+        AddCanopyQuad(verts, norms, uvs, tris, clusterCenter + Vector3.up * (height * 0.25f), canopyOrigin, width * 0.95f, height * 0.85f, baseAngle + 70f, 58f, 0f);
     }
 
     // Generator Batang Pohon Hangus Terbakar Total

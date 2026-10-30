@@ -683,134 +683,219 @@ public static class KampungGajahForestGenerator
         // Prefab batang pohon hangus untuk diletakkan di titik api sebagai sumber kebakaran
         GameObject burntTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Hangus_Ringan.prefab")
                                   ?? AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Accesories/TREE/tree/source/tree2.fbx");
+        GameObject transisiTreePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Trees_Optimized/Pohon_Transisi_Terbakar.prefab");
 
-        // 1. Buat 4 Titik Kobaran Api Kebakaran Hutan Nyata
+        // 1. Buat Kobaran Api Raksasa di Seluruh Titik Pusat Kebakaran Hutan (Wildfire Inferno)
         for (int i = 0; i < FireCenters.Length; i++)
         {
             Vector3 center = FireCenters[i];
             center.y = terrain.SampleHeight(center);
 
-            GameObject fireSite = new GameObject($"FireSite_{i + 1}_Blaze");
+            GameObject fireSite = new GameObject($"FireSite_{i + 1}_Wildfire_Blaze");
             fireSite.transform.SetParent(fxRoot.transform);
             fireSite.transform.position = center;
 
-            // Batang Pohon Tumbang Hangus Terbakar
+            // Pohon Berdiri yang Sedang Dilalap Api Raksasa
+            GameObject standTreePrefab = (transisiTreePrefab != null && i % 2 == 1) ? transisiTreePrefab : burntTreePrefab;
+            if (standTreePrefab != null)
+            {
+                GameObject burningTree = (GameObject)PrefabUtility.InstantiatePrefab(standTreePrefab);
+                burningTree.name = "Engulfed_Standing_Burning_Tree";
+                burningTree.transform.SetParent(fireSite.transform);
+                burningTree.transform.position = center;
+                burningTree.transform.rotation = Quaternion.Euler(Random.Range(-4f, 4f), i * 65f + 15f, Random.Range(-4f, 4f));
+                burningTree.transform.localScale = Vector3.one * Random.Range(1.15f, 1.45f);
+            }
+
+            // Batang Pohon Tumbang Hangus Terbakar di Sekitar Kobaran
             if (burntTreePrefab != null)
             {
                 GameObject burntLog = (GameObject)PrefabUtility.InstantiatePrefab(burntTreePrefab);
                 burntLog.name = "Burnt_Tree_Log";
                 burntLog.transform.SetParent(fireSite.transform);
-                burntLog.transform.position = center + Vector3.down * 0.1f;
+                burntLog.transform.position = center + new Vector3(Random.Range(-2.2f, 2.2f), -0.1f, Random.Range(-2.2f, 2.2f));
                 burntLog.transform.rotation = Quaternion.Euler(78f, i * 45f + 30f, 0f); // Tumbang miring di atas tanah
                 burntLog.transform.localScale = new Vector3(1.1f, 1.1f, 1.1f);
             }
 
-            // Kobaran Api (Flame Particle System)
-            GameObject flameGO = new GameObject("Flame_Particles");
+            // A. KOBARAN API UTAMA RAKSASA (Massive Wildfire Core Inferno)
+            GameObject flameGO = new GameObject("Massive_Flame_Particles");
             flameGO.transform.SetParent(fireSite.transform);
-            flameGO.transform.position = center + Vector3.up * 0.3f;
+            flameGO.transform.position = center + Vector3.up * 0.4f;
             ParticleSystem psFlame = flameGO.AddComponent<ParticleSystem>();
 
             var mainFlame = psFlame.main;
-            mainFlame.startLifetime = 1.4f;
-            mainFlame.startSpeed = 2.2f;
-            mainFlame.startSize = new ParticleSystem.MinMaxCurve(1.2f, 2.5f); // Api besar berkobar
-            mainFlame.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.45f, 0.05f, 0.95f), new Color(1f, 0.85f, 0.15f, 0.95f));
-            mainFlame.maxParticles = 50;
+            mainFlame.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+            mainFlame.startSpeed = new ParticleSystem.MinMaxCurve(5.5f, 10.5f);
+            mainFlame.startSize = new ParticleSystem.MinMaxCurve(7.0f, 14.0f); // Kobaran Api Raksasa 7m - 14m
+            mainFlame.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.50f, 0.08f, 0.98f), new Color(1f, 0.92f, 0.25f, 0.98f));
+            mainFlame.maxParticles = 140;
             mainFlame.simulationSpace = ParticleSystemSimulationSpace.World;
 
             var emissionFlame = psFlame.emission;
-            emissionFlame.rateOverTime = 30f;
+            emissionFlame.rateOverTime = 75f;
 
             var shapeFlame = psFlame.shape;
             shapeFlame.shapeType = ParticleSystemShapeType.Cone;
-            shapeFlame.angle = 18f;
-            shapeFlame.radius = 1.0f;
+            shapeFlame.angle = 22f;
+            shapeFlame.radius = 3.5f;
 
             var colFlame = psFlame.colorOverLifetime;
             colFlame.enabled = true;
             Gradient gradFlame = new Gradient();
             gradFlame.SetKeys(
-                new GradientColorKey[] { new GradientColorKey(new Color(1f, 0.9f, 0.3f), 0f), new GradientColorKey(new Color(1f, 0.3f, 0.05f), 0.5f), new GradientColorKey(new Color(0.4f, 0.05f, 0f), 1f) },
-                new GradientAlphaKey[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.9f, 0.4f), new GradientAlphaKey(0f, 1f) }
+                new GradientColorKey[] { 
+                    new GradientColorKey(new Color(1f, 0.95f, 0.5f), 0f), 
+                    new GradientColorKey(new Color(1f, 0.45f, 0.05f), 0.45f), 
+                    new GradientColorKey(new Color(0.65f, 0.10f, 0.02f), 0.85f),
+                    new GradientColorKey(new Color(0.15f, 0.05f, 0.02f), 1f)
+                },
+                new GradientAlphaKey[] { 
+                    new GradientAlphaKey(0.98f, 0f), 
+                    new GradientAlphaKey(0.95f, 0.4f), 
+                    new GradientAlphaKey(0.40f, 0.85f),
+                    new GradientAlphaKey(0f, 1f) 
+                }
             );
             colFlame.color = gradFlame;
 
             ParticleSystemRenderer rendFlame = flameGO.GetComponent<ParticleSystemRenderer>();
             if (fireMat != null) rendFlame.material = fireMat;
 
-            // Kepulan Asap Tebal (Dark Smoke Particle System)
-            GameObject smokeGO = new GameObject("Smoke_Particles");
+            // B. LIDAH API MEREMBET DI TANAH (Ground Wildfire Floor Tongues)
+            GameObject groundFireGO = new GameObject("Ground_Wildfire_Tongues");
+            groundFireGO.transform.SetParent(fireSite.transform);
+            groundFireGO.transform.position = center + Vector3.up * 0.15f;
+            ParticleSystem psGround = groundFireGO.AddComponent<ParticleSystem>();
+
+            var mainGround = psGround.main;
+            mainGround.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.2f);
+            mainGround.startSpeed = new ParticleSystem.MinMaxCurve(2.0f, 4.5f);
+            mainGround.startSize = new ParticleSystem.MinMaxCurve(4.5f, 8.5f); // Lidah api merambat di tanah
+            mainGround.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.40f, 0.05f, 0.95f), new Color(1f, 0.80f, 0.18f, 0.95f));
+            mainGround.maxParticles = 80;
+            mainGround.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emissionGround = psGround.emission;
+            emissionGround.rateOverTime = 45f;
+
+            var shapeGround = psGround.shape;
+            shapeGround.shapeType = ParticleSystemShapeType.Circle;
+            shapeGround.radius = 5.5f;
+
+            var colGround = psGround.colorOverLifetime;
+            colGround.enabled = true;
+            colGround.color = gradFlame;
+
+            ParticleSystemRenderer rendGround = groundFireGO.GetComponent<ParticleSystemRenderer>();
+            if (fireMat != null) rendGround.material = fireMat;
+
+            // C. PANCARAN PERCIKAN BARA API MELAMBUNG TINGGI (Ember Sparks Fountain)
+            GameObject sparksGO = new GameObject("Ember_Sparks_Fountain");
+            sparksGO.transform.SetParent(fireSite.transform);
+            sparksGO.transform.position = center + Vector3.up * 1.5f;
+            ParticleSystem psSparks = sparksGO.AddComponent<ParticleSystem>();
+
+            var mainSparks = psSparks.main;
+            mainSparks.startLifetime = new ParticleSystem.MinMaxCurve(2.8f, 4.8f);
+            mainSparks.startSpeed = new ParticleSystem.MinMaxCurve(9.0f, 19.0f); // Melambung 15m - 25m ke atas
+            mainSparks.startSize = new ParticleSystem.MinMaxCurve(0.20f, 0.45f);
+            mainSparks.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.70f, 0.15f, 0.98f), new Color(1f, 0.95f, 0.40f, 0.98f));
+            mainSparks.maxParticles = 110;
+            mainSparks.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emissionSparks = psSparks.emission;
+            emissionSparks.rateOverTime = 40f;
+
+            var shapeSparks = psSparks.shape;
+            shapeSparks.shapeType = ParticleSystemShapeType.Cone;
+            shapeSparks.angle = 18f;
+            shapeSparks.radius = 2.2f;
+
+            ParticleSystemRenderer rendSparks = sparksGO.GetComponent<ParticleSystemRenderer>();
+            if (fireMat != null) rendSparks.material = fireMat;
+
+            // D. KEPEKATAN ASAP RAKSASA MENJULANG (Giant Dark Smoke Column - 50 Meter)
+            GameObject smokeGO = new GameObject("Giant_Smoke_Column");
             smokeGO.transform.SetParent(fireSite.transform);
-            smokeGO.transform.position = center + Vector3.up * 0.8f;
+            smokeGO.transform.position = center + Vector3.up * 1.2f;
             ParticleSystem psSmoke = smokeGO.AddComponent<ParticleSystem>();
 
             var mainSmoke = psSmoke.main;
-            mainSmoke.startLifetime = 4.5f;
-            mainSmoke.startSpeed = 1.6f;
-            mainSmoke.startSize = new ParticleSystem.MinMaxCurve(2.5f, 5.0f);
-            mainSmoke.startColor = new Color(0.14f, 0.12f, 0.11f, 0.65f); // Asap hitam pekat
-            mainSmoke.maxParticles = 35;
+            mainSmoke.startLifetime = new ParticleSystem.MinMaxCurve(9.0f, 15.0f);
+            mainSmoke.startSpeed = new ParticleSystem.MinMaxCurve(4.5f, 9.0f);
+            mainSmoke.startSize = new ParticleSystem.MinMaxCurve(10.0f, 24.0f); // Asap raksasa 10m - 24m
+            mainSmoke.startColor = new Color(0.12f, 0.10f, 0.09f, 0.75f);     // Asap hitam pekat pelepasan jelaga
+            mainSmoke.maxParticles = 75;
             mainSmoke.simulationSpace = ParticleSystemSimulationSpace.World;
 
             var emissionSmoke = psSmoke.emission;
-            emissionSmoke.rateOverTime = 10f;
+            emissionSmoke.rateOverTime = 22f;
 
             var shapeSmoke = psSmoke.shape;
             shapeSmoke.shapeType = ParticleSystemShapeType.Cone;
-            shapeSmoke.angle = 25f;
-            shapeSmoke.radius = 1.5f;
+            shapeSmoke.angle = 28f;
+            shapeSmoke.radius = 4.0f;
+
+            var colSmoke = psSmoke.colorOverLifetime;
+            colSmoke.enabled = true;
+            Gradient gradSmoke = new Gradient();
+            gradSmoke.SetKeys(
+                new GradientColorKey[] { new GradientColorKey(new Color(0.18f, 0.12f, 0.08f), 0f), new GradientColorKey(new Color(0.10f, 0.09f, 0.08f), 1f) },
+                new GradientAlphaKey[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.75f, 0.25f), new GradientAlphaKey(0f, 1f) }
+            );
+            colSmoke.color = gradSmoke;
 
             ParticleSystemRenderer rendSmoke = smokeGO.GetComponent<ParticleSystemRenderer>();
             if (smokeMat != null) rendSmoke.material = smokeMat;
 
-            // Cahaya Api Dinamis dengan Kedipan Alami
+            // E. CAHAYA API DINAMIS RAKSASA (Massive Dynamic Wildfire Light)
             GameObject lightGO = new GameObject("Fire_Dynamic_Light");
             lightGO.transform.SetParent(fireSite.transform);
-            lightGO.transform.position = center + Vector3.up * 1.8f;
+            lightGO.transform.position = center + Vector3.up * 2.5f;
             Light fireLight = lightGO.AddComponent<Light>();
             fireLight.type = LightType.Point;
             fireLight.color = new Color(1f, 0.48f, 0.12f);
-            fireLight.range = 16f;
-            fireLight.intensity = 2.5f;
+            fireLight.range = 42f;       // Menerangi radius 42 meter
+            fireLight.intensity = 6.0f;  // Api berkobar terang
             fireLight.shadows = LightShadows.None;
 
             System.Type flickerType = System.Type.GetType("FireLightFlicker, Assembly-CSharp") ?? System.Type.GetType("FireLightFlicker");
             if (flickerType != null) lightGO.AddComponent(flickerType);
         }
 
-        // 2. Partikel Bara Api Melayang di Udara (Floating Embers & Sparks)
+        // 2. Partikel Bara Api Melayang di Udara Seluruh Area Hutan (Floating Embers & Sparks)
         GameObject embersGO = new GameObject("Floating_Embers_Over_Forest");
         embersGO.transform.SetParent(fxRoot.transform);
-        embersGO.transform.position = new Vector3(MapSize * 0.5f, 6f, MapSize * 0.5f);
+        embersGO.transform.position = new Vector3(MapSize * 0.5f, 8f, MapSize * 0.5f);
 
         ParticleSystem psEmbers = embersGO.AddComponent<ParticleSystem>();
         var mainEmbers = psEmbers.main;
-        mainEmbers.startLifetime = 7.5f;
-        mainEmbers.startSpeed = 0.6f;
-        mainEmbers.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.28f);
-        mainEmbers.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.6f, 0.1f, 0.95f), new Color(1f, 0.95f, 0.35f, 0.95f));
-        mainEmbers.maxParticles = 250; // Skala 300x300m
+        mainEmbers.startLifetime = 8.5f;
+        mainEmbers.startSpeed = 0.8f;
+        mainEmbers.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.35f);
+        mainEmbers.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.60f, 0.10f, 0.95f), new Color(1f, 0.95f, 0.35f, 0.95f));
+        mainEmbers.maxParticles = 350; // Skala 300x300m
         mainEmbers.simulationSpace = ParticleSystemSimulationSpace.World;
 
         var emissionEmbers = psEmbers.emission;
-        emissionEmbers.rateOverTime = 35f;
+        emissionEmbers.rateOverTime = 50f;
 
         var shapeEmbers = psEmbers.shape;
         shapeEmbers.shapeType = ParticleSystemShapeType.Box;
-        shapeEmbers.scale = new Vector3(MapSize * 0.90f, 15f, MapSize * 0.90f);
+        shapeEmbers.scale = new Vector3(MapSize * 0.92f, 20f, MapSize * 0.92f);
 
         // PERBAIKAN: Semua kurva velocityOverLifetime HARUS menggunakan mode yang sama (TwoConstants)
         var velEmbers = psEmbers.velocityOverLifetime;
         velEmbers.enabled = true;
-        velEmbers.x = new ParticleSystem.MinMaxCurve(0.2f, 0.7f);   // Hanyut tertiup angin ke timur
-        velEmbers.y = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);   // Mengapung pelan ke atas
-        velEmbers.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f); // Gerak acak lembut
+        velEmbers.x = new ParticleSystem.MinMaxCurve(0.2f, 0.8f);   // Hanyut tertiup angin ke timur
+        velEmbers.y = new ParticleSystem.MinMaxCurve(0.4f, 1.1f);   // Mengapung pelan ke atas
+        velEmbers.z = new ParticleSystem.MinMaxCurve(-0.35f, 0.35f); // Gerak acak lembut
 
         ParticleSystemRenderer rendEmbers = embersGO.GetComponent<ParticleSystemRenderer>();
         if (fireMat != null) rendEmbers.material = fireMat;
 
-        Debug.Log("[KampungGajah] Partikel Api Berkobar, Asap Pekat, dan Bara Melayang berhasil dibuat tanpa error.");
+        Debug.Log("[KampungGajah] Kobaran Api Raksasa (Wildfire), Lidah Api Tanah, Asap Menjulang 50m, dan Pancaran Bara Api berhasil dibuat.");
     }
 
     private static Material GetOrCreateParticleMaterial(string matName, bool isAdditive)
@@ -880,7 +965,7 @@ public static class KampungGajahForestGenerator
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientSkyColor = new Color(0.12f, 0.10f, 0.09f);
 
-        Light[] lights = Object.FindObjectsOfType<Light>();
+        Light[] lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
         Light dirLight = null;
         foreach (Light l in lights)
         {
