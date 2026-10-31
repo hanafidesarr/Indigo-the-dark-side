@@ -11,7 +11,7 @@ public static class ForestSceneGenerator
     private const string TerrainDataDir = "Assets/CUSTOM/Terrain";
     private const string TerrainDataPath = "Assets/CUSTOM/Terrain/Hutan_TerrainData.asset";
 
-    [InitializeOnLoadMethod]
+    // [InitializeOnLoadMethod]
     private static void CheckAndGenerateOnInit()
     {
         EditorApplication.delayCall += () =>
@@ -24,7 +24,7 @@ public static class ForestSceneGenerator
         };
     }
 
-    [MenuItem("Nightmare Nusantara/Buat Scene Hutan (Forest)")]
+    // [MenuItem("Nightmare Nusantara/Buat Scene Hutan (Forest)")]
     public static void GenerateForestScene()
     {
         // 1. Buat folder jika belum ada
@@ -475,7 +475,7 @@ public static class ForestSceneGenerator
 
 public class ForestSceneGeneratorWindow : EditorWindow
 {
-    [MenuItem("Nightmare Nusantara/Forest Scene Generator Window")]
+    // [MenuItem("Nightmare Nusantara/Forest Scene Generator Window")]
     public static void ShowWindow()
     {
         GetWindow<ForestSceneGeneratorWindow>("Forest Generator");

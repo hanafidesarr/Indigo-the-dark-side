@@ -5,7 +5,6 @@ public class RewardedAds : MonoBehaviour
     public PlayerController playerController;
     public GameControll gameControll;
 
-
     public enum RewardType
     {
         Stamina,
@@ -49,18 +48,6 @@ public class RewardedAds : MonoBehaviour
                 Debug.Log("⚠️ Rewarded Video tidak tersedia.");
             }
         #endif
-        if (IronSource.Agent.isRewardedVideoAvailable())
-        {
-            currentConfig = config;
-            Debug.Log("📢 Menampilkan Iklan Rewarded untuk: " + config.rewardType);
-
-            // Simulasi reward di editor
-            SimulateReward();
-        }
-        else
-        {
-            Debug.Log("⚠️ Rewarded Video tidak tersedia.");
-        }
     }
 
     private void OnAdRewarded(IronSourcePlacement placement, IronSourceAdInfo adInfo)
@@ -84,10 +71,8 @@ public class RewardedAds : MonoBehaviour
             playerController.m_staminaConsumptionSpeed = Mathf.Max(0, playerController.m_staminaConsumptionSpeed - currentConfig.staminaConsumptionReward);
             playerController.m_staminaRecoverySpeed = Mathf.Min(100, playerController.m_staminaRecoverySpeed + currentConfig.staminaRecoveryReward);
 
-        
             Debug.Log($"[RewardApplied] New RecoverySpeed: {playerController.m_staminaRecoverySpeed}, ConsumptionSpeed: {playerController.m_staminaConsumptionSpeed}");
         }
-
 
         if (currentConfig.rewardType == RewardType.EyePills && gameControll != null)
         {

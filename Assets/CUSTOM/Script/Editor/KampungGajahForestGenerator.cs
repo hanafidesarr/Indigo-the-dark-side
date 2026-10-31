@@ -68,7 +68,7 @@ public static class KampungGajahForestGenerator
         new Vector3(245f, 0f, 235f)  // Api Dekat Gerbang Ujung Hutan
     };
 
-    [MenuItem("Nightmare Nusantara/Transform Kampung Gajah to Burning Forest")]
+    // [MenuItem("Nightmare Nusantara/Transform Kampung Gajah to Burning Forest")]
     public static void TransformToBurningForest()
     {
         Debug.Log("[KampungGajah] Memulai transformasi scene Kampung_Gajah menjadi Hutan Terbakar yang dioptimasi dan berkualitas tinggi...");
@@ -1168,7 +1168,7 @@ public static class KampungGajahForestGenerator
 
 public class KampungGajahForestGeneratorWindow : EditorWindow
 {
-    [MenuItem("Nightmare Nusantara/Kampung Gajah Forest Generator Window")]
+    // [MenuItem("Nightmare Nusantara/Kampung Gajah Forest Generator Window")]
     public static void ShowWindow()
     {
         GetWindow<KampungGajahForestGeneratorWindow>("Hutan Terbakar Generator");

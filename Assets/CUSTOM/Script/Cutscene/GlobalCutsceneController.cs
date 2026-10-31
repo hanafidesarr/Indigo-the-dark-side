@@ -1273,7 +1273,14 @@ public class GlobalCutsceneController : MonoBehaviour
         if (cutsceneText == null)
             yield break;
 
-        LocalizationManager.EnsureFontForLanguage(cutsceneText, defaultCutsceneFont);
+        if (!LocalizationManager.IsJapanese && HorrorUIThemeManager.BodyHorrorFont != null)
+        {
+            cutsceneText.font = HorrorUIThemeManager.BodyHorrorFont;
+        }
+        else
+        {
+            LocalizationManager.EnsureFontForLanguage(cutsceneText, defaultCutsceneFont);
+        }
         cutsceneText.text = "";
 
 

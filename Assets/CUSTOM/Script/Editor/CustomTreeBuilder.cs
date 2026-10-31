@@ -17,7 +17,8 @@ public static class CustomTreeBuilder
     public static GameObject BeringinTreePrefab { get; private set; }
     public static GameObject TransitionBurntTreePrefab { get; private set; }
 
-    [MenuItem("Nightmare Nusantara/Build Lightweight Trees")]
+    // Fitur Nightmare Nusantara telah dinonaktifkan sesuai permintaan user
+    // [MenuItem("Nightmare Nusantara/Build Lightweight Trees")]
     public static void GenerateAllTrees()
     {
         EnsureFoldersExist();

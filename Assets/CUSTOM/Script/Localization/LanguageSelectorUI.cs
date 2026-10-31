@@ -451,7 +451,8 @@ public class LanguageSelectorUI : MonoBehaviour
             Text txt = textObj.GetComponent<Text>();
             string checkMark = isSelected ? "  ✔" : "";
             txt.text = $"{opt.DisplayName} ({opt.EnglishName}){checkMark}";
-            if (baseFont != null) txt.font = baseFont;
+            if (opt.Language == GameLanguage.Japanese || LocalizationManager.IsJapanese) txt.font = LocalizationManager.CJKFallbackFont;
+            else if (baseFont != null) txt.font = baseFont;
             else if (HorrorUIThemeManager.BodyHorrorFont != null) txt.font = HorrorUIThemeManager.BodyHorrorFont;
             txt.fontSize = 22;
             txt.alignment = TextAnchor.MiddleLeft;

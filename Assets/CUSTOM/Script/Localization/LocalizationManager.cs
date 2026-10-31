@@ -134,10 +134,27 @@ public static class LocalizationManager
         }
     }
 
+    public static bool ContainsCJK(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if ((c >= 0x3040 && c <= 0x309F) || // Hiragana
+                (c >= 0x30A0 && c <= 0x30FF) || // Katakana
+                (c >= 0x4E00 && c <= 0x9FAF))   // Kanji
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void EnsureFontForLanguage(Text txt, Font defaultFont = null)
     {
         if (txt == null) return;
-        if (IsJapanese)
+        // Only use Japanese CJK font if current language is Japanese AND the text actually contains Japanese characters!
+        if (IsJapanese && ContainsCJK(txt.text))
         {
             if (CJKFallbackFont != null && txt.font != CJKFallbackFont)
             {
@@ -286,6 +303,20 @@ public static class LocalizationManager
         {
             Text txt = allTexts[i];
             if (txt == null) continue;
+
+            string nameLower = txt.gameObject.name.ToLower();
+            if (nameLower.Contains("printtext") || nameLower.Contains("cutscene"))
+            {
+                if (IsJapanese)
+                {
+                    EnsureFontForLanguage(txt);
+                }
+                else if (HorrorUIThemeManager.BodyHorrorFont != null)
+                {
+                    txt.font = HorrorUIThemeManager.BodyHorrorFont;
+                }
+                continue; // Do not alter cutscene printing text components or add LocalizedText
+            }
 
             string current = txt.text?.Trim();
             LocalizedText locComp = txt.GetComponent<LocalizedText>();
@@ -859,6 +890,11 @@ public static class LocalizationManager
 
         // PROLOGUE CUTSCENES (GameControll.cs)
         Add("There's a hidden mystery within this clinic. Screams and shouts can be heard all the way to the end of the room. As an indigo, such things are commonplace. But the story here is very different. It's darker and... murkier.", "There's a hidden mystery within this clinic. Screams and shouts can be heard all the way to the end of the room. As an indigo, such things are commonplace. But the story here is very different. It's darker and... murkier.", "Ada misteri tersembunyi di dalam klinik ini. Jeritan dan teriakan terdengar sampai ke ujung ruangan. Sebagai seorang indigo, hal-hal seperti itu sudah biasa. Namun cerita di sini sangat berbeda. Jauh lebih kelam dan... mengerikan.", "この診療所には隠された謎がある。部屋の奥まで悲鳴と叫び声が響き渡る。霊感を持つ者にとって、そんなことは日常茶飯事だ。だが、ここの物語は全く違う。もっと暗く…そして陰惨だ。");
+
+        Add("Bandung, 12 april 2003\n\nMy classmates disappeared one by one, throwing the whole school into chaos.\nAt the same time, I keep having the same nightmare — watching each of my friends die before my eyes.\nAnd now I'm here,\nin a place I don't even recognize.\nMaybe it's my turn. I have to survive...\nor it's all over.", 
+            "Bandung, April 12, 2003\n\nMy classmates disappeared one by one, throwing the whole school into chaos.\nAt the same time, I keep having the same nightmare — watching each of my friends die before my eyes.\nAnd now I'm here,\nin a place I don't even recognize.\nMaybe it's my turn. I have to survive...\nor it's all over.", 
+            "Bandung, 12 April 2003\n\nTeman-teman sekelasku menghilang satu per satu, membuat seisi sekolah gempar.\nPada saat yang sama, aku terus mengalami mimpi buruk yang sama — menyaksikan teman-temanku mati di depan mataku.\nDan sekarang aku berada di sini,\ndi tempat yang bahkan tidak kukenal.\nMungkin giliranku. Aku harus bertahan hidup...\natau semuanya berakhir.", 
+            "バンドン、2003年4月12日\n\nクラスメイトが一人また一人と姿を消し、学校中が混乱に陥った。\nそれと同時に、私は同じ悪夢を見続けている――友人たちが目の前で死んでいく夢を。\nそして今、私は見知らぬ場所に立っている。\n次は私の番かもしれない。生き残らなければ…\nさもなければ、すべてが終わる。");
 
         Add("Bandung, 12 april 2003\n\nMy classmates disappeared one by one, throwing the whole school into chaos.\nAt the same time, I keep having the same nightmare — watching each of my friends die before my eyes.\nAnd now I'm here,", "Bandung, April 12, 2003\n\nMy classmates disappeared one by one, throwing the whole school into chaos.\nAt the same time, I keep having the same nightmare — watching each of my friends die before my eyes.\nAnd now I'm here,", "Bandung, 12 April 2003\n\nTeman-teman sekelasku menghilang satu per satu, membuat seisi sekolah gempar.\nPada saat yang sama, aku terus mengalami mimpi buruk yang sama — menyaksikan teman-temanku mati di depan mataku.\nDan sekarang aku berada di sini,", "バンドン、2003年4月12日\n\nクラスメイトが一人また一人と姿を消し、学校中が混乱に陥った。\nそれと同時に、私は同じ悪夢を見続けている――友人たちが目の前で死んでいく夢を。\nそして今、私はここにいる。");
 

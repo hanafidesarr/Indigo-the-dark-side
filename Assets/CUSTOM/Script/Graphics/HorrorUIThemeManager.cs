@@ -66,6 +66,10 @@ public class HorrorUIThemeManager : MonoBehaviour
         }
     }
 
+    [Header("Global Font Override")]
+    [Tooltip("If enabled, forces Impact_Label_Reversed font across all UI texts in all scenes/parts.")]
+    public static bool ForceImpactLabelInAllParts = true;
+
     public static bool IsSleepParalysisScene
     {
         get
@@ -224,11 +228,15 @@ public class HorrorUIThemeManager : MonoBehaviour
                 Text iconBtnTxt = btn.GetComponentInChildren<Text>();
                 if (iconBtnTxt != null)
                 {
-                    if (!LocalizationManager.IsJapanese && BodyHorrorFont != null)
+                    if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(iconBtnTxt.text))
+                    {
+                        iconBtnTxt.font = LocalizationManager.CJKFallbackFont;
+                    }
+                    else if (BodyHorrorFont != null)
                     {
                         iconBtnTxt.font = BodyHorrorFont;
                     }
-                    if (IsSleepParalysisScene)
+                    if (IsSleepParalysisScene || ForceImpactLabelInAllParts)
                     {
                         iconBtnTxt.color = Color.white;
                     }
@@ -293,13 +301,17 @@ public class HorrorUIThemeManager : MonoBehaviour
             Text btnTxt = btn.GetComponentInChildren<Text>();
             if (btnTxt != null)
             {
-                // Use Impact_Label_Reversed or Creepy Blood for buttons
-                if (!LocalizationManager.IsJapanese && BodyHorrorFont != null)
+                // Use Impact_Label_Reversed (or CJK fallback for Japanese)
+                if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(btnTxt.text))
+                {
+                    btnTxt.font = LocalizationManager.CJKFallbackFont;
+                }
+                else if (BodyHorrorFont != null)
                 {
                     btnTxt.font = BodyHorrorFont;
                 }
 
-                if (IsSleepParalysisScene)
+                if (IsSleepParalysisScene || ForceImpactLabelInAllParts)
                 {
                     btnTxt.color = Color.white;
                 }
@@ -397,14 +409,46 @@ public class HorrorUIThemeManager : MonoBehaviour
             string nameLower = txt.gameObject.name.ToLower();
             string contentLower = txt.text != null ? txt.text.ToLower() : "";
 
-            // For Sleep_Paralysis scene, user requires Impact_Label_Reversed font for everything and pure white color
-            if (IsSleepParalysisScene)
+            // Explicitly protect PrintText & Cutscene texts with smart language font switching:
+            // English & Indonesian: Impact_Label_Reversed
+            // Japanese: CJK Fallback font (Yu Gothic / Meiryo / Arial)
+            if (nameLower == "printtext" || nameLower.Contains("cutscene"))
             {
-                if (!LocalizationManager.IsJapanese && BodyHorrorFont != null)
+                if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(txt.text))
+                {
+                    txt.font = LocalizationManager.CJKFallbackFont;
+                }
+                else if (BodyHorrorFont != null)
                 {
                     txt.font = BodyHorrorFont; // Impact_Label_Reversed
                 }
+
                 txt.color = Color.white;
+                Shadow shadow = txt.GetComponent<Shadow>();
+                if (shadow == null)
+                {
+                    shadow = txt.gameObject.AddComponent<Shadow>();
+                }
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+                shadow.effectDistance = new Vector2(1.5f, -1.5f);
+                continue;
+            }
+
+            // Apply Impact_Label_Reversed font for everything across all parts/scenes (with Japanese CJK fallback)
+            if (ForceImpactLabelInAllParts || IsSleepParalysisScene)
+            {
+                if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(txt.text))
+                {
+                    txt.font = LocalizationManager.CJKFallbackFont;
+                }
+                else if (BodyHorrorFont != null)
+                {
+                    txt.font = BodyHorrorFont; // Impact_Label_Reversed
+                }
+                if (IsSleepParalysisScene || nameLower.Contains("print") || nameLower.Contains("cutscene") || txt.color == Color.black)
+                {
+                    txt.color = Color.white;
+                }
 
                 Shadow shadow = txt.GetComponent<Shadow>();
                 if (shadow == null)

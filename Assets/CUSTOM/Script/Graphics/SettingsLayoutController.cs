@@ -234,7 +234,11 @@ public class SettingsLayoutController : MonoBehaviour
                 Text btnTxt = selectBtn.GetComponentInChildren<Text>();
                 if (btnTxt != null)
                 {
-                    if (!LocalizationManager.IsJapanese && HorrorUIThemeManager.BodyHorrorFont != null)
+                    if (LocalizationManager.IsJapanese)
+                    {
+                        btnTxt.font = LocalizationManager.CJKFallbackFont;
+                    }
+                    else if (HorrorUIThemeManager.BodyHorrorFont != null)
                     {
                         btnTxt.font = HorrorUIThemeManager.BodyHorrorFont;
                     }
@@ -364,9 +368,13 @@ public class SettingsLayoutController : MonoBehaviour
     private static void FormatTitleText(Text txt, string defaultLocalizationKey)
     {
         if (txt == null) return;
-        if (!LocalizationManager.IsJapanese)
+        if (LocalizationManager.IsJapanese)
         {
-            if (HorrorUIThemeManager.IsSleepParalysisScene && HorrorUIThemeManager.BodyHorrorFont != null)
+            txt.font = LocalizationManager.CJKFallbackFont;
+        }
+        else
+        {
+            if ((HorrorUIThemeManager.ForceImpactLabelInAllParts || HorrorUIThemeManager.IsSleepParalysisScene) && HorrorUIThemeManager.BodyHorrorFont != null)
             {
                 txt.font = HorrorUIThemeManager.BodyHorrorFont;
             }
@@ -489,7 +497,11 @@ public class SettingsLayoutController : MonoBehaviour
             lblRt.anchoredPosition = new Vector2(36f, 0f);
             lblRt.sizeDelta = new Vector2(175f, 32f);
 
-            if (!LocalizationManager.IsJapanese && HorrorUIThemeManager.BodyHorrorFont != null)
+            if (LocalizationManager.IsJapanese)
+            {
+                lbl.font = LocalizationManager.CJKFallbackFont;
+            }
+            else if (HorrorUIThemeManager.BodyHorrorFont != null)
             {
                 lbl.font = HorrorUIThemeManager.BodyHorrorFont;
             }
@@ -534,7 +546,11 @@ public class SettingsLayoutController : MonoBehaviour
         Text txt = btn.GetComponentInChildren<Text>();
         if (txt != null)
         {
-            if (!LocalizationManager.IsJapanese && HorrorUIThemeManager.BodyHorrorFont != null)
+            if (LocalizationManager.IsJapanese)
+            {
+                txt.font = LocalizationManager.CJKFallbackFont;
+            }
+            else if (HorrorUIThemeManager.BodyHorrorFont != null)
             {
                 txt.font = HorrorUIThemeManager.BodyHorrorFont;
             }

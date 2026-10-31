@@ -23,4 +23,8 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/HorrorEyes/HE Project/Scenes/Gua_Jepang.unity
     guid: da32445cb58fd4e82bb487325b16b430
+  - enabled: 0
+    path: Assets/HorrorEyes/HE Project/Scenes/TEST.unity
+    guid: 3a7a2bccc46714ea5afa59ba100a6354
   m_configObjects: {}
+  m_UseUCBPForAssetBundles: 0

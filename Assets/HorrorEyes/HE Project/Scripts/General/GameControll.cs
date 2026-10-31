@@ -104,6 +104,29 @@ public class GameControll : MonoBehaviour {
     bool m_cantPrint = false;
 
 
+    private void OnEnable()
+    {
+        LocalizationManager.OnLanguageChanged += UpdateCutsceneFont;
+    }
+
+    private void OnDisable()
+    {
+        LocalizationManager.OnLanguageChanged -= UpdateCutsceneFont;
+    }
+
+    private void UpdateCutsceneFont()
+    {
+        if (m_cutsceneTextArea == null) return;
+        if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(m_cutsceneText))
+        {
+            LocalizationManager.EnsureFontForLanguage(m_cutsceneTextArea);
+        }
+        else if (HorrorUIThemeManager.BodyHorrorFont != null)
+        {
+            m_cutsceneTextArea.font = HorrorUIThemeManager.BodyHorrorFont;
+        }
+    }
+
     private void Awake()
     {
         enemy.Clear();
@@ -115,7 +138,8 @@ public class GameControll : MonoBehaviour {
         inventory = GetComponent<Inventory>();
         if (m_cutsceneTextArea != null)
         {
-            LocalizationManager.EnsureFontForLanguage(m_cutsceneTextArea);
+            m_cutsceneTextArea.text = "";
+            UpdateCutsceneFont();
         }
         if (string.IsNullOrEmpty(m_cutsceneText))
         {
@@ -126,6 +150,7 @@ public class GameControll : MonoBehaviour {
         }
         else
         {
+            if (m_cutsceneTextArea != null) m_cutsceneTextArea.text = "";
             m_cutsceneText = LocalizationManager.Get(m_cutsceneText.Trim());
             m_charCount = m_cutsceneText.Length;
             m_cutsceneEnded = false;
@@ -236,13 +261,18 @@ public class GameControll : MonoBehaviour {
 
             int i = GetEnemyModeById(EM);
 
-            if(i != -1)
+            if(i != -1 && m_enemyModes[i].m_enemys != null)
             {
-                enemy.AddRange(m_enemyModes[i].m_enemys);
-           
+                for (int e = 0; e < m_enemyModes[i].m_enemys.Length; e++)
+                {
+                    if (m_enemyModes[i].m_enemys[e] != null && !enemy.Contains(m_enemyModes[i].m_enemys[e]))
+                    {
+                        enemy.Add(m_enemyModes[i].m_enemys[e]);
+                    }
+                }
             }else
             {
-                Debug.Log("Wrond enemy mode id, cant find mode in Enemy Modes list");
+                Debug.Log("Wrong enemy mode id, cant find mode in Enemy Modes list");
             }
             
         }else
@@ -251,14 +281,35 @@ public class GameControll : MonoBehaviour {
 
             int i = GetEnemyModeById(EM);
 
-            if (i != -1)
+            if (i != -1 && m_enemyModes[i].m_enemys != null)
             {
-                enemy.AddRange(m_enemyModes[i].m_enemys);
-
+                for (int e = 0; e < m_enemyModes[i].m_enemys.Length; e++)
+                {
+                    if (m_enemyModes[i].m_enemys[e] != null && !enemy.Contains(m_enemyModes[i].m_enemys[e]))
+                    {
+                        enemy.Add(m_enemyModes[i].m_enemys[e]);
+                    }
+                }
             }
             else
             {
-                Debug.Log("Wrond enemy mode id, cant find mode in Enemy Modes list");
+                Debug.Log("Wrong enemy mode id, cant find mode in Enemy Modes list");
+            }
+        }
+
+        // Fallback: Jika list enemy masih kosong, ambil seluruh Enemy yang ada di scene aktif
+        if (enemy.Count == 0)
+        {
+            Enemy[] sceneEnemies = FindObjectsOfType<Enemy>();
+            if (sceneEnemies != null && sceneEnemies.Length > 0)
+            {
+                for (int e = 0; e < sceneEnemies.Length; e++)
+                {
+                    if (sceneEnemies[e] != null && !enemy.Contains(sceneEnemies[e]))
+                    {
+                        enemy.Add(sceneEnemies[e]);
+                    }
+                }
             }
         }
 
@@ -273,6 +324,7 @@ public class GameControll : MonoBehaviour {
             {
                 for (int i = 0; i < enemy.Count; i++)
                 {
+                    if (enemy[i] == null) continue;
                     enemy[i].seeDistance = m_difficultyModes[diffId].m_enemySeeDistance;
                     enemy[i].enemyFOV = m_difficultyModes[diffId].m_enemyFOV;
                     enemy[i].lostTime = m_difficultyModes[diffId].m_enemyLostTime;
@@ -281,7 +333,7 @@ public class GameControll : MonoBehaviour {
                 }
             }else
             {
-                Debug.Log("Wrond difficulty mode id, cant find mode in difficulty Modes list");
+                Debug.Log("Wrong difficulty mode id, cant find mode in difficulty Modes list");
             }
         }else
         {
@@ -293,6 +345,7 @@ public class GameControll : MonoBehaviour {
             {
                 for (int i = 0; i < enemy.Count; i++)
                 {
+                    if (enemy[i] == null) continue;
                     enemy[i].seeDistance = m_difficultyModes[diffId].m_enemySeeDistance;
                     enemy[i].enemyFOV = m_difficultyModes[diffId].m_enemyFOV;
                     enemy[i].lostTime = m_difficultyModes[diffId].m_enemyLostTime;
