@@ -907,7 +907,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         insp.playerDialog = "Saya harus menemukan kunci dan mengumpulkan semua kertas sebelum terlambat...";
     }
 
-    private void SetupNPCInteractive(Transform parent)
+    private static void SetupNPCInteractive(Transform parent)
     {
         NPCWandererDialogue existing = UnityEngine.Object.FindFirstObjectByType<NPCWandererDialogue>();
         if (existing != null) return;
@@ -1190,7 +1190,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
             return;
         }
 
-        if (UpgradeSceneByPath(activeScene.path, upgradeBackupScene))
+        if (UpgradeSceneByPath(activeScene.path, upgradeBackupScene, upgradeInjectNPCInteractive))
         {
             EditorUtility.DisplayDialog("Sukses!",
                 $"Scene '{activeScene.name}' BERHASIL di-upgrade & dirapikan!\n\n" +
@@ -1201,7 +1201,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         }
     }
 
-    public static bool UpgradeSceneByPath(string scenePath, bool autoBackup = true)
+    public static bool UpgradeSceneByPath(string scenePath, bool autoBackup = true, bool injectNPC = true)
     {
         if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath))
         {
@@ -1468,7 +1468,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         HorrorUIThemeManager.ApplyHorrorThemeToScene();
 
         // 7. Injeksi NPC Interaktif (Jika dipilih & belum ada)
-        if (upgradeInjectNPCInteractive)
+        if (injectNPC)
         {
             SetupNPCInteractive(groupCharacters.transform);
         }
