@@ -58,6 +58,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private bool includePillsSpawnPoints = true;
     private int pillsSpawnCount = 3;
     private bool includeStarterFloor = true;
+    private bool useTerrainInsteadOfPlane = false;
     private bool autoBakeNavMesh = true;
 
     // Intro Cutscene (Default: lorem ipsum)
@@ -259,6 +260,12 @@ public class HorrorSceneCreatorWindow : EditorWindow
         EditorGUILayout.LabelField("4. SUASANA & ENVIRONMENT", EditorStyles.boldLabel);
         selectedAtmosphere = (AtmosphereType)EditorGUILayout.EnumPopup("Preset Suasana:", selectedAtmosphere);
         includeStarterFloor = EditorGUILayout.Toggle("Sertakan Lantai Starter (NavMesh)", includeStarterFloor);
+        if (includeStarterFloor)
+        {
+            EditorGUI.indentLevel++;
+            useTerrainInsteadOfPlane = EditorGUILayout.Toggle("Gunakan Terrain Ringan (Outdoor)", useTerrainInsteadOfPlane);
+            EditorGUI.indentLevel--;
+        }
         autoBakeNavMesh = EditorGUILayout.Toggle("Bake NavMesh Otomatis", autoBakeNavMesh);
 
         GUILayout.Space(10);
@@ -1015,6 +1022,16 @@ public class HorrorSceneCreatorWindow : EditorWindow
 
     private void SetupStarterFloor(Transform parent)
     {
+        if (useTerrainInsteadOfPlane)
+        {
+            GameObject terrainObj = TerrainOptimizer.CreateLightweightTerrain(sceneName + "_Terrain", new Vector3(-50f, 0f, -50f), 100f, 15f);
+            if (terrainObj != null)
+            {
+                terrainObj.transform.SetParent(parent);
+            }
+            return;
+        }
+
         GameObject navPlanePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(NavmeshPlanePrefabPath);
         GameObject floorObj;
         if (navPlanePrefab != null)
@@ -1467,7 +1484,10 @@ public class HorrorSceneCreatorWindow : EditorWindow
         // 6. Terapkan UI Horror Theme & Font
         HorrorUIThemeManager.ApplyHorrorThemeToScene();
 
-        // 7. Injeksi NPC Interaktif (Jika dipilih & belum ada)
+        // 7. Optimalkan seluruh Terrain di scene untuk performa tinggi
+        HorrorGraphicsManager.OptimizeAllTerrainsInScene();
+
+        // 8. Injeksi NPC Interaktif (Jika dipilih & belum ada)
         if (injectNPC)
         {
             SetupNPCInteractive(groupCharacters.transform);

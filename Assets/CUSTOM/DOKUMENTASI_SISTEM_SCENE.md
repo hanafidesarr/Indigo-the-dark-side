@@ -182,3 +182,43 @@ flowchart LR
 1. Buka scene lama Anda (misal `Morgue.unity`).
 2. Klik menu: **`Tools > Nightmare Side > Upgrade All Gameplay Scenes`** (atau via tab *Upgrade Scene Aktif*).
 3. Seluruh fitur baru langsung terpasang dan hierarki tertata rapi tanpa mengubah posisi environment.
+
+---
+
+## 8. Optimasi Grafis & Fitur Terrain (Mobile & Desktop)
+
+Sistem grafis permainan dikendalikan secara otomatis oleh [`HorrorGraphicsManager.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Graphics/HorrorGraphicsManager.cs) dan [`TerrainOptimizer.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Editor/TerrainOptimizer.cs):
+
+### A. Pengaturan Performa Otomatis:
+- **Mobile (Android / iOS):**
+  - Target 60 FPS stabil dengan `vSync = 0`.
+  - Bayangan `HardOnly`, dibatasi 25 meter (cahaya senter tidak tembus tembok, namun GPU sangat ringan).
+  - Anti-aliasing MSAA dinonaktifkan (`antiAliasing = 0`).
+  - Maksimal 2 pixel lights realtime.
+  - Texture streaming aktif (budget 256MB).
+- **Desktop (PC / Mac):**
+  - Mengikuti refresh rate native (`-1`), `vSync = 1`.
+  - Bayangan `Soft Shadows` 45 meter, 2 Cascades.
+  - 4 Pixel lights realtime, 2x MSAA, streaming budget 512MB.
+
+### B. Fitur & Standar Terrain Ringan:
+- **Resolusi Ringan:** Heightmap diset pada `129` atau `257` (menghindari lag memori bawaan Unity 513/1025).
+- **Pixel Error:** `5.0 - 6.0` (meringankan render poligon hingga 70%).
+- **Jarak Transisi Cepat:** BaseMap 80-90m, Billboard pohon 30-35m, Shadow pohon dimatikan.
+- **Menu Cepat di Unity Editor:**
+  - `Tools > Nightmare Side > Terrain > Optimize All Terrains in Active Scene`: Mengoptimalkan seluruh terrain yang ada di scene aktif saat ini.
+  - `Tools > Nightmare Side > Terrain > Add Lightweight Terrain to Active Scene`: Membuat terrain 100x100m siap pakai dengan layer lantai hutan.
+  - Di Tab 1 *Horror Scene Creator*: Opsi centang *"Gunakan Terrain Ringan (Outdoor)"* jika ingin membuat scene bernuansa alam/hutan terbuka.
+
+---
+
+## 9. Protokol Wajib AI Coding Assistant (Aturan Bertanya)
+
+> [!IMPORTANT]
+> **PROTOKOL WAJIB KONFIRMASI CAKUPAN PERUBAHAN SCENE:**  
+> Setiap kali AI Assistant (Gemini, Claude, Codex, dll.) membuat, memodifikasi, atau memperbaiki fitur/mekanik/script di sebuah scene:  
+> **AI WAJIB SECARA PROAKTIF BERTANYA DAN MEMINTA KONFIRMASI KEPADA USER SEBELUM/SETELAH MENGEKSEKUSI PERUBAHAN:**  
+> 1. *"Apakah perubahan/fitur ini perlu diperbarui juga ke Base Scene (`Base_Horror_Template.unity`) agar otomatis diwarisi semua scene baru di masa depan?"*  
+> 2. *"Apakah perubahan ini perlu di-sync/di-deploy juga ke seluruh scene gameplay lainnya (Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan, Sleep Paralysis)?"*  
+> 3. *"Atau apakah perubahan ini HANYA khusus untuk scene yang sedang dikerjakan saat ini?"*  
+> AI dilarang keras berasumsi sendiri atau langsung menyebarkan perubahan ke seluruh scene tanpa persetujuan eksplisit dari user!

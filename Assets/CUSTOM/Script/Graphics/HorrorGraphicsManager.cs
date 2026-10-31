@@ -3,9 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// Manages cross-platform graphics optimization tailored specifically for horror games.
-/// Targets balanced ("sedang tapi ringan") graphics: guarantees stable 60 FPS,
-/// ensures flashlight shadows work without light leaks through walls,
-/// and eliminates heavy mobile GPU fillrate bottlenecks (MSAA / excessive shadow distance).
+/// Targets balanced ("sedang tapi ringan") graphics: guarantees stable 60 FPS on mobile,
+/// smooth performance on desktop, ensures flashlight shadows work without light leaks through walls,
+/// optimizes Terrains automatically (LOD & Draw Calls), and eliminates mobile GPU fillrate bottlenecks.
 /// </summary>
 public class HorrorGraphicsManager : MonoBehaviour
 {
@@ -34,8 +34,18 @@ public class HorrorGraphicsManager : MonoBehaviour
         ApplyOptimalHorrorGraphics();
     }
 
+    private void Start()
+    {
+        OptimizeAllTerrainsInScene();
+    }
+
+    private void OnLevelWasLoaded(int level)
+    {
+        OptimizeAllTerrainsInScene();
+    }
+
     /// <summary>
-    /// Applies baseline balanced graphics optimized for horror environments.
+    /// Applies baseline balanced graphics optimized for horror environments on mobile and desktop.
     /// </summary>
     public static void ApplyOptimalHorrorGraphics()
     {
@@ -70,19 +80,75 @@ public class HorrorGraphicsManager : MonoBehaviour
         QualitySettings.pixelLightCount = 2; // Flashlight (1) + nearest environment lamp (1)
         QualitySettings.antiAliasing = 0;   // Disable MSAA on high-DPI screens (huge fillrate boost)
         QualitySettings.realtimeReflectionProbes = false;
+        QualitySettings.billboardsFaceCameraPosition = true;
 #else
         QualitySettings.shadows = ShadowQuality.All; // Soft shadows on Desktop
         QualitySettings.shadowResolution = ShadowResolution.Medium;
         QualitySettings.shadowDistance = 45f;
         QualitySettings.shadowCascades = 2;
         QualitySettings.pixelLightCount = 4;
+        QualitySettings.antiAliasing = 2; // 2x MSAA for crisp desktop view
+        QualitySettings.realtimeReflectionProbes = true;
 #endif
 
         // 5. Enable Texture Streaming to reduce RAM/VRAM footprint and prevent mobile crashes
         QualitySettings.streamingMipmapsActive = true;
+#if UNITY_ANDROID || UNITY_IOS
+        QualitySettings.streamingMipmapsMemoryBudget = 256;
+#else
         QualitySettings.streamingMipmapsMemoryBudget = 512;
+#endif
+
+        // 6. Optimize any active terrains
+        OptimizeAllTerrainsInScene();
 
         Debug.Log($"[HorrorGraphicsManager] Applied horror graphics baseline: Level={QualitySettings.GetQualityLevel()}, FPS={Application.targetFrameRate}, Shadows={QualitySettings.shadows}, ShadowDist={QualitySettings.shadowDistance}m");
+    }
+
+    /// <summary>
+    /// Scans the active scene and optimizes every Terrain component for maximum performance.
+    /// </summary>
+    public static void OptimizeAllTerrainsInScene()
+    {
+        Terrain[] terrains = UnityEngine.Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (terrains == null || terrains.Length == 0) return;
+
+        foreach (var t in terrains)
+        {
+            OptimizeTerrain(t);
+        }
+    }
+
+    /// <summary>
+    /// Tunes terrain LOD, pixel error, basemap distance, and tree billboarding for ultra-light rendering.
+    /// </summary>
+    public static void OptimizeTerrain(Terrain t)
+    {
+        if (t == null) return;
+
+#if UNITY_ANDROID || UNITY_IOS
+        // Mobile Ultra-Light Terrain Settings
+        t.heightmapPixelError = 6f;          // Higher pixel error = significantly fewer polygons rendered
+        t.basemapDistance = 80f;             // Switch to lightweight basemap texture quickly
+        t.detailObjectDistance = 35f;        // Reduce grass/flower draw distance
+        t.treeDistance = 100f;               // Don't render trees too far into the darkness
+        t.treeBillboardDistance = 30f;       // Transition trees to 2D billboards very early
+        t.treeCrossFadeLength = 10f;
+        t.treeMaximumFullLODCount = 20;      // Cap maximum full 3D mesh trees
+        t.drawTreesAndFoliage = true;
+        t.bakeLightProbesForTrees = false;
+        t.deringLightProbesForTrees = false;
+#else
+        // Desktop Balanced Smooth Settings
+        t.heightmapPixelError = 3f;
+        t.basemapDistance = 180f;
+        t.detailObjectDistance = 60f;
+        t.treeDistance = 220f;
+        t.treeBillboardDistance = 50f;
+        t.treeCrossFadeLength = 15f;
+        t.treeMaximumFullLODCount = 60;
+        t.drawTreesAndFoliage = true;
+#endif
     }
 
     /// <summary>

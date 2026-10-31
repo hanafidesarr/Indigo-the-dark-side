@@ -17,3 +17,14 @@ This project uses **Unity 6 (6000.0.58f2)** with **Universal Render Pipeline (UR
    - Cutscenes: Use `GlobalCutsceneController`.
 5. **New scenes**: Placed in `Assets/CUSTOM/Scenes/<SceneName>/<SceneName>.unity`.
 6. **Master Template for new levels**: `Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`.
+7. **MANDATORY CONFIRMATION PROTOCOL (ALWAYS ASK USER)**:
+   - When modifying, adding, or fixing ANY feature/mechanic/script in ANY scene:
+   - **PROACTIVELY ASK THE USER**:
+     > *"Apakah perubahan/fitur ini perlu diperbarui juga ke Base Scene (`Base_Horror_Template.unity`) agar otomatis diwarisi semua scene baru di masa depan?"*  
+     > *"Apakah perubahan ini perlu di-sync/di-deploy juga ke seluruh scene gameplay lainnya (Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan, Sleep Paralysis)?"*  
+     > *"Atau apakah perubahan ini HANYA khusus untuk scene yang sedang dikerjakan saat ini?"*  
+   - Never assume scope or mass-propagate changes without explicit user approval.
+8. **Graphics & Terrain Optimization**:
+   - Game must maintain stable 60 FPS on mobile and desktop.
+   - Use `HorrorGraphicsManager.cs` (Hard shadows 25m, 1 cascade, 2 pixel lights, no MSAA on mobile).
+   - Terrains must be optimized via `TerrainOptimizer.cs` (Heightmap 129/257, pixel error 5-6, basemap dist 80-90m, tree billboard 30-35m).

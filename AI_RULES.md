@@ -32,6 +32,12 @@
    - Acuan pembuatan scene baru adalah:  
      `Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`  
      Jika user meminta penambahan fitur global yang harus ada di semua scene baru, pasang fitur tersebut di `Base_Horror_Template.unity`.
+6. **Protokol Wajib Konfirmasi Cakupan Perubahan Scene (WAJIB BERTANYA KE USER):**
+   - Setiap kali AI membuat, memodifikasi, atau memperbaiki fitur/mekanik/script di scene manapun (baik di base template maupun di scene tertentu), AI **WAJIB SECARA PROAKTIF BERTANYA DAN MEMINTA KONFIRMASI** kepada user:
+     > *"Apakah perubahan/fitur ini perlu diperbarui juga ke Base Scene (`Base_Horror_Template.unity`) agar otomatis diwarisi semua scene baru di masa depan?"*  
+     > *"Apakah perubahan ini perlu di-sync/di-deploy juga ke seluruh scene gameplay lainnya (Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan, Sleep Paralysis)?"*  
+     > *"Atau apakah perubahan ini HANYA khusus untuk scene yang sedang dikerjakan saat ini?"*  
+   - AI **DILARANG KERAS** berasumsi sendiri tanpa konfirmasi user.
 
 ---
 
@@ -119,12 +125,47 @@ Hierarki Scene:
 
 ---
 
-## 6. Tooling & Editor Automation yang Tersedia
+## 6. Standar Optimasi Grafis & Terrain (Mobile & Desktop)
+
+Proyek ini wajib mempertahankan performa stabil **60 FPS** baik di perangkat Mobile (Android/iOS) maupun Desktop. Seluruh pengaturan performa dikelola secara terpusat oleh [`HorrorGraphicsManager.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Graphics/HorrorGraphicsManager.cs) dan [`TerrainOptimizer.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Editor/TerrainOptimizer.cs):
+
+### A. Konfigurasi Grafis Mobile (Ultra-Ringan & Bebas Lag):
+- **Target FPS:** 60 FPS (`Application.targetFrameRate = 60`), `vSyncCount = 0`.
+- **Bayangan (Shadows):** `ShadowQuality.HardOnly` (menghemat ~40% beban GPU dibanding Soft Shadows), resolusi `Low`, jarak bayangan dibatasi maksimal `25 meter` (fokus hanya pada senter player & lampu koridor terdekat).
+- **Pixel Lights:** Maksimal 2 lampu realtime (Senter Player + 1 lampu ruangan).
+- **Anti-Aliasing:** MSAA dinonaktifkan (`antiAliasing = 0`) untuk memangkas fillrate GPU layar beresolusi tinggi (FHD+/QHD+).
+- **Tekstur Mipmaps:** `streamingMipmapsActive = true` dengan batas memori `256MB` untuk mencegah Out-Of-Memory (OOM crash).
+
+### B. Konfigurasi Grafis Desktop (Smooth & Crisp):
+- **Target FPS:** Mengikuti refresh rate monitor (`-1`), `vSyncCount = 1`.
+- **Bayangan:** `ShadowQuality.All` (Soft Shadows), resolusi `Medium`, jarak bayangan `45 meter`, 2 Cascades.
+- **Pixel Lights:** Maksimal 4 lampu realtime.
+- **Anti-Aliasing:** `antiAliasing = 2` (2x MSAA).
+- **Tekstur Mipmaps:** Batas memori `512MB`.
+
+### C. Standar Optimasi Terrain (Fitur Lanskap / Alam):
+Terrain bawaan Unity seringkali sangat berat jika tidak dikonfigurasi dengan benar. Gunakan parameter standar ringan berikut:
+- **Heightmap Resolution:** `129` atau maksimal `257` (JANGAN pernah memakai default `513` atau `1025` yang memboroskan memori).
+- **Pixel Error:** `5.0 - 6.0` (memangkas jumlah poligon daratan hingga 70% tanpa merusak estetika).
+- **BaseMap Distance:** `80m - 90m` (beralih cepat ke tekstur komposit jauh untuk menekan draw calls).
+- **Detail Distance (Rumput):** `35m`.
+- **Tree Distance:** `100m - 110m` (objek pohon di kegelapan tidak perlu dirender).
+- **Tree Billboard Distance:** `30m - 35m` (pohon langsung beralih ke 2D billboard di kejauhan).
+- **Shadow Casting pada Pohon:** Matikan shadow casting pada billboard atau terrain (`shadowCastingMode = Off`).
+
+---
+
+## 7. Tooling & Editor Automation yang Tersedia
 - **Tool Utama:** `Assets/CUSTOM/Script/Editor/HorrorSceneCreatorWindow.cs`
 - **Menu Shortcut Unity:**
   - `Tools > Nightmare Side > Horror Scene Creator` (Membuka Window Pengelola Scene).
   - `Tools > Nightmare Side > Upgrade All Gameplay Scenes` (Batch upgrade 5 scene gameplay: Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan).
   - `Tools > Nightmare Side > Create or Rebuild Base Template Scene` (Membangun ulang Base Template bersih).
+  - `Tools > Nightmare Side > Build NPC Interactive Prefab` (Build ulang prefab NPC Interaktif).
+  - `Tools > Nightmare Side > Deploy NPC Interactive to Base & Sleep Paralysis` (Deploy instan NPC ke Base & Sleep Paralysis).
+  - `Tools > Nightmare Side > Terrain > Optimize All Terrains in Active Scene` (Optimasi instan seluruh terrain di scene aktif).
+  - `Tools > Nightmare Side > Terrain > Add Lightweight Terrain to Active Scene` (Membuat terrain ringan 100x100m dengan layer hutan).
+  - `GameObject > Nightmare Side > NPC Interactive (Wanderer & Dialog)` (Klik kanan di hierarki untuk spawn NPC).
 
 ---
 
