@@ -9,13 +9,26 @@ public class PlayerInteract : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(0))
         {
+            if (playerCamera == null)
+            {
+                playerCamera = Camera.main;
+            }
+
+            if (playerCamera == null) return;
+
             Ray ray = playerCamera.ScreenPointToRay(Input.mousePosition);
             RaycastHit hit;
 
             if (Physics.Raycast(ray, out hit, interactDistance))
             {
-                InspectableObject obj = hit.collider.GetComponent<InspectableObject>();
+                NPCWandererDialogue npc = hit.collider.GetComponentInParent<NPCWandererDialogue>();
+                if (npc != null)
+                {
+                    npc.InteractWithPlayer();
+                    return;
+                }
 
+                InspectableObject obj = hit.collider.GetComponent<InspectableObject>();
                 if (obj != null)
                 {
                     obj.ShowDescription();
