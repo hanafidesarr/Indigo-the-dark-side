@@ -64,7 +64,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
 
     // Base Folder Custom & Template
     private const string CustomScenesRoot = "Assets/CUSTOM/Scenes";
-    private const string MasterScenePath = "Assets/HorrorEyes/HE Project/Scenes/Sleep_Paralysis.unity";
+    private const string MasterScenePath = "Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity";
     public const string BaseTemplateScenePath = "Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity";
 
     // Prefab & Asset Paths
@@ -1102,11 +1102,12 @@ public class HorrorSceneCreatorWindow : EditorWindow
 
     public static readonly string[] GameplayScenesToUpgrade = new string[]
     {
-        "Assets/HorrorEyes/HE Project/Scenes/Morgue.unity",
-        "Assets/HorrorEyes/HE Project/Scenes/Kampung_Gajah.unity",
-        "Assets/HorrorEyes/HE Project/Scenes/School_Demo.unity",
-        "Assets/HorrorEyes/HE Project/Scenes/Gua_Jepang.unity",
-        "Assets/HorrorEyes/HE Project/Scenes/Hutan.unity"
+        "Assets/CUSTOM/Scenes/Morgue/Morgue.unity",
+        "Assets/CUSTOM/Scenes/Kampung_Gajah/Kampung_Gajah.unity",
+        "Assets/CUSTOM/Scenes/School_Demo/School_Demo.unity",
+        "Assets/CUSTOM/Scenes/Gua_Jepang/Gua_Jepang.unity",
+        "Assets/CUSTOM/Scenes/Hutan/Hutan.unity",
+        "Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity"
     };
 
     [MenuItem("Tools/Nightmare Side/Upgrade All Gameplay Scenes")]

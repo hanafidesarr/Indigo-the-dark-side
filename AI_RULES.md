@@ -15,12 +15,12 @@
 
 ## 2. Aturan Mutlak & Pantangan Keras (Non-Negotiable Rules)
 
-1. **Dilarang Menghapus / Merusak Scene Inti Game:**
-   - Scene berikut adalah fondasi build permainan dan **TIDAK BOLEH** dipindahkan atau dihapus:
+1. **Dilarang Menghapus / Merusak 3 Scene Inti Sistem Game:**
+   - 3 Scene boot sistem berikut adalah fondasi build permainan dan **TIDAK BOLEH** dipindahkan atau dihapus:
      - `Assets/HorrorEyes/HE Project/Scenes/MainMenu.unity`
      - `Assets/HorrorEyes/HE Project/Scenes/LoadScene.unity`
      - `Assets/HorrorEyes/HE Project/Scenes/GameStartScene.unity`
-     - `Assets/HorrorEyes/HE Project/Scenes/Sleep_Paralysis.unity` (Master Legacy)
+   - Seluruh scene gameplay level (`Morgue`, `Kampung_Gajah`, `School_Demo`, `Gua_Jepang`, `Hutan`, `Sleep_Paralysis`) kini tersusun rapi di dalam `Assets/CUSTOM/Scenes/<NamaScene>/`.
 2. **Dilarang Menggeser Posisi Objek Environment (Preserve World Coordinates):**
    - Saat merapikan, memindahkan parent, atau menyusun hierarki objek di scene yang sudah ada (seperti `Morgue`, `Kampung_Gajah`, dsb.), Anda **WAJIB** mempertahankan koordinat posisi, rotasi, dan skala dunia objek (`transform.SetParent(target, true)` / `worldPositionStays: true`). Jangan pernah memindahkan objek environment ke koordinat `Vector3.zero`!
 3. **Dilarang Membuat Script Redundan / Duplikat (Reuse First):**
