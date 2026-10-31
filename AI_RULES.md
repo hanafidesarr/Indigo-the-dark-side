@@ -1,0 +1,132 @@
+# ATURAN & STANDAR ARSITEKTUR KODING AI (AI_RULES)
+> **PANDUAN WAJIB UNTUK SELURUH AI CODING ASSISTANT (GEMINI, CLAUDE, CODEX, CURSOR, COPILOT)**  
+> Sebelum membuat script baru, memodifikasi scene, atau merombak sistem pada repositori ini, Anda **WAJIB** membaca dan mematuhi aturan di bawah ini.
+
+---
+
+## 1. Identitas & Informasi Proyek
+- **Nama Game:** Nightmare Side Nusantara
+- **Game Engine:** Unity 6 (`6000.0.58f2`), Universal Render Pipeline (URP)
+- **Target Platform:** Mobile (Android / iOS) & Desktop
+- **Bahasa Utama Proyek:** C# (`.cs`), Teks Dialog/UI Bahasa Indonesia (dengan dukungan lokalisasi multibahasa)
+- **Core Gameplay Loop:** Survival horor orang pertama (First-Person), mengumpulkan kertas gambar (`m_needPicturesCount`, default 5), mencari kunci untuk membuka pintu keluar, meminum obat mata (Eye Pills) untuk melihat dari sudut pandang hantu (POV Ghost), menghindari patroli monster/hantu, dan kabur menuju `WinTrigger`.
+
+---
+
+## 2. Aturan Mutlak & Pantangan Keras (Non-Negotiable Rules)
+
+1. **Dilarang Menghapus / Merusak Scene Inti Game:**
+   - Scene berikut adalah fondasi build permainan dan **TIDAK BOLEH** dipindahkan atau dihapus:
+     - `Assets/HorrorEyes/HE Project/Scenes/MainMenu.unity`
+     - `Assets/HorrorEyes/HE Project/Scenes/LoadScene.unity`
+     - `Assets/HorrorEyes/HE Project/Scenes/GameStartScene.unity`
+     - `Assets/HorrorEyes/HE Project/Scenes/Sleep_Paralysis.unity` (Master Legacy)
+2. **Dilarang Menggeser Posisi Objek Environment (Preserve World Coordinates):**
+   - Saat merapikan, memindahkan parent, atau menyusun hierarki objek di scene yang sudah ada (seperti `Morgue`, `Kampung_Gajah`, dsb.), Anda **WAJIB** mempertahankan koordinat posisi, rotasi, dan skala dunia objek (`transform.SetParent(target, true)` / `worldPositionStays: true`). Jangan pernah memindahkan objek environment ke koordinat `Vector3.zero`!
+3. **Dilarang Membuat Script Redundan / Duplikat (Reuse First):**
+   - Sebelum membuat script baru, Anda **WAJIB** memeriksa [Bagian 4: Kamus Komponen & Fitur](#4-kamus-komponen--fitur-yang-sudah-ada). Jika fiturnya sudah ada atau mendekati (misal sistem popup teks, jalan acak, atau waypoint), Anda **WAJIB** menggunakan kembali (*reuse*) atau memperluas (*extend*) script yang ada.
+4. **Standar Penempatan Scene Baru:**
+   - Setiap scene level baru **WAJIB** dibuatkan subfolder khusus di:  
+     `Assets/CUSTOM/Scenes/<NamaScene>/<NamaScene>.unity`
+5. **Master Blueprint untuk Fitur Baru:**
+   - Acuan pembuatan scene baru adalah:  
+     `Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`  
+     Jika user meminta penambahan fitur global yang harus ada di semua scene baru, pasang fitur tersebut di `Base_Horror_Template.unity`.
+
+---
+
+## 3. Standar Hierarki 7 Kategori Scene (Wajib Dipatuhi)
+
+Setiap scene gameplay di proyek ini ditata rapi ke dalam **7 Root GameObjects** sebagai berikut:
+
+```
+Hierarki Scene:
+  ├── --- [1. SYSTEMS & MANAGERS] ---
+  │     ├── GameManager (GameControll, ItemsSpawner, Inventory)
+  │     ├── ADS Interstitial
+  │     ├── Audio Click Button & Reverb Zone
+  │     ├── NavMesh Surface
+  │     └── EventSystem
+  ├── --- [2. CHARACTERS & ENEMIES] ---
+  │     ├── Player (PlayerController, Flashlight, Camera)
+  │     └── Ghost_Main (Enemy, NavMeshAgent, EnemyEyesCamera)
+  ├── --- [3. PUZZLES, KEYS & PICTURES] ---
+  │     ├── WinTrigger (GameEndTrigger)
+  │     ├── Locked_Door_To_Exit (AutomaticDoor, keyId = 5)
+  │     ├── Key_School_Exit (Item, itemID = 5)
+  │     ├── Interact_Cupboard
+  │     ├── SpawnPoints_PicturesAndPills
+  │     └── InspectableDocument_Example (InspectableObject)
+  ├── --- [4. CUTSCENES & UI OBJECT POPUP] ---
+  │     ├── -----CANVAS GLOBAL-------------------- (GlobalCutsceneController, CutsceneCanvas)
+  │     ├── Panel Show Object (UIObjectPopup)
+  │     └── Cutscene Trigger Collider
+  ├── --- [5. JUMPSCARE TRIGGERS] ---
+  │     └── GhostFade2D JUMPSCARE (AdvancedGhostJumpScare, GhostFade2D)
+  ├── --- [6. LIGHTING & ATMOSPHERE] ---
+  │     └── Directional Light, Skybox, Fog, Volume PostProcess
+  └── --- [7. ENVIRONMENT (EDIT HERE)] ---
+        └── Seluruh ruangan, koridor, dinding, lantai, furnitur, meja otopsi, dan dekorasi.
+```
+
+---
+
+## 4. Kamus Komponen & Fitur yang Sudah Ada
+
+| Kebutuhan Fitur | Komponen yang Sudah Tersedia | Lokasi Script | Cara Pakai yang Benar |
+| :--- | :--- | :--- | :--- |
+| **Panel Teks, Dialog & Dokumen** | `UIObjectPopup` & `InspectableObject` | `Assets/CUSTOM/Script/` | Tempel `InspectableObject` ke objek interaktif, beri tag `"Interact"`, isi `title` (nama NPC/dokumen), `description` (dialog/isi surat), dan `playerDialog`. Panel akan otomatis terbuka saat ditekan tombol interaksi tangan. |
+| **Karakter Jalan Acak (Roaming)** | `RandomWalker` | `Assets/CUSTOM/Script/RandomWalker.cs` | Menggunakan `NavMeshAgent` dan `NavMesh.SamplePosition`. Otomatis mengendalikan parameter animasi `anim.SetBool("Walk")`. |
+| **Patroli Titik (Waypoints)** | `Enemy.wayPoints` | `Assets/HorrorEyes/HE Project/Scripts/Enemy/` | Menggunakan array `Transform[] wayPoints` yang berpindah dari titik A ke B secara siklik. |
+| **Menatap Pemain (Look-At)** | `AdvancedGhostJumpScare` | `Assets/CUSTOM/Script/Ghost Effect/` | Menggunakan `Quaternion.LookRotation(pemain.position - transform.position)` dengan sumbu Y terkunci (`y = 0`). |
+| **Cutscene Teks & Transisi Hitam** | `GlobalCutsceneController` | `Assets/CUSTOM/Script/Cutscene/` | Terpasang pada `-----CANVAS GLOBAL--------------------`. Menampilkan prolog teks mesin tik dan tombol Skip. |
+| **Pintu Terkunci & Kunci** | `AutomaticDoor` & `Item` | `Assets/HorrorEyes/HE Project/Scripts/` | Pasang `AutomaticDoor` (`m_locked = true`, `m_keyId = X`) pada pintu, dan buat item kunci dengan `Item.itemID = X`. |
+| **Spawning Kertas & Pil** | `ItemsSpawner` & `ItemSpawnPlace` | `Assets/HorrorEyes/HE Project/Scripts/General/` | Tandai titik dengan `ItemSpawnPlace`: `m_paperSpawnPoint = true` untuk kertas, atau `m_eyePillsSpawnPoint = true` untuk pil mata. |
+| **POV Ghost (Kamera Hantu)** | `Enemy.m_enemyHeadCamera` | `Assets/HorrorEyes/HE Project/Scripts/` | Pasang kamera `EnemyEyesCamera` pada kepala hantu. Ikon mata di HUD otomatis memanggil `GameControll.SetEnemyEyes()`. |
+| **Jumpscare Trigger** | `AdvancedGhostJumpScare` | `Assets/CUSTOM/Script/Ghost Effect/` | Trigger collider yang memutar hantu ke kamera, memainkan audio jeritan, dan menggetarkan kamera via `CameraShake`. |
+| **Tema UI & Font Horror** | `HorrorUIThemeManager` | `Assets/CUSTOM/Script/Graphics/` | Panggil `HorrorUIThemeManager.ApplyHorrorThemeToScene()` untuk menyeragamkan font dan tema grafis horror. |
+| **Iklan (LevelPlay / IronSource)** | `InterstitialAds`, `RewardedAds` | `Assets/CUSTOM/Script/Ads/` | Interstitial muncul saat Win/Lose (`GameControll.cs`). Rewarded video memberi reward stamina/pil dengan simulasi instan di Unity Editor (`#if UNITY_EDITOR`). |
+
+---
+
+## 5. Panduan Implementasi Tugas Umum
+
+### A. Jika Diminta Membuat Objek Interaktif (Misal: Patung / Dokumen Berisi Teks Petunjuk):
+1. Buat atau pilih objek 3D patung / dokumen.
+2. Tambahkan `BoxCollider` atau `MeshCollider`.
+3. Set Tag GameObject menjadi `"Interact"`.
+4. Tambahkan script `InspectableObject`:
+   - `hasDescription = true;`
+   - `title = "Nama Objek / Patung";`
+   - `description = "Teks penjelasan atau petunjuk yang muncul di panel...";`
+   - `playerDialog = "Monolog batin karakter...";`
+5. Masukkan GameObject tersebut ke dalam hierarki `--- [3. PUZZLES, KEYS & PICTURES] ---`.
+
+### B. Jika Diminta Membuat Karakter NPC Berjalan & Dialog:
+1. Model karakter wajib memiliki `NavMeshAgent` dan `Animator`.
+2. Gunakan komponen navigasi (perluas `RandomWalker` dengan opsi boolean `useWaypoints`).
+3. Saat trigger interaksi tersentuh:
+   - Hentikan agen: `agent.isStopped = true;`
+   - Putar karakter menghadap pemain via `Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dirKePlayer), Time.deltaTime * 5f)`.
+   - Buka panel dialog menggunakan `UIObjectPopup.instance.Show(namaNPC, teksDialog, responPemain, null)`.
+4. Masukkan GameObject karakter ke dalam hierarki `--- [2. CHARACTERS & ENEMIES] ---`.
+
+### C. Jika Diminta Menambah Partikel Efek (Misal: Api Besar):
+1. Buat GameObject dengan `ParticleSystem` dan `ParticleSystemRenderer`.
+2. Gunakan material partikel dengan shader `Universal Render Pipeline/Particles/Unlit` mode `Additive`.
+3. Tambahkan `Point Light` dengan script `FireLightFlicker.cs` agar cahaya berkedip natural.
+4. Masukkan GameObject ke dalam hierarki `--- [6. LIGHTING & ATMOSPHERE] ---` atau `--- [7. ENVIRONMENT] ---`.
+
+---
+
+## 6. Tooling & Editor Automation yang Tersedia
+- **Tool Utama:** `Assets/CUSTOM/Script/Editor/HorrorSceneCreatorWindow.cs`
+- **Menu Shortcut Unity:**
+  - `Tools > Nightmare Side > Horror Scene Creator` (Membuka Window Pengelola Scene).
+  - `Tools > Nightmare Side > Upgrade All Gameplay Scenes` (Batch upgrade 5 scene gameplay: Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan).
+  - `Tools > Nightmare Side > Create or Rebuild Base Template Scene` (Membangun ulang Base Template bersih).
+
+---
+
+> [!TIP]
+> Sebelum melakukan `git commit`, selalu periksa `git status` untuk memastikan file `.meta` sinkron dengan aset yang dibuat/dihapus, dan pastikan tidak ada syntax error CS pada script C#.
