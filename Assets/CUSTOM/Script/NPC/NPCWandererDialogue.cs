@@ -10,11 +10,11 @@ public class NPCWandererDialogue : MonoBehaviour
     [System.Serializable]
     public class DialogueLine
     {
-        public string speakerName = "Anak Kecil";
+        public string speakerName = "Sosok Misterius";
         [TextArea(2, 4)]
         public string speechText = "Tolong... jangan tinggalkan aku sendirian di sini...";
         [TextArea(2, 4)]
-        public string playerThought = "Anak kecil? Kenapa ada anak kecil di tempat terkutuk seperti ini...?";
+        public string playerThought = "Siapa orang ini? Kenapa dia bisa berada di tempat terkutuk seperti ini...?";
         public Sprite portraitImage;
         public AudioClip voiceClip;
     }
@@ -107,13 +107,13 @@ public class NPCWandererDialogue : MonoBehaviour
         {
             dialogues.Add(new DialogueLine
             {
-                speakerName = "Anak Kecil",
-                speechText = "Tolong... kamarku sangat dingin dan gelap...",
-                playerThought = "Ada anak kecil di sini? Bagaimana dia bisa selamat?"
+                speakerName = "Sosok Misterius",
+                speechText = "Tolong... tempat ini sangat dingin dan membingungkan...",
+                playerThought = "Ada orang lain di sini? Bagaimana dia bisa selamat?"
             });
             dialogues.Add(new DialogueLine
             {
-                speakerName = "Anak Kecil",
+                speakerName = "Sosok Misterius",
                 speechText = "Ada yang berdiri di balik pintu... dia tidak punya wajah...",
                 playerThought = "Bicara apa dia... suasananya makin mengerikan."
             });

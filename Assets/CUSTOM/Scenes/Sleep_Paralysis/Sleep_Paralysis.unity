@@ -215901,7 +215901,7 @@ GameObject:
   - component: {fileID: 735886460}
   - component: {fileID: 735886461}
   m_Layer: 0
-  m_Name: NPC_Anak_Kecil
+  m_Name: NPC_Interactive_Character
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -216096,7 +216096,7 @@ GameObject:
   - component: {fileID: 735886467}
   - component: {fileID: 735886468}
   m_Layer: 0
-  m_Name: Model_Child
+  m_Name: Model_Character
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -216147,7 +216147,7 @@ GameObject:
   m_Component:
   - component: {fileID: 735886476}
   m_Layer: 0
-  m_Name: Waypoints_Anak_Kecil
+  m_Name: Waypoints_NPC
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

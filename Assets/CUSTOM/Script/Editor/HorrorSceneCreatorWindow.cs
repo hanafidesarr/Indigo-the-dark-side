@@ -43,7 +43,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private bool upgradeInjectJumpscare = true;
     private bool upgradeWirePlayerAndGhost = true;
     private bool upgradeApplyUITheme = true;
-    private bool upgradeInjectNPCChild = true;
+    private bool upgradeInjectNPCInteractive = true;
 
     // Gameplay Objectives
     private int requiredPapersCount = 5;
@@ -54,7 +54,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private bool includeWinTrigger = true;
     private bool includeJumpscareTemplate = true;
     private bool includeInspectableExample = true;
-    private bool includeNPCChild = true;
+    private bool includeNPCInteractive = true;
     private bool includePillsSpawnPoints = true;
     private int pillsSpawnCount = 3;
     private bool includeStarterFloor = true;
@@ -245,7 +245,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         includeWinTrigger = EditorGUILayout.Toggle("Sertakan Win Trigger (Finish)", includeWinTrigger);
         includeJumpscareTemplate = EditorGUILayout.Toggle("Sertakan Trigger Jumpscare (Template)", includeJumpscareTemplate);
         includeInspectableExample = EditorGUILayout.Toggle("Sertakan Contoh Dokumen/Inspectable", includeInspectableExample);
-        includeNPCChild = EditorGUILayout.Toggle("Sertakan NPC Anak Kecil (Wanderer & Dialog)", includeNPCChild);
+        includeNPCInteractive = EditorGUILayout.Toggle("Sertakan NPC Interaktif (Patroli & Dialog)", includeNPCInteractive);
 
         includePillsSpawnPoints = EditorGUILayout.Toggle("Sertakan Eye Pills Spawn Points", includePillsSpawnPoints);
         if (includePillsSpawnPoints)
@@ -401,7 +401,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         upgradeInjectCutsceneCanvas = EditorGUILayout.Toggle("Pasang Cutscene Canvas (Jika Belum Ada)", upgradeInjectCutsceneCanvas);
         upgradeInjectUIObjectPopup = EditorGUILayout.Toggle("Pasang Panel Show Object (UIObjectPopup)", upgradeInjectUIObjectPopup);
         upgradeInjectJumpscare = EditorGUILayout.Toggle("Pasang GhostFade2D Jumpscare (Jika Belum Ada)", upgradeInjectJumpscare);
-        upgradeInjectNPCChild = EditorGUILayout.Toggle("Pasang NPC Anak Kecil (Jika Belum Ada)", upgradeInjectNPCChild);
+        upgradeInjectNPCInteractive = EditorGUILayout.Toggle("Pasang NPC Interaktif (Jika Belum Ada)", upgradeInjectNPCInteractive);
         upgradeWirePlayerAndGhost = EditorGUILayout.Toggle("Hubungkan Player & POV Ghost Camera", upgradeWirePlayerAndGhost);
         upgradeApplyUITheme = EditorGUILayout.Toggle("Terapkan Horror UI Theme & Font", upgradeApplyUITheme);
 
@@ -751,9 +751,9 @@ public class HorrorSceneCreatorWindow : EditorWindow
             SetupInspectableExample(groupPuzzle.transform);
         }
 
-        if (includeNPCChild)
+        if (includeNPCInteractive)
         {
-            SetupNPCChild(groupCharacters.transform);
+            SetupNPCInteractive(groupCharacters.transform);
         }
 
         if (jumpscareObj != null && playerObj != null)
@@ -907,21 +907,21 @@ public class HorrorSceneCreatorWindow : EditorWindow
         insp.playerDialog = "Saya harus menemukan kunci dan mengumpulkan semua kertas sebelum terlambat...";
     }
 
-    private void SetupNPCChild(Transform parent)
+    private void SetupNPCInteractive(Transform parent)
     {
         NPCWandererDialogue existing = UnityEngine.Object.FindFirstObjectByType<NPCWandererDialogue>();
         if (existing != null) return;
 
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/NPC/NPC_Child_Wanderer.prefab");
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/NPC/NPC_Interactive_Wanderer.prefab");
         if (prefab == null)
         {
-            prefab = NPCChildBuilder.BuildPrefab();
+            prefab = NPCSystemBuilder.BuildPrefab();
         }
 
         if (prefab != null)
         {
             GameObject npcInstance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            npcInstance.name = "NPC_Anak_Kecil";
+            npcInstance.name = "NPC_Interactive_Character";
             if (parent != null) npcInstance.transform.SetParent(parent);
             npcInstance.transform.position = new Vector3(-1f, 0.1f, -4f);
         }
@@ -1467,10 +1467,10 @@ public class HorrorSceneCreatorWindow : EditorWindow
         // 6. Terapkan UI Horror Theme & Font
         HorrorUIThemeManager.ApplyHorrorThemeToScene();
 
-        // 7. Injeksi NPC Anak Kecil (Jika dipilih & belum ada)
-        if (upgradeInjectNPCChild)
+        // 7. Injeksi NPC Interaktif (Jika dipilih & belum ada)
+        if (upgradeInjectNPCInteractive)
         {
-            SetupNPCChild(groupCharacters.transform);
+            SetupNPCInteractive(groupCharacters.transform);
         }
 
         // 8. Simpan Scene

@@ -5,30 +5,30 @@ using UnityEngine.AI;
 using UnityEditor.SceneManagement;
 using System.Collections.Generic;
 
-public static class NPCChildBuilder
+public static class NPCSystemBuilder
 {
-    private const string PREFAB_PATH = "Assets/CUSTOM/prefab/NPC/NPC_Child_Wanderer.prefab";
-    private const string CONTROLLER_PATH = "Assets/CUSTOM/prefab/NPC/NPC_Child_Controller.controller";
+    public const string PREFAB_PATH = "Assets/CUSTOM/prefab/NPC/NPC_Interactive_Wanderer.prefab";
+    public const string CONTROLLER_PATH = "Assets/CUSTOM/prefab/NPC/NPC_Humanoid_Controller.controller";
     private const string MAN_FBX_PATH = "Assets/CUSTOM/prefab/Man/man.fbx";
-    private const string GIGGLE_AUDIO_PATH = "Assets/CUSTOM/SCHOOLL/Voice/hehe-smile-girl-calm.mp3";
+    private const string SFX_AUDIO_PATH = "Assets/CUSTOM/SCHOOLL/Voice/hehe-smile-girl-calm.mp3";
 
-    [MenuItem("Tools/Nightmare Side/Build NPC Child Prefab", priority = 200)]
+    [MenuItem("Tools/Nightmare Side/Build NPC Interactive Prefab", priority = 200)]
     public static GameObject BuildPrefab()
     {
         // 1. Create root GameObject
-        GameObject root = new GameObject("NPC_Child_Wanderer");
+        GameObject root = new GameObject("NPC_Interactive_Wanderer");
 
         // 2. Add CapsuleCollider
         CapsuleCollider col = root.AddComponent<CapsuleCollider>();
-        col.center = new Vector3(0, 0.75f, 0);
-        col.radius = 0.4f;
-        col.height = 1.5f;
+        col.center = new Vector3(0, 0.85f, 0);
+        col.radius = 0.45f;
+        col.height = 1.7f;
         col.isTrigger = true;
 
         // 3. Add NavMeshAgent
         NavMeshAgent agent = root.AddComponent<NavMeshAgent>();
-        agent.height = 1.5f;
-        agent.radius = 0.35f;
+        agent.height = 1.7f;
+        agent.radius = 0.4f;
         agent.speed = 1.5f;
         agent.angularSpeed = 360f;
         agent.stoppingDistance = 0.6f;
@@ -41,25 +41,25 @@ public static class NPCChildBuilder
         audio.maxDistance = 14f;
         audio.playOnAwake = false;
 
-        // 5. Add Child Model
+        // 5. Add Visual Model
         GameObject manPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MAN_FBX_PATH);
         GameObject modelInstance = null;
         if (manPrefab != null)
         {
             modelInstance = Object.Instantiate(manPrefab, root.transform);
-            modelInstance.name = "Model_Child";
+            modelInstance.name = "Model_Character";
             modelInstance.transform.localPosition = Vector3.zero;
             modelInstance.transform.localRotation = Quaternion.identity;
-            modelInstance.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f);
+            modelInstance.transform.localScale = Vector3.one;
         }
         else
         {
             // Fallback capsule visual if FBX not loaded
             GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Model_Child_Placeholder";
+            body.name = "Model_Character_Placeholder";
             body.transform.SetParent(root.transform);
-            body.transform.localPosition = new Vector3(0, 0.75f, 0);
-            body.transform.localScale = new Vector3(0.5f, 0.75f, 0.5f);
+            body.transform.localPosition = new Vector3(0, 0.85f, 0);
+            body.transform.localScale = new Vector3(0.6f, 0.85f, 0.6f);
             Object.DestroyImmediate(body.GetComponent<Collider>());
         }
 
@@ -90,29 +90,29 @@ public static class NPCChildBuilder
         wanderer.audioSource = audio;
         wanderer.sequenceMode = NPCWandererDialogue.DialogueSequence.Sequential;
 
-        AudioClip voiceClip = AssetDatabase.LoadAssetAtPath<AudioClip>(GIGGLE_AUDIO_PATH);
+        AudioClip voiceClip = AssetDatabase.LoadAssetAtPath<AudioClip>(SFX_AUDIO_PATH);
 
         wanderer.dialogues = new List<NPCWandererDialogue.DialogueLine>
         {
             new NPCWandererDialogue.DialogueLine
             {
-                speakerName = "Anak Kecil",
-                speechText = "Kakak... kenapa kamarku gelap sekali? Di mana Ibu...?",
-                playerThought = "Anak kecil? Kenapa ada anak kecil di tempat terkutuk seperti ini...?",
+                speakerName = "Sosok Misterius",
+                speechText = "Tolong... tempat ini sangat dingin dan membingungkan... jangan tinggalkan aku...",
+                playerThought = "Ada orang di sini? Siapa dia sebenarnya...?",
                 voiceClip = voiceClip
             },
             new NPCWandererDialogue.DialogueLine
             {
-                speakerName = "Anak Kecil",
+                speakerName = "Sosok Misterius",
                 speechText = "Jangan lihat ke sudut ruangan... ada yang tidak bernapas terus memperhatikan kita...",
                 playerThought = "Bulu kudukku merinding... dia melihat sesuatu yang tidak kulihat.",
                 voiceClip = voiceClip
             },
             new NPCWandererDialogue.DialogueLine
             {
-                speakerName = "Anak Kecil",
-                speechText = "Tolong temani aku mencari bonekaku... jangan tinggalkan aku sendirian...",
-                playerThought = "Aku harus segera mencari jalan keluar dari sini.",
+                speakerName = "Sosok Misterius",
+                speechText = "Kumpulkan semua petunjuk dan kunci... sebelum makhluk itu menemukan kita...",
+                playerThought = "Aku harus segera mencari jalan keluar dari sini secepatnya.",
                 voiceClip = voiceClip
             }
         };
@@ -125,11 +125,11 @@ public static class NPCChildBuilder
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
-        Debug.Log($"[NPCChildBuilder] Sukses membuat Prefab NPC di: {PREFAB_PATH}");
+        Debug.Log($"[NPCSystemBuilder] Sukses membuat Prefab NPC Interaktif di: {PREFAB_PATH}");
         return savedPrefab;
     }
 
-    [MenuItem("Tools/Nightmare Side/Deploy NPC Anak Kecil to Base & Sleep Paralysis", priority = 201)]
+    [MenuItem("Tools/Nightmare Side/Deploy NPC Interactive to Base & Sleep Paralysis", priority = 201)]
     public static void DeployNPCToScenes()
     {
         // 1. Ensure Prefab exists
@@ -141,16 +141,16 @@ public static class NPCChildBuilder
 
         // 2. Deploy to Base_Horror_Template
         string baseScenePath = "Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity";
-        DeployToSpecificScene(baseScenePath, new Vector3(0f, 0f, 2f), true);
+        DeployToSpecificScene(baseScenePath, new Vector3(0f, 0f, 2.5f), true);
 
         // 3. Deploy to Sleep_Paralysis
         string sleepScenePath = "Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity";
         DeployToSpecificScene(sleepScenePath, new Vector3(-1f, 0.1f, -4f), false);
 
-        Debug.Log("[NPCChildBuilder] Selesai mendeploy NPC Anak Kecil ke Base Scene dan Sleep Paralysis!");
+        Debug.Log("[NPCSystemBuilder] Selesai mendeploy NPC Interaktif ke Base Scene dan Sleep Paralysis!");
     }
 
-    [MenuItem("GameObject/Nightmare Side/NPC Anak Kecil (Wanderer & Dialog)", false, 10)]
+    [MenuItem("GameObject/Nightmare Side/NPC Interactive (Wanderer & Dialog)", false, 10)]
     public static void SpawnNPCInCurrentScene(MenuCommand menuCommand)
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
@@ -163,7 +163,7 @@ public static class NPCChildBuilder
 
         GameObject context = menuCommand.context as GameObject;
         GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-        instance.name = "NPC_Anak_Kecil";
+        instance.name = "NPC_Interactive_Character";
 
         if (context != null)
         {
@@ -177,7 +177,7 @@ public static class NPCChildBuilder
             }
         }
 
-        Undo.RegisterCreatedObjectUndo(instance, "Create NPC Anak Kecil");
+        Undo.RegisterCreatedObjectUndo(instance, "Create NPC Interactive");
         Selection.activeObject = instance;
     }
 
@@ -186,16 +186,16 @@ public static class NPCChildBuilder
         var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
         if (!scene.IsValid())
         {
-            Debug.LogError($"[NPCChildBuilder] Gagal membuka scene: {scenePath}");
+            Debug.LogError($"[NPCSystemBuilder] Gagal membuka scene: {scenePath}");
             return;
         }
 
-        // Find [5. INTERACTION & PROPS] or root
+        // Find [2. CHARACTERS & ENEMIES] or [5. INTERACTION & PROPS] or root
         Transform parentFolder = null;
         GameObject[] rootObjects = scene.GetRootGameObjects();
         foreach (var go in rootObjects)
         {
-            if (go.name.Contains("[5. INTERACTION & PROPS]") || go.name.Contains("PROPS") || go.name.Contains("INTERACTION"))
+            if (go.name.Contains("CHARACTERS") || go.name.Contains("INTERACTION") || go.name.Contains("PROPS"))
             {
                 parentFolder = go.transform;
                 break;
@@ -206,7 +206,7 @@ public static class NPCChildBuilder
         NPCWandererDialogue existingNPC = Object.FindFirstObjectByType<NPCWandererDialogue>();
         if (existingNPC != null)
         {
-            Debug.Log($"[NPCChildBuilder] NPC Anak Kecil sudah ada di scene {scene.name}. Memperbarui konfigurasi...");
+            Debug.Log($"[NPCSystemBuilder] NPC Interaktif sudah ada di scene {scene.name}. Memperbarui konfigurasi...");
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             return;
@@ -216,7 +216,7 @@ public static class NPCChildBuilder
         if (prefab == null) return;
 
         GameObject npcInstance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        npcInstance.name = "NPC_Anak_Kecil";
+        npcInstance.name = "NPC_Interactive_Character";
         if (parentFolder != null)
         {
             npcInstance.transform.SetParent(parentFolder);
@@ -228,7 +228,7 @@ public static class NPCChildBuilder
         if (createWaypoints && wanderer != null)
         {
             // Create Waypoints Container
-            GameObject wpParent = new GameObject("Waypoints_Anak_Kecil");
+            GameObject wpParent = new GameObject("Waypoints_NPC");
             if (parentFolder != null) wpParent.transform.SetParent(parentFolder);
             wpParent.transform.position = localSpawnPos;
 
@@ -254,7 +254,7 @@ public static class NPCChildBuilder
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        Debug.Log($"[NPCChildBuilder] Sukses menambahkan NPC Anak Kecil ke {scene.name}");
+        Debug.Log($"[NPCSystemBuilder] Sukses menambahkan NPC Interaktif ke {scene.name}");
     }
 }
 #endif
