@@ -139,13 +139,13 @@ public static class NPCSystemBuilder
             prefab = BuildPrefab();
         }
 
-        // 2. Deploy to Base_Horror_Template
+        // 2. Deploy to Base_Horror_Template (di depan player (-307.88, 1.08, -99.3))
         string baseScenePath = "Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity";
-        DeployToSpecificScene(baseScenePath, new Vector3(0f, 0f, 2.5f), true);
+        DeployToSpecificScene(baseScenePath, new Vector3(-305.38f, 1.08f, -99.3f), false);
 
-        // 3. Deploy to Sleep_Paralysis
+        // 3. Deploy to Sleep_Paralysis (di depan player (-307.88, 1.08, -99.3))
         string sleepScenePath = "Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity";
-        DeployToSpecificScene(sleepScenePath, new Vector3(-1f, 0.1f, -4f), false);
+        DeployToSpecificScene(sleepScenePath, new Vector3(-305.38f, 1.08f, -99.3f), false);
 
         Debug.Log("[NPCSystemBuilder] Selesai mendeploy NPC Interaktif ke Base Scene dan Sleep Paralysis!");
     }

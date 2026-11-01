@@ -78,6 +78,7 @@ public class NPCWandererDialogue : MonoBehaviour
     private int currentDialogueIndex = 0;
     private float waitTimer = 0f;
     private float cooldownTimer = 0f;
+    private float pathCheckDelay = 0f;
     private bool isTalking = false;
     private bool isWaiting = false;
     private Vector3 currentDestination;
@@ -102,6 +103,17 @@ public class NPCWandererDialogue : MonoBehaviour
     {
         FindPlayerReference();
 
+        // Snap firmly to NavMesh if available
+        if (agent != null && agent.isActiveAndEnabled && !agent.isOnNavMesh)
+        {
+            NavMeshHit hit;
+            if (NavMesh.SamplePosition(transform.position, out hit, 5f, NavMesh.AllAreas))
+            {
+                agent.Warp(hit.position);
+                initialSpawnPosition = transform.position;
+            }
+        }
+
         // Seed default dialogue if empty
         if (dialogues.Count == 0)
         {
@@ -119,6 +131,7 @@ public class NPCWandererDialogue : MonoBehaviour
             });
         }
 
+        isWaiting = false;
         PickNextDestination();
     }
 
@@ -195,6 +208,13 @@ public class NPCWandererDialogue : MonoBehaviour
             return;
         }
 
+        if (pathCheckDelay > 0f)
+        {
+            pathCheckDelay -= Time.deltaTime;
+            MoveTowardsDestination();
+            return;
+        }
+
         if (useWaypoints)
         {
             HandleWaypointMovement();
@@ -224,20 +244,34 @@ public class NPCWandererDialogue : MonoBehaviour
         }
         else
         {
-            Vector3 randomDirection = Random.insideUnitSphere * wanderRadius;
-            randomDirection += initialSpawnPosition;
-            randomDirection.y = transform.position.y;
+            // Pick a point around initial spawn position within wanderRadius
+            bool foundValid = false;
+            Vector3 center = initialSpawnPosition;
 
-            NavMeshHit hit;
-            if (NavMesh.SamplePosition(randomDirection, out hit, wanderRadius, NavMesh.AllAreas))
+            for (int attempt = 0; attempt < 15; attempt++)
             {
-                currentDestination = hit.position;
-            }
-            else
-            {
-                currentDestination = randomDirection;
+                Vector2 circle = Random.insideUnitCircle.normalized * Random.Range(Mathf.Max(2.0f, wanderRadius * 0.35f), wanderRadius);
+                Vector3 candidate = center + new Vector3(circle.x, 0f, circle.y);
+
+                NavMeshHit hit;
+                if (NavMesh.SamplePosition(candidate, out hit, 4.0f, NavMesh.AllAreas))
+                {
+                    if (Vector3.Distance(hit.position, transform.position) >= 1.5f)
+                    {
+                        currentDestination = hit.position;
+                        foundValid = true;
+                        break;
+                    }
+                }
             }
 
+            if (!foundValid)
+            {
+                Vector2 fallbackCircle = Random.insideUnitCircle.normalized * Random.Range(2.0f, wanderRadius);
+                currentDestination = center + new Vector3(fallbackCircle.x, 0f, fallbackCircle.y);
+            }
+
+            isWaiting = false;
             SetAgentDestination(currentDestination);
         }
     }
@@ -252,6 +286,12 @@ public class NPCWandererDialogue : MonoBehaviour
             // Reach waypoint
             isWaiting = true;
             waitTimer = waitTimeAtPoint;
+
+            if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+            }
 
             currentWaypointIndex++;
             if (currentWaypointIndex >= waypoints.Length)
@@ -272,6 +312,12 @@ public class NPCWandererDialogue : MonoBehaviour
         {
             isWaiting = true;
             waitTimer = waitTimeAtPoint;
+
+            if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+            }
         }
         else
         {
@@ -284,6 +330,7 @@ public class NPCWandererDialogue : MonoBehaviour
         if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
         {
             if (agent.pathPending) return 999f;
+            if (!agent.hasPath) return 0f;
             return agent.remainingDistance;
         }
 
@@ -294,6 +341,7 @@ public class NPCWandererDialogue : MonoBehaviour
 
     void SetAgentDestination(Vector3 dest)
     {
+        pathCheckDelay = 0.35f;
         if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
         {
             agent.isStopped = false;
@@ -435,8 +483,8 @@ public class NPCWandererDialogue : MonoBehaviour
         if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
         {
             agent.isStopped = false;
-            PickNextDestination();
         }
+        PickNextDestination();
 
         onDialogueEnd?.Invoke();
     }

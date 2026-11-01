@@ -930,7 +930,31 @@ public class HorrorSceneCreatorWindow : EditorWindow
             GameObject npcInstance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             npcInstance.name = "NPC_Interactive_Character";
             if (parent != null) npcInstance.transform.SetParent(parent);
-            npcInstance.transform.position = new Vector3(-1f, 0.1f, -4f);
+
+            // Letakkan tepat di depan Player dan menghadap Player
+            PlayerController player = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
+            if (player != null)
+            {
+                npcInstance.transform.position = player.transform.position + player.transform.forward * 2.5f;
+                Vector3 lookDir = -player.transform.forward;
+                lookDir.y = 0;
+                if (lookDir.sqrMagnitude > 0.001f)
+                {
+                    npcInstance.transform.rotation = Quaternion.LookRotation(lookDir, Vector3.up);
+                }
+            }
+            else
+            {
+                npcInstance.transform.position = new Vector3(-305.38f, 1.08f, -99.3f);
+                npcInstance.transform.rotation = Quaternion.Euler(0, 270, 0);
+            }
+
+            NPCWandererDialogue wanderer = npcInstance.GetComponent<NPCWandererDialogue>();
+            if (wanderer != null)
+            {
+                wanderer.useWaypoints = false;
+                wanderer.waypoints = new Transform[0];
+            }
         }
     }
 
