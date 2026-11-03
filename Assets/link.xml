@@ -27,4 +27,12 @@
   <assembly fullname="UnityEngine.UI">
     <type fullname="*" preserve="all"/>
   </assembly>
+
+  <!-- Mencegah Unity stripping Engine C++ / C# Terrain saat build APK dengan AssetBundle -->
+  <assembly fullname="UnityEngine.TerrainModule">
+    <type fullname="*" preserve="all"/>
+  </assembly>
+  <assembly fullname="UnityEngine.TerrainPhysicsModule">
+    <type fullname="*" preserve="all"/>
+  </assembly>
 </linker>

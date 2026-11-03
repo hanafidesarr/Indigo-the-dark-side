@@ -337,7 +337,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         if (stormWeatherTrigger != null)
         {
             MeshRenderer mr = stormWeatherTrigger.GetComponent<MeshRenderer>();
-            if (mr != null) mr.enabled = true;
+            if (mr != null) mr.enabled = !Application.isPlaying;
         }
 
         // Cari Trigger 2 (Jurang) dengan Cube yang terlihat
@@ -356,7 +356,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         if (cliffTrigger != null)
         {
             MeshRenderer mr = cliffTrigger.GetComponent<MeshRenderer>();
-            if (mr != null) mr.enabled = true;
+            if (mr != null) mr.enabled = !Application.isPlaying;
         }
 
         // Cari Api Unggun

@@ -61,27 +61,37 @@ public class CameraRainDropsOverlay : MonoBehaviour
 
     private void EnsurePanelAndSprites()
     {
-        // 1. Cari atau muat sprite
+        // 1. Cari atau muat sprite (Resources -> Fallback Editor -> Fallback Prosedural Anti-Hitam)
         if (beadSprite == null)
         {
-            beadSprite = Resources.Load<Sprite>("tex_raindrop_bead");
+            beadSprite = Resources.Load<Sprite>("RainDrops/tex_raindrop_bead");
+            if (beadSprite == null) beadSprite = Resources.Load<Sprite>("tex_raindrop_bead");
 #if UNITY_EDITOR
             if (beadSprite == null)
             {
                 beadSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CUSTOM/Texture/tex_raindrop_bead.png");
             }
 #endif
+            if (beadSprite == null)
+            {
+                beadSprite = CreateProceduralDropSprite(false);
+            }
         }
 
         if (dripSprite == null)
         {
-            dripSprite = Resources.Load<Sprite>("tex_raindrop_drip");
+            dripSprite = Resources.Load<Sprite>("RainDrops/tex_raindrop_drip");
+            if (dripSprite == null) dripSprite = Resources.Load<Sprite>("tex_raindrop_drip");
 #if UNITY_EDITOR
             if (dripSprite == null)
             {
                 dripSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CUSTOM/Texture/tex_raindrop_drip.png");
             }
 #endif
+            if (dripSprite == null)
+            {
+                dripSprite = CreateProceduralDropSprite(true);
+            }
         }
 
         // 2. Pastikan berada di dalam Canvas
@@ -127,6 +137,12 @@ public class CameraRainDropsOverlay : MonoBehaviour
                 if (img != null && rt != null)
                 {
                     bool isDrip = child.name.Contains("Drip");
+                    if (img.sprite == null)
+                    {
+                        img.sprite = isDrip ? dripSprite : beadSprite;
+                    }
+                    img.color = new Color(0.92f, 0.96f, 1.0f, 0.85f);
+
                     DropletItem item = new DropletItem
                     {
                         rect = rt,
@@ -142,6 +158,64 @@ public class CameraRainDropsOverlay : MonoBehaviour
                 }
             }
         }
+        else
+        {
+            // Jika sudah ada droplets di list, pastikan spritenya tidak ada yang null
+            for (int i = 0; i < droplets.Count; i++)
+            {
+                if (droplets[i].img != null && droplets[i].img.sprite == null)
+                {
+                    droplets[i].img.sprite = droplets[i].isDripping ? dripSprite : beadSprite;
+                    droplets[i].img.color = new Color(0.92f, 0.96f, 1.0f, 0.85f);
+                }
+            }
+        }
+    }
+
+    private static Sprite CreateProceduralDropSprite(bool isDrip)
+    {
+        int width = 64;
+        int height = isDrip ? 128 : 64;
+        Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        Color[] pixels = new Color[width * height];
+        Vector2 center = new Vector2((width - 1) * 0.5f, (height - 1) * (isDrip ? 0.35f : 0.5f));
+        float maxRadius = (width - 1) * 0.48f;
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float dist;
+                if (isDrip)
+                {
+                    float dy = y - center.y;
+                    float dx = x - center.x;
+                    float stretch = dy > 0 ? (1.0f + dy / (height * 0.6f)) : 1.0f;
+                    dist = Mathf.Sqrt((dx * stretch) * (dx * stretch) + dy * dy);
+                }
+                else
+                {
+                    dist = Vector2.Distance(new Vector2(x, y), center);
+                }
+
+                float normDist = Mathf.Clamp01(dist / maxRadius);
+                if (normDist < 1.0f)
+                {
+                    float alpha = Mathf.SmoothStep(1.0f, 0.0f, normDist) * 0.8f;
+                    float hDist = Vector2.Distance(new Vector2(x, y), center + new Vector2(-maxRadius * 0.25f, maxRadius * 0.25f));
+                    float highlight = Mathf.Clamp01(1.0f - (hDist / (maxRadius * 0.4f)));
+                    pixels[y * width + x] = new Color(0.94f + highlight * 0.06f, 0.97f + highlight * 0.03f, 1.0f, Mathf.Clamp01(alpha + highlight * 0.35f));
+                }
+                else
+                {
+                    pixels[y * width + x] = Color.clear;
+                }
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f));
     }
 
     private void GenerateDroplets()
