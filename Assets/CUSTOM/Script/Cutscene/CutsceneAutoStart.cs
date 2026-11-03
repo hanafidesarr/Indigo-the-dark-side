@@ -31,6 +31,16 @@ public class CutsceneAutoStart : MonoBehaviour
 
     private void Start()
     {
+        if (GameControll.Instance != null)
+        {
+            GameControll.Instance.LockGameplayForCutscene();
+        }
+        else if (player != null)
+        {
+            PlayerController pc = player.GetComponent<PlayerController>();
+            if (pc != null) pc.locked = true;
+        }
+
         StartCoroutine(WaitForTransition());
     }
 

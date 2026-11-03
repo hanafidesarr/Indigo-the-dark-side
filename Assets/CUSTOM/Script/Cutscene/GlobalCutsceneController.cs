@@ -314,7 +314,18 @@ public class GlobalCutsceneController : MonoBehaviour
 
         if (mobileController != null)
         {
-            mobileController.SetActive(true);
+            if (GameControll.Instance != null && !GameControll.IsGameStarted)
+            {
+                mobileController.SetActive(false);
+            }
+            else if (isPlaying || (steps != null && steps.Count > 0))
+            {
+                mobileController.SetActive(false);
+            }
+            else
+            {
+                mobileController.SetActive(true);
+            }
         }
 
         HideCanvasHierarchyIfFinished();
@@ -364,8 +375,13 @@ public class GlobalCutsceneController : MonoBehaviour
 
 
         // =====================================================
-        // LOCK PLAYER
+        // LOCK PLAYER & GAMEPLAY
         // =====================================================
+
+        if (GameControll.Instance != null)
+        {
+            GameControll.Instance.LockGameplayForCutscene();
+        }
 
         if (lockPlayer &&
             playerController != null)
@@ -491,23 +507,25 @@ public class GlobalCutsceneController : MonoBehaviour
 
 
         // =====================================================
-        // ENABLE MOBILE CONTROLLER
+        // UNLOCK PLAYER & ENABLE GAMEPLAY
         // =====================================================
 
-        if (mobileController != null)
+        if (GameControll.Instance != null)
         {
-            mobileController.SetActive(true);
+            GameControll.Instance.StartGameGameplay();
         }
-
-
-        // =====================================================
-        // UNLOCK PLAYER
-        // =====================================================
-
-        if (lockPlayer &&
-            playerController != null)
+        else
         {
-            playerController.locked = false;
+            if (mobileController != null)
+            {
+                mobileController.SetActive(true);
+            }
+
+            if (lockPlayer &&
+                playerController != null)
+            {
+                playerController.locked = false;
+            }
         }
 
 

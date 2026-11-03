@@ -44,10 +44,11 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private bool upgradeWirePlayerAndGhost = true;
     private bool upgradeApplyUITheme = true;
     private bool upgradeInjectNPCInteractive = true;
+    private static bool upgradeEnsureTerrain = true;
 
     // Gameplay Objectives
     private int requiredPapersCount = 5;
-    private int paperSpawnCount = 5;
+    private int paperSpawnCount = 12;
     private bool includeLockedDoor = true;
     private bool includeKey = true;
     private bool includeCupboard = true;
@@ -58,7 +59,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private bool includePillsSpawnPoints = true;
     private int pillsSpawnCount = 3;
     private bool includeStarterFloor = true;
-    private bool useTerrainInsteadOfPlane = false;
+    private bool useTerrainInsteadOfPlane = true;
     private bool autoBakeNavMesh = true;
 
     // Intro Cutscene (Default: lorem ipsum)
@@ -223,6 +224,23 @@ public class HorrorSceneCreatorWindow : EditorWindow
         EditorGUILayout.EndVertical();
 
         GUILayout.Space(12);
+        EditorGUILayout.HelpBox(
+            "STANDAR ALUR TEKNIS PEMBUATAN SCENE (BAGIAN PER BAGIAN):\n\n" +
+            "1. BAGIAN 1 (PROLOGUE):\n" +
+            "   • Awali player di titik awal (shelter/kamar) dengan kontrol terkunci.\n" +
+            "   • Tampilkan monolog batin tanpa suara + event cuaca / petir / lampu mati.\n" +
+            "   • Buka kontrol & tampilkan Indikator Misi Kiri Atas ('Mencari tempat aman').\n" +
+            "   • Pasang Cube Trigger transisi (jurang/pintu) dengan kamera dramatis sebelum Fade to Black.\n\n" +
+            "2. BAGIAN 2 (ENTRY AREA & KONTAK PERTAMA):\n" +
+            "   • Player memasuki area utama & bertemu petunjuk / NPC pertama.\n\n" +
+            "3. BAGIAN 3 (EKSPLORASI & DOKUMEN LORE):\n" +
+            "   • Mengumpulkan 5-10 lembar dokumen cerita, mencari kunci lemari/pintu.\n\n" +
+            "4. BAGIAN 4 (TEROR HANTU & PINTU KELUAR):\n" +
+            "   • Pengejaran hantu utama di map 50x50 dan pelarian menuju pintu keluar.\n\n" +
+            "Gunakan panduan di 'Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md'.",
+            MessageType.Info);
+
+        GUILayout.Space(10);
         EditorGUILayout.LabelField("1. PENGATURAN SCENE & FOLDER", EditorStyles.boldLabel);
         sceneName = EditorGUILayout.TextField("Nama Scene Baru:", sceneName);
         
@@ -259,11 +277,11 @@ public class HorrorSceneCreatorWindow : EditorWindow
         GUILayout.Space(10);
         EditorGUILayout.LabelField("4. SUASANA & ENVIRONMENT", EditorStyles.boldLabel);
         selectedAtmosphere = (AtmosphereType)EditorGUILayout.EnumPopup("Preset Suasana:", selectedAtmosphere);
-        includeStarterFloor = EditorGUILayout.Toggle("Sertakan Lantai Starter (NavMesh)", includeStarterFloor);
+        includeStarterFloor = EditorGUILayout.Toggle("Sertakan Lantai Dasar / Terrain", includeStarterFloor);
         if (includeStarterFloor)
         {
             EditorGUI.indentLevel++;
-            useTerrainInsteadOfPlane = EditorGUILayout.Toggle("Gunakan Terrain Ringan (Outdoor)", useTerrainInsteadOfPlane);
+            useTerrainInsteadOfPlane = EditorGUILayout.Toggle("Gunakan Terrain 50x50 Teroptimasi", useTerrainInsteadOfPlane);
             EditorGUI.indentLevel--;
         }
         autoBakeNavMesh = EditorGUILayout.Toggle("Bake NavMesh Otomatis", autoBakeNavMesh);
@@ -409,6 +427,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         upgradeInjectUIObjectPopup = EditorGUILayout.Toggle("Pasang Panel Show Object (UIObjectPopup)", upgradeInjectUIObjectPopup);
         upgradeInjectJumpscare = EditorGUILayout.Toggle("Pasang GhostFade2D Jumpscare (Jika Belum Ada)", upgradeInjectJumpscare);
         upgradeInjectNPCInteractive = EditorGUILayout.Toggle("Pasang NPC Interaktif (Jika Belum Ada)", upgradeInjectNPCInteractive);
+        upgradeEnsureTerrain = EditorGUILayout.Toggle("Sertakan Terrain 50x50 Teroptimasi (Jika Belum Ada)", upgradeEnsureTerrain);
         upgradeWirePlayerAndGhost = EditorGUILayout.Toggle("Hubungkan Player & POV Ghost Camera", upgradeWirePlayerAndGhost);
         upgradeApplyUITheme = EditorGUILayout.Toggle("Terapkan Horror UI Theme & Font", upgradeApplyUITheme);
 
@@ -527,16 +546,53 @@ public class HorrorSceneCreatorWindow : EditorWindow
             TryBakeNavMesh();
         }
 
+        EnsureSceneStoryMarkdown(cleanName);
         AssetDatabase.Refresh();
 
-        EditorUtility.DisplayDialog("Sukses!", 
+        EditorUtility.DisplayDialog("Sukses Membuat Scene!", 
             $"Scene '{cleanName}' berhasil dibuat!\n\n" +
-            $"Lokasi: {sceneDirectory}/\n\n" +
-            "• Gameplay, UI, Icon Eye, Touchpad, dan Menu 100% IDENTIK dengan Sleep Paralysis.\n" +
-            "• Jumpscare, Panel Show Object, dan Cutscene Canvas telah siap pakai.\n" +
-            "• Seluruh objek tertata rapi di 7 folder kategori.\n\n" +
-            "Silakan mulai menata environment Anda di folder '--- [7. ENVIRONMENT (EDIT HERE)] ---'.", 
-            "Mulai Mendesain");
+            $"• Lokasi Scene: {sceneDirectory}/\n" +
+            $"• File Dokumen Cerita: Assets/CUSTOM/Story/Story_{cleanName}.md\n\n" +
+            "FLOW TEKNIS PEMBUATAN (BAGIAN PER BAGIAN):\n" +
+            "1. Mulai dari BAGIAN 1 (PROLOGUE): Monolog pembuka tanpa suara, indikator misi kiri atas, dan trigger transisi babak.\n" +
+            "2. Lanjutkan ke BAGIAN 2 (Kontak Area), BAGIAN 3 (Lore Dokumen Kertas), dan BAGIAN 4 (Pintu Keluar & Hantu).\n" +
+            "3. Acuan penulisan naskah tersedia di: Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md", 
+            "Siap!");
+    }
+
+    private void EnsureSceneStoryMarkdown(string sName)
+    {
+        string storyDir = "Assets/CUSTOM/Story";
+        if (!Directory.Exists(storyDir)) Directory.CreateDirectory(storyDir);
+
+        string filePath = $"{storyDir}/Story_{sName}.md";
+        if (!File.Exists(filePath))
+        {
+            string content = $"# STORYLINE & SCENE SCRIPT: {sName.ToUpper()}\n" +
+                $"**Nightmare Side Nusantara**\n\n" +
+                $"---\n\n" +
+                $"## 1. Premis Utama\n" +
+                $"[Tuliskan latar belakang, tragedi masa lalu, dan alasan karakter pemain berada di lokasi {sName}]\n\n" +
+                $"---\n\n" +
+                $"## 2. Struktur Episode {sName} (Multi-Bagian)\n" +
+                $"* **BAGIAN 1: Prologue (Titik Awal, Monolog Batin, & Transisi Masuk)**\n" +
+                $"* **BAGIAN 2: Memasuki Area Utama & Pertemuan Karakter/Petunjuk Pertama**\n" +
+                $"* **BAGIAN 3: Investigasi & Pengumpulan Dokumen Lore (Kertas 1–5/10)**\n" +
+                $"* **BAGIAN 4: Teror Hantu Utama & Pembukaan Pintu Keluar (Klimaks)**\n\n" +
+                $"---\n\n" +
+                $"## 3. Detail Skenario BAGIAN 1: PROLOGUE\n" +
+                $"* **Karakter:** Player (POV First-Person)\n" +
+                $"* **Placeholder Objek:** Titik awal (Cube), trigger transisi (Cube_Trigger)\n" +
+                $"* **Beat 1.1:** Kontrol terkunci, monolog batin tanpa suara, event pemicu lingkungan.\n" +
+                $"* **Beat 1.2:** Kontrol terbuka, HUD Misi Kiri Atas aktif: `[!] ...`\n" +
+                $"* **Beat 1.3:** Eksplorasi menuju area pemicu.\n" +
+                $"* **Beat 1.4:** Trigger disentuh, kamera bergerak dramatis, layar Fade to Black, transisi ke Bagian 2.\n\n" +
+                $"---\n\n" +
+                $"*Lihat panduan lengkap dan template prompt di: Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md*\n";
+
+            File.WriteAllText(filePath, content);
+            AssetDatabase.ImportAsset(filePath);
+        }
     }
 
     private void ExecuteDeleteScene(string scenePath, string folderPath)
@@ -683,8 +739,8 @@ public class HorrorSceneCreatorWindow : EditorWindow
                 {
                     ghostObj = go;
                     ghostObj.transform.SetParent(groupCharacters.transform);
-                    ghostObj.transform.position = new Vector3(0f, 0f, 14f);
-                    ghostObj.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                    ghostObj.transform.position = new Vector3(18f, 0f, 18f);
+                    ghostObj.transform.rotation = Quaternion.Euler(0f, -135f, 0f);
                     continue;
                 }
                 else
@@ -845,7 +901,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
                 if (doorObj != null)
                 {
                     doorObj.name = "Locked_Door_To_Exit";
-                    doorObj.transform.position = new Vector3(0f, 0f, 10f);
+                    doorObj.transform.position = new Vector3(0f, 0f, 12f);
                     doorObj.transform.rotation = Quaternion.identity;
                     doorObj.transform.SetParent(parent);
 
@@ -855,28 +911,21 @@ public class HorrorSceneCreatorWindow : EditorWindow
                         autoDoor.m_locked = true;
                         autoDoor.m_keyId = GeneratedDoorKeyID;
                     }
-                }
-            }
-        }
 
-        if (includeKey)
-        {
-            GameObject keyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KeyPrefabPath);
-            if (keyPrefab != null)
-            {
-                GameObject keyObj = PrefabUtility.InstantiatePrefab(keyPrefab) as GameObject;
-                if (keyObj != null)
-                {
-                    keyObj.name = "Key_School_Exit";
-                    keyObj.transform.position = new Vector3(3.8f, 0.4f, 2f);
-                    keyObj.transform.SetParent(parent);
+                    // Tambahkan dinding pembatas di sisi kiri & kanan pintu agar menjadi gerbang keluar yang jelas
+                    GameObject leftWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    leftWall.name = "Door_Wall_Left";
+                    leftWall.transform.position = new Vector3(-3.2f, 1.5f, 12f);
+                    leftWall.transform.localScale = new Vector3(4.5f, 3f, 0.4f);
+                    leftWall.transform.SetParent(doorObj.transform);
+                    GameObjectUtility.SetStaticEditorFlags(leftWall, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.BatchingStatic);
 
-                    Item itemComp = keyObj.GetComponent<Item>();
-                    if (itemComp != null)
-                    {
-                        itemComp.itemID = GeneratedDoorKeyID;
-                        itemComp.itemName = "Kunci Pintu Keluar";
-                    }
+                    GameObject rightWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    rightWall.name = "Door_Wall_Right";
+                    rightWall.transform.position = new Vector3(3.2f, 1.5f, 12f);
+                    rightWall.transform.localScale = new Vector3(4.5f, 3f, 0.4f);
+                    rightWall.transform.SetParent(doorObj.transform);
+                    GameObjectUtility.SetStaticEditorFlags(rightWall, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.BatchingStatic);
                 }
             }
         }
@@ -890,9 +939,32 @@ public class HorrorSceneCreatorWindow : EditorWindow
                 if (cupboardObj != null)
                 {
                     cupboardObj.name = "Interact_Cupboard";
-                    cupboardObj.transform.position = new Vector3(4.5f, 0f, 2f);
+                    cupboardObj.transform.position = new Vector3(5f, 0f, 4f);
                     cupboardObj.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
                     cupboardObj.transform.SetParent(parent);
+                }
+            }
+        }
+
+        if (includeKey)
+        {
+            GameObject keyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KeyPrefabPath);
+            if (keyPrefab != null)
+            {
+                GameObject keyObj = PrefabUtility.InstantiatePrefab(keyPrefab) as GameObject;
+                if (keyObj != null)
+                {
+                    keyObj.name = "Key_School_Exit";
+                    // Posisikan kunci tepat di rak lemari pada ketinggian yang mudah dijangkau
+                    keyObj.transform.position = new Vector3(4.8f, 0.85f, 4f);
+                    keyObj.transform.SetParent(parent);
+
+                    Item itemComp = keyObj.GetComponent<Item>();
+                    if (itemComp != null)
+                    {
+                        itemComp.itemID = GeneratedDoorKeyID;
+                        itemComp.itemName = "Kunci Pintu Keluar";
+                    }
                 }
             }
         }
@@ -902,7 +974,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     {
         GameObject docObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
         docObj.name = "InspectableDocument_Example";
-        docObj.transform.position = new Vector3(3.8f, 0.85f, 2f);
+        docObj.transform.position = new Vector3(4.8f, 0.95f, 3.4f);
         docObj.transform.localScale = new Vector3(0.35f, 0.02f, 0.25f);
         docObj.transform.SetParent(parent);
         docObj.tag = "Interact";
@@ -910,7 +982,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         InspectableObject insp = docObj.AddComponent<InspectableObject>();
         insp.title = "Catatan Rahasia";
         insp.hasDescription = true;
-        insp.description = "Pintu keluar terkunci rapat. Kunci disimpan di dekat lemari ini. Kumpulkan juga 5 lembar kertas gambar untuk mematahkan kutukan tempat ini!";
+        insp.description = "Pintu keluar di depan terkunci rapat. Kunci disimpan di dekat lemari ini. Kumpulkan juga 5 lembar kertas gambar untuk mematahkan kutukan tempat ini!";
         insp.playerDialog = "Saya harus menemukan kunci dan mengumpulkan semua kertas sebelum terlambat...";
     }
 
@@ -967,8 +1039,8 @@ public class HorrorSceneCreatorWindow : EditorWindow
         for (int i = 0; i < paperSpawnCount; i++)
         {
             float angle = (i / (float)paperSpawnCount) * Mathf.PI * 2f;
-            float radius = UnityEngine.Random.Range(4f, 13f);
-            Vector3 pos = new Vector3(Mathf.Cos(angle) * radius, 1f, Mathf.Sin(angle) * radius);
+            float radius = UnityEngine.Random.Range(8f, 22f);
+            Vector3 pos = new Vector3(Mathf.Cos(angle) * radius, 0.3f, Mathf.Sin(angle) * radius);
 
             GameObject pPoint = new GameObject($"PaperSpawnPoint ({i + 1})");
             pPoint.transform.position = pos;
@@ -984,7 +1056,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
             for (int i = 0; i < pillsSpawnCount; i++)
             {
                 float angle = (i / (float)pillsSpawnCount) * Mathf.PI * 2f + 0.6f;
-                Vector3 pos = new Vector3(Mathf.Cos(angle) * 6f, 0.5f, Mathf.Sin(angle) * 6f);
+                Vector3 pos = new Vector3(Mathf.Cos(angle) * 7f, 0.2f, Mathf.Sin(angle) * 7f);
 
                 GameObject pillObj;
                 if (pillsPrefab != null)
@@ -1018,10 +1090,10 @@ public class HorrorSceneCreatorWindow : EditorWindow
 
         Vector3[] wayPointPositions = new Vector3[]
         {
-            new Vector3(7f, 0f, 14f),
-            new Vector3(-7f, 0f, 14f),
-            new Vector3(-7f, 0f, -4f),
-            new Vector3(7f, 0f, -4f)
+            new Vector3(18f, 0.1f, 18f),
+            new Vector3(-18f, 0.1f, 18f),
+            new Vector3(-18f, 0.1f, -18f),
+            new Vector3(18f, 0.1f, -18f)
         };
 
         Transform[] wpTransforms = new Transform[wayPointPositions.Length];
@@ -1048,10 +1120,10 @@ public class HorrorSceneCreatorWindow : EditorWindow
     {
         if (useTerrainInsteadOfPlane)
         {
-            GameObject terrainObj = TerrainOptimizer.CreateLightweightTerrain(sceneName + "_Terrain", new Vector3(-50f, 0f, -50f), 100f, 15f);
+            GameObject terrainObj = TerrainOptimizer.CreateLightweightTerrain(sceneName + "_Terrain_50x50", new Vector3(-25f, -0.05f, -25f), TerrainOptimizer.DefaultTerrainSize, TerrainOptimizer.DefaultTerrainHeight);
             if (terrainObj != null)
             {
-                terrainObj.transform.SetParent(parent);
+                terrainObj.transform.SetParent(parent, true);
             }
             return;
         }
@@ -1102,14 +1174,16 @@ public class HorrorSceneCreatorWindow : EditorWindow
         {
             GameObject ghost = PrefabUtility.InstantiatePrefab(deadWomanPrefab) as GameObject;
             ghost.name = "Ghost_Main";
-            ghost.transform.position = new Vector3(0f, 0f, 14f);
+            ghost.transform.position = new Vector3(18f, 0f, 18f);
+            ghost.transform.rotation = Quaternion.Euler(0f, -135f, 0f);
             ghost.transform.SetParent(parent);
             return ghost;
         }
 
         GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         fallback.name = "Ghost_Fallback";
-        fallback.transform.position = new Vector3(0f, 1f, 14f);
+        fallback.transform.position = new Vector3(18f, 1f, 18f);
+        fallback.transform.rotation = Quaternion.Euler(0f, -135f, 0f);
         fallback.transform.SetParent(parent);
         fallback.AddComponent<NavMeshAgent>();
         fallback.AddComponent<Enemy>();
@@ -1200,7 +1274,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         {
             if (File.Exists(sPath))
             {
-                if (UpgradeSceneByPath(sPath, true))
+                if (UpgradeSceneByPath(sPath, true, true, upgradeEnsureTerrain))
                 {
                     successCount++;
                 }
@@ -1231,7 +1305,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
             return;
         }
 
-        if (UpgradeSceneByPath(activeScene.path, upgradeBackupScene, upgradeInjectNPCInteractive))
+        if (UpgradeSceneByPath(activeScene.path, upgradeBackupScene, upgradeInjectNPCInteractive, upgradeEnsureTerrain))
         {
             EditorUtility.DisplayDialog("Sukses!",
                 $"Scene '{activeScene.name}' BERHASIL di-upgrade & dirapikan!\n\n" +
@@ -1242,7 +1316,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         }
     }
 
-    public static bool UpgradeSceneByPath(string scenePath, bool autoBackup = true, bool injectNPC = true)
+    public static bool UpgradeSceneByPath(string scenePath, bool autoBackup = true, bool injectNPC = true, bool ensureTerrain = true)
     {
         if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath))
         {
@@ -1482,6 +1556,11 @@ public class HorrorSceneCreatorWindow : EditorWindow
             for (int i = 0; i < enemies.Length; i++)
             {
                 EnsureEnemyHeadCameraStatic(enemies[i]);
+                if (player != null && Vector3.Distance(enemies[i].transform.position, player.transform.position) < 15f)
+                {
+                    enemies[i].transform.position = new Vector3(18f, 0f, 18f);
+                    enemies[i].transform.rotation = Quaternion.Euler(0f, -135f, 0f);
+                }
             }
 
             if (gc != null)
@@ -1508,8 +1587,15 @@ public class HorrorSceneCreatorWindow : EditorWindow
         // 6. Terapkan UI Horror Theme & Font
         HorrorUIThemeManager.ApplyHorrorThemeToScene();
 
-        // 7. Optimalkan seluruh Terrain di scene untuk performa tinggi
-        HorrorGraphicsManager.OptimizeAllTerrainsInScene();
+        // 7. Optimalkan seluruh Terrain di scene & pastikan Terrain 50x50 tersedia jika diminta
+        if (ensureTerrain)
+        {
+            TerrainOptimizer.EnsureSceneHasOptimizedTerrain(sName, groupEnv.transform);
+        }
+        else
+        {
+            HorrorGraphicsManager.OptimizeAllTerrainsInScene();
+        }
 
         // 8. Injeksi NPC Interaktif (Jika dipilih & belum ada)
         if (injectNPC)
@@ -1633,6 +1719,10 @@ public class HorrorSceneCreatorWindow : EditorWindow
         var window = GetWindow<HorrorSceneCreatorWindow>("Horror Scene Creator");
         window.ProcessAndSanitizeSleepParalysisScene(templateScene);
         window.SetupAtmosphereAndLighting();
+
+        // Pastikan Base Template memiliki Terrain 50x50 yang teroptimasi
+        GameObject envFolder = GameObject.Find("--- [7. ENVIRONMENT (EDIT HERE)] ---");
+        TerrainOptimizer.EnsureSceneHasOptimizedTerrain("Base_Template", envFolder != null ? envFolder.transform : null);
 
         EditorSceneManager.MarkSceneDirty(templateScene);
         EditorSceneManager.SaveScene(templateScene);

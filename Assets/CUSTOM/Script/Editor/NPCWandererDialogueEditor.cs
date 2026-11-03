@@ -7,16 +7,45 @@ public class NPCWandererDialogueEditor : Editor
 {
     public override void OnInspectorGUI()
     {
+        if (target == null || serializedObject == null) return;
+
         NPCWandererDialogue npc = (NPCWandererDialogue)target;
+        if (npc == null) return;
 
         serializedObject.Update();
 
         EditorGUILayout.Space(5);
-        EditorGUILayout.HelpBox("Sistem NPC Patroli & Dialog Dinamis.\nCentang 'useWaypoints' untuk rute tetap, atau matikan untuk jalan acak.", MessageType.Info);
+        EditorGUILayout.HelpBox("Sistem NPC Patroli & Dialog Dinamis.\nCentang 'Tanpa Modal (Hanya Teks Subtitle)' agar dialog tampil sebagai teks saja (Warga = Kuning Jeruk, Player = Putih).", MessageType.Info);
+        EditorGUILayout.Space(5);
+
+        // Modal / Subtitle Toggle
+        EditorGUILayout.LabelField("Pengaturan Tampilan Dialog", EditorStyles.boldLabel);
+        SerializedProperty disableModalProp = serializedObject.FindProperty("disableDialogueModal");
+        if (disableModalProp != null)
+        {
+            EditorGUILayout.PropertyField(disableModalProp, new GUIContent("Tanpa Modal / Hanya Teks Subtitle (Checkbox)"));
+        }
+        SerializedProperty npcColorProp = serializedObject.FindProperty("npcTextColor");
+        if (npcColorProp != null)
+        {
+            EditorGUILayout.PropertyField(npcColorProp, new GUIContent("Warna Teks Warga / Lawan Bicara"));
+        }
+        SerializedProperty playerColorProp = serializedObject.FindProperty("playerTextColor");
+        if (playerColorProp != null)
+        {
+            EditorGUILayout.PropertyField(playerColorProp, new GUIContent("Warna Teks Player"));
+        }
+
         EditorGUILayout.Space(5);
 
         // Movement Mode
         EditorGUILayout.LabelField("Mode Pergerakan", EditorStyles.boldLabel);
+        SerializedProperty stayInPlaceProp = serializedObject.FindProperty("stayInPlace");
+        if (stayInPlaceProp != null)
+        {
+            EditorGUILayout.PropertyField(stayInPlaceProp, new GUIContent("Diam di Tempat (Stay In Place)"));
+        }
+
         SerializedProperty useWaypointsProp = serializedObject.FindProperty("useWaypoints");
         EditorGUILayout.PropertyField(useWaypointsProp, new GUIContent("Gunakan Waypoints? (Checkbox)"));
 
@@ -41,6 +70,11 @@ public class NPCWandererDialogueEditor : Editor
         EditorGUILayout.LabelField("Animasi & Model", EditorStyles.boldLabel);
         EditorGUILayout.PropertyField(serializedObject.FindProperty("animator"));
         EditorGUILayout.PropertyField(serializedObject.FindProperty("walkBoolParameter"));
+        SerializedProperty walkAnimSpeedProp = serializedObject.FindProperty("walkAnimSpeed");
+        if (walkAnimSpeedProp != null)
+        {
+            EditorGUILayout.PropertyField(walkAnimSpeedProp, new GUIContent("Kecepatan Animasi Jalan"));
+        }
 
         EditorGUILayout.Space(5);
         EditorGUILayout.LabelField("Deteksi Pemain & Trigger", EditorStyles.boldLabel);

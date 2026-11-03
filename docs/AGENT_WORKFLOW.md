@@ -158,6 +158,10 @@ When creating or expanding an environment, follow this strict 10-step protocol:
 8. **Step 8 — Transform-Only Waypoints:** Place patrol points as plain `Transform` objects (`Point_01`, `Point_02`, etc.) inside the environment hierarchy. **Do NOT** attach `WayPoints.cs` component (to prevent `FindObjectOfType<WayPoints>()` conflicts).
 9. **Step 9 — Triggers & Events:** Connect interactions, doors, `CutsceneTrigger`, or `SceneTransitionTrigger` components using existing Tier B controllers.
 10. **Step 10 — Incremental Verification:** Verify scene compilation, confirm zero modifications to existing objects outside your root container, save scene, and report results.
+11. **Step 11 — Mandatory Storyline Protocol (Part-by-Part & User Interview):**
+    - Immediately after creating or generating any new level scene:
+    - **You must proactively interview the user about the storyline** using the 7 key design questions from `Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md` (Premise, Player Character, Main Ghost, Bagian 1 Prologue & Monologue, Environmental Trigger, First Objective, Transition Obstacle).
+    - Create/update `Assets/CUSTOM/Story/Story_<SceneName>.md` following the 4-part flow (Bagian 1: Prologue -> Bagian 2: First Contact -> Bagian 3: Lore & Puzzles -> Bagian 4: Main Ghost & Exit Door).
 
 ### Incremental Verification Principle:
 

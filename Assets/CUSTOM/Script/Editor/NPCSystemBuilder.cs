@@ -80,8 +80,8 @@ public static class NPCSystemBuilder
         wanderer.animator = anim;
         wanderer.walkBoolParameter = "Walk";
         wanderer.triggerDistance = 2.8f;
-        wanderer.triggerOnProximity = true;
-        wanderer.triggerOnTouch = true;
+        wanderer.triggerOnProximity = false;
+        wanderer.triggerOnTouch = false;
         wanderer.triggerOnClick = true;
         wanderer.dialogueCooldown = 4f;
         wanderer.leaveDistanceToResume = 4.5f;

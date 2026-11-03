@@ -143,29 +143,84 @@ Proyek ini wajib mempertahankan performa stabil **60 FPS** baik di perangkat Mob
 - **Anti-Aliasing:** `antiAliasing = 2` (2x MSAA).
 - **Tekstur Mipmaps:** Batas memori `512MB`.
 
-### C. Standar Optimasi Terrain (Fitur Lanskap / Alam):
+### C. Standar Optimasi Terrain & Model Alam (100x100m):
 Terrain bawaan Unity seringkali sangat berat jika tidak dikonfigurasi dengan benar. Gunakan parameter standar ringan berikut:
-- **Heightmap Resolution:** `129` atau maksimal `257` (JANGAN pernah memakai default `513` atau `1025` yang memboroskan memori).
+- **Ukuran Terrain Standar:**
+  - `50x50m` (Posisi `X: -25, Y: -0.05, Z: -25`) untuk area indoor/tertutup (*Morgue, Sleep Paralysis, Bunker*).
+  - `100x100m` (Posisi `X: -50, Y: -0.05, Z: -50`) untuk area outdoor/hutan luas (*Karthulia, Kampung Gajah, Hutan*).
+- **Heightmap Resolution:** `129` (JANGAN pernah memakai default `513` atau `1025` yang memboroskan memori).
 - **Pixel Error:** `5.0 - 6.0` (memangkas jumlah poligon daratan hingga 70% tanpa merusak estetika).
-- **BaseMap Distance:** `80m - 90m` (beralih cepat ke tekstur komposit jauh untuk menekan draw calls).
+- **BaseMap Distance:** `80m - 85m` (beralih cepat ke tekstur komposit jauh untuk menekan draw calls).
 - **Detail Distance (Rumput):** `35m`.
-- **Tree Distance:** `100m - 110m` (objek pohon di kegelapan tidak perlu dirender).
+- **Tree Distance:** `100m`.
 - **Tree Billboard Distance:** `30m - 35m` (pohon langsung beralih ke 2D billboard di kejauhan).
 - **Shadow Casting pada Pohon:** Matikan shadow casting pada billboard atau terrain (`shadowCastingMode = Off`).
+
+### D. Standar 6 Model Pohon & 5 Elemen Alam (`Assets/CUSTOM/prefab/Nature/`):
+Seluruh model alam menggunakan mesh low-poly gabungan yang ultra-ringan dengan batching material, dan didaftarkan langsung ke palette Terrain Inspector:
+- **Tab 'Paint Trees' (`TreePrototype[]`)**:
+  1. **Pohon 1 (Beringin Tinggi Lebat):** Tinggi ~11.5m, akar gantung melebar, tajuk kubah raksasa rimbun lebat berlapis.
+  2. **Pohon 2 (Sedang Rimba):** Tinggi ~3.0m (sedikit di atas tinggi player 1.8m), kanopi bulat teduh.
+  3. **Pohon 3 (Rendah Semai):** Tinggi ~0.65m (se-lutut player), bibit pohon muda hutan.
+  4. **Pohon 4 (Tinggi Mati Ranting):** Tinggi ~9.8m, batang kering lapuk dengan banyak cabang ranting tanpa daun.
+  5. **Pohon 5 (Tinggi Hangus Terbakar):** Tinggi ~8.8m, batang arang hitam legam bekas karhutla/kebakaran hutan.
+  6. **Pohon 6 (Tumbang Tergeletak):** Panjang ~6.8m, batang rebah horizontal di tanah dengan bonggol akar patah.
+- **Tab 'Paint Details' (`DetailPrototype[]`)**:
+  1. **Semak Rimbun:** Semak dedaunan lebat hutan tropis (~1.8m x 1.1m).
+  2. **Ranting Gugur:** Ranting-ranting patah berserakan di atas tanah.
+  3. **Rumput Bergoyang:** Rumpun rumput dengan komponen `GrassWindSway.cs` (goyangan angin lembut hemat CPU).
+  4. **Bunga Hutan Liar:** Tanaman bunga liar tropis warna-warni di antara dedaunan (dual submesh).
+  5. **Batu Kecil Hutan:** Batu alam pipih/pebble alami di tanah.
 
 ---
 
 ## 7. Tooling & Editor Automation yang Tersedia
 - **Tool Utama:** `Assets/CUSTOM/Script/Editor/HorrorSceneCreatorWindow.cs`
 - **Menu Shortcut Unity:**
-  - `Tools > Nightmare Side > Horror Scene Creator` (Membuka Window Pengelola Scene).
-  - `Tools > Nightmare Side > Upgrade All Gameplay Scenes` (Batch upgrade 5 scene gameplay: Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan).
-  - `Tools > Nightmare Side > Create or Rebuild Base Template Scene` (Membangun ulang Base Template bersih).
-  - `Tools > Nightmare Side > Build NPC Interactive Prefab` (Build ulang prefab NPC Interaktif).
-  - `Tools > Nightmare Side > Deploy NPC Interactive to Base & Sleep Paralysis` (Deploy instan NPC ke Base & Sleep Paralysis).
-  - `Tools > Nightmare Side > Terrain > Optimize All Terrains in Active Scene` (Optimasi instan seluruh terrain di scene aktif).
-  - `Tools > Nightmare Side > Terrain > Add Lightweight Terrain to Active Scene` (Membuat terrain ringan 100x100m dengan layer hutan).
-  - `GameObject > Nightmare Side > NPC Interactive (Wanderer & Dialog)` (Klik kanan di hierarki untuk spawn NPC).
+  - `Horror Tools > Nature > Clear All Trees from Terrain & Scene` (Bersihkan bersih seluruh pohon di Terrain & Scene).
+  - `Horror Tools > Nature > Force Inject Nature Palette into All Terrains` (Rebuild 11 prefab daun lebat & inject ke semua Terrain).
+  - `Horror Tools > Nature > Fix All Pink Materials (Restore Standard Shader)` (Pulihkan seluruh material alam ke Standard Built-in).
+  - `Horror Tools > Nature > Register 6 Trees & 5 Details to Active Terrain Palette` (Daftarkan 6 pohon ke Paint Trees & 5 detail ke Paint Details).
+  - `Horror Tools > Nature > Build Nature & Populate Karthulia 100x100` (Generate 11 prefab alam, registrasi palette, & populasi map 100x100).
+  - `Tools > Nightmare Side > Terrain > Resize Active Scene Terrain to 100x100 (Optimized)` (Resize instan terrain ke 100x100 teroptimasi).
+  - `Tools > Nightmare Side > Terrain > Add Lightweight Terrain (100x100) to Active Scene`.
+  - `Tools > Nightmare Side > Terrain > Optimize All Terrains in Active Scene`.
+  - `Horror Tools > Storyline > Setup Karhutla Prologue (Bagian 1) in Active Scene` (Setup instan Prologue: Api Unggun Besar, Trigger Cuaca Kilat & Hujan Deras, POV Camera Rain Drops, Trigger Jurang).
+  - `Horror Tools > Terrain > Generate Dual Terrains (Hutan Malam & Desa Siang)` (Generate 2 Terrain berbukit luas & jurang tebing 13 meter).
+
+---
+
+## 8. Standar Alur Narasi Bagian per Bagian & Wawancara Storyline Wajib
+
+Setiap AI Coding Assistant (Claude, Cursor, Gemini, Copilot, Antigravity) **WAJIB** mematuhi alur teknis cerita berjenjang (Bagian per Bagian):
+
+### A. Alur Teknis 4 Bagian (Wajib Diikuti pada Setiap Scene):
+1. **Bagian 1 (Prologue):**
+   - Player spawn di area pembuka (shelter/perkemahan dengan Api Unggun Besar).
+   - Setelah cutscene pembuka selesai, **kontrol player langsung aktif** agar pemain leluasa bergerak.
+   - Objektif misi pertama muncul (`[!] Susuri jalan setapak di hutan`) & monolog subtitle berjalan alami.
+   - Hutan diselimuti kabut malam tebal atmosferik (`fogDensity = 0.038f`).
+   - Pemicu lingkungan mendadak via Trigger 1 di jalan setapak: Sambaran petir full-screen flash, guntur menggelegar, kabut badai menebal (`0.055f`), hujan rintik jarum tipis kencang ke arah POV kamera (`RainFollowPlayer.cs`), dan **efek tetesan air hujan di POV kamera screen player (`CameraRainDropsOverlay.cs`)**.
+   - Trigger 2 di bibir tebing jurang: Kamera menunduk perlahan (1.6s) ke arah jurang dalam, diikuti **guncangan kamera jatuh yang cukup lama (~4.8 detik)** dengan rotasi berguling (*tumbling roll* $\pm 20^\circ$) dan tremor tebing sebelum layar meredup halus ke hitam total (*blackout* pingsan).
+   - Saat layar hitam gulita (jeda hening 1.8s), lakukan pergantian dinamis (Dual-Terrain swap & peralihan atmosfer ke Siang Hari Desa).
+   - Pemain dipindahkan berbaring di atas dipan tempat tidur kayu (`Dipan_Kayu_Warga`) di dalam rumah panggung kayu warga desa (`Rumah_Warga_Desa`).
+   - Kamera menampilkan **efek kedipan mata perlahan (*slow eye blinks*)**: membuka sayu, terpejam sejenak karena pusing dengan monolog *"Di mana... aku...?"*, membuka lebih lebar melihat ruangan kamar dan lentera meja, lalu mata terbuka jernih sempurna diiringi kamera terangkat tegak secara lembut dari posisi berbaring.
+   - Kontrol player terbuka kembali secara lembut & HUD Misi Pojok Kiri Atas diperbarui (`[!] Bangkit dari dipan dan cari pemilik rumah desa ini`).
+2. **Bagian 2 (Entry Area & Kontak Pertama):** Memasuki area utama (desa, bunker, wahana) & bertemu petunjuk atau NPC pertama.
+3. **Bagian 3 (Investigasi & Dokumen Lore):** Mengumpulkan 5–10 lembar dokumen cerita, mencari kunci lemari/pintu.
+4. **Bagian 4 (Klimaks, Hantu Utama & Pintu Keluar):** Pengejaran hantu di map 50x50 dan pelarian menuju gerbang keluar / Win Trigger.
+
+### B. Protokol Wajib: Wawancara Storyline Pasca-Generate Scene
+**SETIAP KALI SELESAI MEMBUAT ATAU MEN-GENERATE SCENE BARU**, AI **TIDAK BOLEH BERHENTI BEGITU SAJA**. AI **WAJIB SECARA PROAKTIF BERTANYA KEPADA USER** mengenai rancangan cerita scene tersebut:
+1. *Premis & Latar Belakang:* Apa misteri dan sejarah masa lalu dari lokasi ini?
+2. *Karakter Pemain:* Siapa pemain dan mengapa ia berada di lokasi tersebut?
+3. *Sosok Gaib Utama:* Siapa hantu utama yang meneror (Kuntilanak / Pocong / Genderuwo / Suster / Arwah Militer)?
+4. *Momen Pembuka Bagian 1 (Prologue):* Di mana pemain pertama kali berdiri dan apa teks monolog batin awalnya?
+5. *Event Pemicu Lingkungan:* Apa peristiwa awal (petir, lampu padam, pintu terbanting, dll.)?
+6. *Teks Misi Pertama:* Apa objektif yang muncul di pojok kiri atas layar?
+7. *Trigger Transisi:* Apa rintangan yang membawa pemain ke area utama (jurang, pintu terkunci, lubang runtuh)?
+
+Setelah user menjawab, AI wajib membuat dokumen `Assets/CUSTOM/Story/Story_<NamaScene>.md` dan skrip Bagian 1 untuk scene tersebut.
 
 ---
 

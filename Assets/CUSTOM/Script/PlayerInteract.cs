@@ -7,6 +7,13 @@ public class PlayerInteract : MonoBehaviour
 
     void Update()
     {
+        if (GameControll.Instance != null && !GameControll.IsGameStarted)
+            return;
+
+        PlayerController pc = GetComponent<PlayerController>();
+        if (pc != null && pc.locked)
+            return;
+
         if (Input.GetMouseButtonDown(0))
         {
             if (playerCamera == null)

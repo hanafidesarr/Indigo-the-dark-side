@@ -7,7 +7,9 @@ public static class HideNavMeshVisualization
     [MenuItem("Tools/Navigation/Hide NavMesh Visualization")]
     public static void Hide()
     {
+#pragma warning disable CS0618
         NavMeshVisualizationSettings.showNavigation = 0;
+#pragma warning restore CS0618
 
         UnityEditor.SceneView.RepaintAll();
 

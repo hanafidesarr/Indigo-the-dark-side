@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public class NPCWandererDialogue : MonoBehaviour
@@ -35,27 +36,52 @@ public class NPCWandererDialogue : MonoBehaviour
     public bool loopWaypoints = true;
     public float waypointStoppingDistance = 0.8f;
 
+    [Header("=== MODE WARGA DESA ===")]
+    [Tooltip("Centang jika ingin NPC berdiri diam di posisinya. Kosongkan jika ingin NPC berjalan santai di sekitar area.")]
+    public bool stayInPlace = false;
+
     [Header("=== RANDOM WANDER (Jika useWaypoints = False) ===")]
-    public float wanderRadius = 6f;
+    [Tooltip("Radius area jalan santai di sekitar titik awal.")]
+    public float wanderRadius = 3.0f;
 
     [Header("=== MOVEMENT SETTINGS ===")]
-    public float moveSpeed = 1.6f;
-    public float waitTimeAtPoint = 2.5f;
-    public float rotationSpeed = 6f;
+    [Tooltip("Kecepatan jalan santai.")]
+    public float moveSpeed = 0.8f;
+    [Tooltip("Waktu berdiri santai di tiap titik sebelum melangkah lagi.")]
+    public float waitTimeAtPoint = 4.0f;
+    public float rotationSpeed = 3.0f;
+
+    [Header("=== WARGA / INTERACTION SETTINGS ===")]
+    [Tooltip("Jika dicentang, warga berhenti sejenak saat pemain sangat dekat. Kosongkan agar warga tetap berjalan seperti biasa.")]
+    public bool stopWhenPlayerNear = false;
+    public float stopNearPlayerDistance = 2.5f;
 
     [Header("=== ANIMATION ===")]
     public Animator animator;
     public string walkBoolParameter = "Walk";
 
+    [Header("=== MODAL / SUBTITLE TANPA MODAL ===")]
+    [Tooltip("Centang agar kotak modal tidak muncul (HANYA TEKS SAJA: Warga Desa warna Kuning Jeruk, Player warna Putih).")]
+    public bool disableDialogueModal = true;
+    public Color npcTextColor = new Color(1f, 0.58f, 0.0f, 1f);
+    public Color playerTextColor = Color.white;
+
     [Header("=== PLAYER INTERACTION / TRIGGER ===")]
     [Tooltip("Jarak deteksi otomatis pemain (mendekat / menyentuh).")]
-    public float triggerDistance = 2.5f;
+    public float triggerDistance = 3.2f;
     public bool triggerOnProximity = true;
     public bool triggerOnTouch = true;
     public bool triggerOnClick = true;
     public float dialogueCooldown = 4f;
-    public float leaveDistanceToResume = 4.5f;
+    public float leaveDistanceToResume = 5.5f;
     public Transform playerTransform;
+
+    [SerializeField, HideInInspector]
+    private bool proximityDefaultApplied = false;
+    [SerializeField, HideInInspector]
+    private bool mabokSetupApplied_v4 = false;
+    [SerializeField, HideInInspector]
+    private bool subtitleModeDefaultApplied_v5 = false;
 
     [Header("=== LOOK AT PLAYER ===")]
     public bool lookAtPlayerWhileTalking = true;
@@ -78,127 +104,305 @@ public class NPCWandererDialogue : MonoBehaviour
     private int currentDialogueIndex = 0;
     private float waitTimer = 0f;
     private float cooldownTimer = 0f;
-    private float pathCheckDelay = 0f;
     private bool isTalking = false;
     private bool isWaiting = false;
-    private Vector3 currentDestination;
-    private Vector3 initialSpawnPosition;
+    [HideInInspector] public Vector3 currentDestination;
+    [HideInInspector] public Vector3 initialSpawnPosition;
+
+    [Header("=== GROUND WALK (tanpa NavMesh) ===")]
+    [Tooltip("Kecepatan animasi jalan (1 = normal). Turunkan jika kaki terlihat 'meluncur'.")]
+    public float walkAnimSpeed = 1.0f;
+    [Tooltip("Jarak minimum titik tujuan baru dari posisi NPC.")]
+    public float minStepDistance = 1.0f;
+
+    // true = pakai NavMeshAgent (jika scene punya NavMesh). false = jalan manual mengikuti tanah Terrain.
+    private bool useNavMesh = false;
+    private bool isMovingThisFrame = false;
+    private Collider[] ownColliders;
+
+    // UI Subtitle Tanpa Modal (Warga Desa = Kuning Jeruk, Player = Putih)
+    private Canvas subtitleCanvas;
+    private GameObject subtitleContainerObj;
+    private Text npcSubtitleText;
+    private Text playerSubtitleText;
+    private int dialogueStartFrame = -1;
+    private int lastAdvanceFrame = -1;
 
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
+
+        if (!proximityDefaultApplied || !mabokSetupApplied_v4 || !subtitleModeDefaultApplied_v5)
+        {
+            disableDialogueModal = true; // Default: Tanpa kotak modal, hanya teks subtitle
+            npcTextColor = new Color(1f, 0.58f, 0.0f, 1f); // Kuning Jeruk
+            playerTextColor = Color.white;                 // Putih
+            triggerOnProximity = true;
+            triggerOnTouch = true;
+            triggerOnClick = true;
+            if (triggerDistance < 3.0f) triggerDistance = 3.2f;
+            if (leaveDistanceToResume <= triggerDistance + 1.0f) leaveDistanceToResume = triggerDistance + 2.3f;
+            stayInPlace = false;
+            stopWhenPlayerNear = false;
+            wanderRadius = 5.0f;
+            moveSpeed = 0.9f;
+            waitTimeAtPoint = 0.2f;
+            minStepDistance = 2.0f;
+            proximityDefaultApplied = true;
+            mabokSetupApplied_v4 = true;
+            subtitleModeDefaultApplied_v5 = true;
+        }
+
+        NormalizeChildHierarchy();
+        ownColliders = GetComponentsInChildren<Collider>(true);
         initialSpawnPosition = transform.position;
 
-        if (agent != null)
+        EnsureWargaDialogues();
+    }
+
+    // Pastikan visual mabok-man terpasang dan berada tepat di pusat pivot NPC (0,0,0),
+    // bukan terpaut puluhan meter dari parent yang menyebabkan efek mengayun/menghindar saat rotasi.
+    public void NormalizeChildHierarchy()
+    {
+#if UNITY_EDITOR
+        if (GetComponentInChildren<SkinnedMeshRenderer>(true) == null)
         {
-            agent.speed = moveSpeed;
-            agent.stoppingDistance = waypointStoppingDistance;
-            agent.angularSpeed = rotationSpeed * 60f;
+            GameObject mabokPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/SCHOOLL/Prefeb/Character/mabok-man/mabok-man.fbx");
+            Material redneckMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/SCHOOLL/Prefeb/Character/mabok-man/Materials/redneck_tex.mat");
+            RuntimeAnimatorController mabokCtrl = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/CUSTOM/SCHOOLL/Prefeb/Character/mabok-man/mabok-man.controller");
+            if (mabokPrefab != null)
+            {
+                Transform[] oldChildren = GetComponentsInChildren<Transform>(true);
+                for (int i = oldChildren.Length - 1; i >= 0; i--)
+                {
+                    Transform c = oldChildren[i];
+                    if (c == null || c == transform) continue;
+                    if (c.name == "Capsule" || c.name == "Model_Character" || c.name == "Model_Character_Placeholder")
+                    {
+                        if (Application.isPlaying) Destroy(c.gameObject);
+                        else DestroyImmediate(c.gameObject);
+                    }
+                }
+
+                GameObject inst = Instantiate(mabokPrefab, transform);
+                inst.name = "mabok-man";
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one;
+
+                if (redneckMat != null)
+                {
+                    foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (r != null) r.sharedMaterial = redneckMat;
+                    }
+                }
+
+                animator = inst.GetComponent<Animator>();
+                if (animator == null) animator = inst.AddComponent<Animator>();
+                animator.avatar = null;
+                if (mabokCtrl != null) animator.runtimeAnimatorController = mabokCtrl;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.applyRootMotion = false;
+            }
+        }
+#endif
+
+        if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (animator != null && animator.transform != transform)
+        {
+            if (animator.transform.localPosition.sqrMagnitude > 0.25f)
+            {
+                animator.transform.localPosition = Vector3.zero;
+                animator.transform.localRotation = Quaternion.identity;
+            }
         }
     }
 
+    void IgnorePlayerCollisions()
+    {
+        if (playerTransform == null || ownColliders == null) return;
+        Collider[] playerCols = playerTransform.GetComponentsInChildren<Collider>(true);
+        if (playerCols == null) return;
+
+        foreach (var myCol in ownColliders)
+        {
+            if (myCol == null || !myCol.enabled) continue;
+            foreach (var pCol in playerCols)
+            {
+                if (pCol == null || !pCol.enabled || myCol == pCol) continue;
+                Physics.IgnoreCollision(myCol, pCol, true);
+            }
+        }
+    }
+
+    public void EnsureWargaDialogues()
+    {
+        if (dialogues == null) dialogues = new List<DialogueLine>();
+        bool needsWarga = dialogues.Count == 0 ||
+                          dialogues[0].speakerName.Contains("Misterius") ||
+                          dialogues[0].speakerName.Contains("Anak Kecil");
+        if (needsWarga)
+        {
+            dialogues.Clear();
+            dialogues.Add(new DialogueLine
+            {
+                speakerName = "Warga Desa",
+                speechText = "Halo nak... Selamat malam. Sedang apa kamu sendirian di Karthulia malam-malam begini? Suasana desa ini sedang tidak aman.",
+                playerThought = "Tanya: 'Malam Pak, saya tersesat. Sebenarnya apa yang terjadi di desa ini?'"
+            });
+            dialogues.Add(new DialogueLine
+            {
+                speakerName = "Warga Desa",
+                speechText = "Semenjak musibah kabut tebal dan kebakaran kemarin, banyak hal aneh terjadi. Sebagian besar warga sudah mengungsi mencari perlindungan.",
+                playerThought = "Tanya: 'Lalu bagaimana caranya agar saya tetap aman di sini, Pak?'"
+            });
+            dialogues.Add(new DialogueLine
+            {
+                speakerName = "Warga Desa",
+                speechText = "Jangan sekali-kali masuk ke dalam hutan lebat tanpa lentera. Makhluk di dalam kegelapan takut pada cahaya terang dan api. Selalu perhatikan sekelilingmu.",
+                playerThought = "Tanya: 'Apakah ada jalan keluar utama yang masih bisa dilewati?'"
+            });
+            dialogues.Add(new DialogueLine
+            {
+                speakerName = "Warga Desa",
+                speechText = "Ikuti jalur jalan setapak yang bertiang lentera menuju gerbang luar. Berjalanlah dengan tenang, jangan panik. Semoga kamu selamat, nak.",
+                playerThought = "'Terima kasih banyak atas petunjuknya, Pak. Saya akan sangat berhati-hati.'"
+            });
+        }
+    }
+
+
     void Start()
     {
+        NormalizeChildHierarchy();
+        ownColliders = GetComponentsInChildren<Collider>(true);
         FindPlayerReference();
+        IgnorePlayerCollisions();
 
-        // Snap firmly to NavMesh if available
-        if (agent != null && agent.isActiveAndEnabled && !agent.isOnNavMesh)
+        // Tentukan mode gerak: NavMesh (jika scene punya NavMesh) atau jalan manual di atas Terrain.
+        useNavMesh = false;
+        if (agent != null && agent.enabled)
         {
             NavMeshHit hit;
-            if (NavMesh.SamplePosition(transform.position, out hit, 5f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(transform.position, out hit, 3f, NavMesh.AllAreas))
             {
-                agent.Warp(hit.position);
-                initialSpawnPosition = transform.position;
+                if (!agent.isOnNavMesh) agent.Warp(hit.position);
+                useNavMesh = agent.isOnNavMesh;
+            }
+
+            if (useNavMesh)
+            {
+                agent.speed = moveSpeed;
+                agent.stoppingDistance = waypointStoppingDistance;
+                agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
+            }
+            else
+            {
+                // Scene ini TIDAK punya NavMesh -> NavMeshAgent tidak bisa menggerakkan NPC sama sekali.
+                // Matikan agar tidak bentrok, lalu NPC berjalan manual mengikuti permukaan tanah.
+                agent.enabled = false;
+                Debug.Log($"[NPCWandererDialogue] '{name}': NavMesh tidak ditemukan di scene, memakai mode jalan manual di atas Terrain.");
             }
         }
 
-        // Seed default dialogue if empty
-        if (dialogues.Count == 0)
-        {
-            dialogues.Add(new DialogueLine
-            {
-                speakerName = "Sosok Misterius",
-                speechText = "Tolong... tempat ini sangat dingin dan membingungkan...",
-                playerThought = "Ada orang lain di sini? Bagaimana dia bisa selamat?"
-            });
-            dialogues.Add(new DialogueLine
-            {
-                speakerName = "Sosok Misterius",
-                speechText = "Ada yang berdiri di balik pintu... dia tidak punya wajah...",
-                playerThought = "Bicara apa dia... suasananya makin mengerikan."
-            });
-        }
+        SnapToGround();
+        initialSpawnPosition = transform.position;
 
-        isWaiting = false;
-        PickNextDestination();
+        EnsureWargaDialogues();
+
+        isWaiting = true;
+        waitTimer = Random.Range(0.5f, 1.5f);
     }
 
     void Update()
     {
-        if (cooldownTimer > 0f)
+        isMovingThisFrame = false;
+
+        if (useNavMesh && agent != null && agent.isActiveAndEnabled)
         {
-            cooldownTimer -= Time.deltaTime;
+            agent.speed = moveSpeed; // nilai Inspector selalu dipakai
         }
 
-        if (playerTransform == null)
-        {
-            FindPlayerReference();
-        }
+        if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime;
+        if (playerTransform == null) FindPlayerReference();
 
-        // Check proximity trigger
-        if (!isTalking && cooldownTimer <= 0f && triggerOnProximity && playerTransform != null)
+        float distToPlayer = GetDistanceToPlayer();
+
+        if (!isTalking && cooldownTimer <= 0f && triggerOnProximity && distToPlayer <= triggerDistance)
         {
-            float distToPlayer = Vector3.Distance(transform.position, playerTransform.position);
-            if (distToPlayer <= triggerDistance)
-            {
-                TriggerDialogue();
-            }
+            TriggerDialogue();
         }
 
         if (isTalking)
         {
+            StopMoving();
             UpdateTalkingState();
+        }
+        else if (stayInPlace)
+        {
+            StopMoving();
+            if (distToPlayer <= stopNearPlayerDistance) FacePlayer();
         }
         else
         {
+            // Warga desa tetap bergerak berjalan santai seperti biasa walaupun didekati pemain (tidak menghindar)
             UpdateMovement();
         }
 
         UpdateAnimation();
     }
 
-    void FindPlayerReference()
+    float GetDistanceToPlayer()
     {
-        // 1. Tag Player
-        GameObject p = GameObject.FindWithTag("Player");
-        if (p != null)
+        Vector3 npcPos = (animator != null) ? animator.transform.position : transform.position;
+        float bestDist = 999f;
+
+        if (playerTransform != null)
         {
-            playerTransform = p.transform;
-            return;
+            Vector3 d = playerTransform.position - npcPos;
+            d.y = 0f;
+            bestDist = Mathf.Min(bestDist, d.magnitude);
         }
 
-        // 2. PlayerController
-        var pc = Object.FindFirstObjectByType<PlayerController>();
-        if (pc != null)
-        {
-            playerTransform = pc.transform;
-            return;
-        }
-
-        // 3. Camera Main
         if (Camera.main != null)
         {
-            playerTransform = Camera.main.transform;
+            Vector3 dc = Camera.main.transform.position - npcPos;
+            dc.y = 0f;
+            bestDist = Mathf.Min(bestDist, dc.magnitude);
         }
+
+        return bestDist;
+    }
+
+    void FindPlayerReference()
+    {
+        var pc = Object.FindFirstObjectByType<PlayerController>();
+        if (pc != null) { playerTransform = pc.transform; IgnorePlayerCollisions(); return; }
+
+        GameObject p = GameObject.FindWithTag("Player");
+        if (p != null) { playerTransform = p.transform; IgnorePlayerCollisions(); return; }
+
+        if (Camera.main != null) { playerTransform = Camera.main.transform; IgnorePlayerCollisions(); }
     }
 
     #region Movement Logic
+    void StopMoving()
+    {
+        if (useNavMesh && agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
+        }
+    }
+
     void UpdateMovement()
     {
         if (isWaiting)
         {
+            StopMoving();
             waitTimer -= Time.deltaTime;
             if (waitTimer <= 0f)
             {
@@ -208,178 +412,239 @@ public class NPCWandererDialogue : MonoBehaviour
             return;
         }
 
-        if (pathCheckDelay > 0f)
+        if (useNavMesh) UpdateNavMeshMovement();
+        else UpdateGroundMovement();
+    }
+
+    void UpdateNavMeshMovement()
+    {
+        if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh) return;
+
+        if (agent.isStopped) agent.isStopped = false;
+        if (agent.pathPending) { isMovingThisFrame = true; return; }
+
+        if (!agent.hasPath || agent.remainingDistance <= waypointStoppingDistance)
         {
-            pathCheckDelay -= Time.deltaTime;
-            MoveTowardsDestination();
+            ArriveAtDestination();
             return;
         }
 
-        if (useWaypoints)
+        isMovingThisFrame = agent.velocity.sqrMagnitude > 0.01f;
+    }
+
+    void UpdateGroundMovement()
+    {
+        Vector3 toTarget = currentDestination - transform.position;
+        toTarget.y = 0f;
+        float dist = toTarget.magnitude;
+
+        if (dist <= Mathf.Max(0.2f, waypointStoppingDistance * 0.5f))
         {
-            HandleWaypointMovement();
+            ArriveAtDestination();
+            return;
         }
-        else
+
+        Vector3 dir = toTarget / dist;
+
+        // Ada penghalang di depan (pohon/rumah/batu)? -> berhenti dan pilih arah lain.
+        if (IsBlocked(transform.position, dir, 0.7f))
         {
-            HandleRandomWander();
+            isWaiting = true;
+            waitTimer = 0.8f;
+            return;
+        }
+
+        Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
+        transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, rotationSpeed * Time.deltaTime);
+
+        // Melangkah hanya saat badan sudah cukup menghadap tujuan (jalan natural, tidak menyamping)
+        float facing = Vector3.Dot(transform.forward, dir);
+        if (facing > 0.5f)
+        {
+            float step = Mathf.Min(moveSpeed * Time.deltaTime, dist);
+            Vector3 next = transform.position + dir * step;
+            next.y = GetGroundHeight(next, transform.position.y);
+            transform.position = next;
+            isMovingThisFrame = true;
+        }
+    }
+
+    void ArriveAtDestination()
+    {
+        isWaiting = true;
+        waitTimer = waitTimeAtPoint;
+        StopMoving();
+
+        if (useWaypoints && waypoints != null && waypoints.Length > 0)
+        {
+            currentWaypointIndex++;
+            if (currentWaypointIndex >= waypoints.Length)
+                currentWaypointIndex = loopWaypoints ? 0 : waypoints.Length - 1;
         }
     }
 
     void PickNextDestination()
     {
-        if (useWaypoints)
+        if (stayInPlace) { isWaiting = true; waitTimer = waitTimeAtPoint; return; }
+
+        // Mode waypoint (hanya jika user mengisinya sendiri di Inspector)
+        if (useWaypoints && waypoints != null && waypoints.Length > 0)
         {
-            if (waypoints == null || waypoints.Length == 0)
+            Transform wp = waypoints[Mathf.Clamp(currentWaypointIndex, 0, waypoints.Length - 1)];
+            if (wp != null)
             {
-                currentDestination = initialSpawnPosition;
+                GoTo(wp.position);
+                return;
+            }
+        }
+
+        // Mode jalan santai acak di sekitar titik rumah (initialSpawnPosition).
+        // Tidak ada aturan "menjauhi pemain" -> NPC tidak menghindar.
+        Vector3 center = initialSpawnPosition;
+        float radius = Mathf.Max(0.5f, wanderRadius);
+
+        for (int attempt = 0; attempt < 25; attempt++)
+        {
+            Vector2 c = Random.insideUnitCircle * radius;
+            Vector3 candidate = center + new Vector3(c.x, 0f, c.y);
+
+            Vector3 flat = candidate - transform.position;
+            flat.y = 0f;
+            if (flat.magnitude < minStepDistance) continue;
+
+            if (useNavMesh)
+            {
+                NavMeshHit hit;
+                if (!NavMesh.SamplePosition(candidate, out hit, 2f, NavMesh.AllAreas)) continue;
+                GoTo(hit.position);
                 return;
             }
 
-            Transform wp = waypoints[currentWaypointIndex];
-            if (wp != null)
-            {
-                currentDestination = wp.position;
-                SetAgentDestination(currentDestination);
-            }
+            candidate.y = GetGroundHeight(candidate, transform.position.y);
+            if (IsBlocked(transform.position, flat.normalized, flat.magnitude)) continue;
+
+            GoTo(candidate);
+            return;
         }
-        else
-        {
-            // Pick a point around initial spawn position within wanderRadius
-            bool foundValid = false;
-            Vector3 center = initialSpawnPosition;
 
-            for (int attempt = 0; attempt < 15; attempt++)
-            {
-                Vector2 circle = Random.insideUnitCircle.normalized * Random.Range(Mathf.Max(2.0f, wanderRadius * 0.35f), wanderRadius);
-                Vector3 candidate = center + new Vector3(circle.x, 0f, circle.y);
-
-                NavMeshHit hit;
-                if (NavMesh.SamplePosition(candidate, out hit, 4.0f, NavMesh.AllAreas))
-                {
-                    if (Vector3.Distance(hit.position, transform.position) >= 1.5f)
-                    {
-                        currentDestination = hit.position;
-                        foundValid = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!foundValid)
-            {
-                Vector2 fallbackCircle = Random.insideUnitCircle.normalized * Random.Range(2.0f, wanderRadius);
-                currentDestination = center + new Vector3(fallbackCircle.x, 0f, fallbackCircle.y);
-            }
-
-            isWaiting = false;
-            SetAgentDestination(currentDestination);
-        }
+        // Tidak ada titik bebas -> diam sebentar lalu coba lagi.
+        isWaiting = true;
+        waitTimer = 1.5f;
     }
 
-    void HandleWaypointMovement()
+    void GoTo(Vector3 dest)
     {
-        if (waypoints == null || waypoints.Length == 0) return;
+        currentDestination = dest;
+        isWaiting = false;
 
-        float remainingDist = GetRemainingDistance();
-        if (remainingDist <= waypointStoppingDistance)
-        {
-            // Reach waypoint
-            isWaiting = true;
-            waitTimer = waitTimeAtPoint;
-
-            if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
-            {
-                agent.isStopped = true;
-                agent.velocity = Vector3.zero;
-            }
-
-            currentWaypointIndex++;
-            if (currentWaypointIndex >= waypoints.Length)
-            {
-                currentWaypointIndex = loopWaypoints ? 0 : waypoints.Length - 1;
-            }
-        }
-        else
-        {
-            MoveTowardsDestination();
-        }
-    }
-
-    void HandleRandomWander()
-    {
-        float remainingDist = GetRemainingDistance();
-        if (remainingDist <= waypointStoppingDistance)
-        {
-            isWaiting = true;
-            waitTimer = waitTimeAtPoint;
-
-            if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
-            {
-                agent.isStopped = true;
-                agent.velocity = Vector3.zero;
-            }
-        }
-        else
-        {
-            MoveTowardsDestination();
-        }
-    }
-
-    float GetRemainingDistance()
-    {
-        if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
-        {
-            if (agent.pathPending) return 999f;
-            if (!agent.hasPath) return 0f;
-            return agent.remainingDistance;
-        }
-
-        Vector3 diff = currentDestination - transform.position;
-        diff.y = 0;
-        return diff.magnitude;
-    }
-
-    void SetAgentDestination(Vector3 dest)
-    {
-        pathCheckDelay = 0.35f;
-        if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
+        if (useNavMesh && agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
         {
             agent.isStopped = false;
             agent.SetDestination(dest);
         }
     }
 
-    void MoveTowardsDestination()
+    // Cek penghalang fisik di depan NPC (abaikan trigger, terrain, diri sendiri & pemain).
+    bool IsBlocked(Vector3 from, Vector3 dir, float distance)
     {
-        // Fallback smooth movement if NavMeshAgent is not active/available
-        if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh)
+        if (dir.sqrMagnitude < 0.0001f) return false;
+        Vector3 origin = from + Vector3.up * 0.8f;
+        RaycastHit[] hits = Physics.SphereCastAll(origin, 0.25f, dir, distance, ~0, QueryTriggerInteraction.Ignore);
+        foreach (var h in hits)
         {
-            Vector3 dir = (currentDestination - transform.position);
-            dir.y = 0;
-            if (dir.sqrMagnitude > 0.01f)
+            if (h.collider == null) continue;
+            if (h.collider is TerrainCollider) continue;
+            if (IsOwnCollider(h.collider)) continue;
+            if (playerTransform != null && h.collider.transform.IsChildOf(playerTransform)) continue;
+            if (h.collider.GetComponentInParent<PlayerController>() != null) continue;
+            return true;
+        }
+        return false;
+    }
+
+    bool IsOwnCollider(Collider c)
+    {
+        if (ownColliders == null) return false;
+        for (int i = 0; i < ownColliders.Length; i++)
+            if (ownColliders[i] == c) return true;
+        return false;
+    }
+
+    float GetGroundHeight(Vector3 pos, float fallbackY)
+    {
+        Terrain t = Terrain.activeTerrain;
+        if (Terrain.activeTerrains != null)
+        {
+            foreach (var tr in Terrain.activeTerrains)
             {
-                Quaternion targetRot = Quaternion.LookRotation(dir);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, rotationSpeed * Time.deltaTime);
-                transform.position = Vector3.MoveTowards(transform.position, currentDestination, moveSpeed * Time.deltaTime);
+                if (tr == null || tr.terrainData == null) continue;
+                Vector3 tp = tr.transform.position;
+                Vector3 size = tr.terrainData.size;
+                if (pos.x >= tp.x && pos.x <= tp.x + size.x && pos.z >= tp.z && pos.z <= tp.z + size.z)
+                {
+                    t = tr;
+                    break;
+                }
             }
         }
+        if (t != null && t.terrainData != null)
+        {
+            return t.SampleHeight(pos) + t.transform.position.y;
+        }
+
+        RaycastHit hit;
+        if (Physics.Raycast(pos + Vector3.up * 3f, Vector3.down, out hit, 10f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            return hit.point.y;
+        }
+        return fallbackY;
+    }
+
+    void SnapToGround()
+    {
+        if (useNavMesh) return;
+        Vector3 p = transform.position;
+        p.y = GetGroundHeight(p, p.y);
+        transform.position = p;
     }
     #endregion
 
     #region Interaction & Dialogue Logic
+    void FacePlayer()
+    {
+        if (playerTransform == null) return;
+        Vector3 dir = playerTransform.position - transform.position;
+        dir.y = 0;
+        if (dir.sqrMagnitude > 0.01f)
+        {
+            Quaternion rot = Quaternion.LookRotation(dir);
+            transform.rotation = Quaternion.Slerp(transform.rotation, rot, lookAtTurnSpeed * Time.deltaTime);
+        }
+    }
+
     public void TriggerDialogue()
     {
-        if (isTalking) return;
+        if (isTalking)
+        {
+            AdvanceDialogue();
+            return;
+        }
+
+        EnsureWargaDialogues();
         if (dialogues == null || dialogues.Count == 0) return;
 
         isTalking = true;
+        currentDialogueIndex = 0;
+        dialogueStartFrame = Time.frameCount;
+        lastAdvanceFrame = Time.frameCount;
+
         if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
         {
             agent.isStopped = true;
             agent.velocity = Vector3.zero;
         }
 
-        DialogueLine line = GetNextDialogueLine();
+        DialogueLine line = dialogues[0];
         ShowDialogueUI(line);
 
         if (line.voiceClip != null && audioSource != null)
@@ -417,9 +682,181 @@ public class NPCWandererDialogue : MonoBehaviour
         return selected;
     }
 
+    void EnsureSubtitleUI()
+    {
+        if (subtitleCanvas == null)
+        {
+            GameObject canvasObj = GameObject.Find("CANVAS_NPC_SUBTITLE");
+            if (canvasObj == null)
+            {
+                canvasObj = new GameObject("CANVAS_NPC_SUBTITLE");
+                subtitleCanvas = canvasObj.AddComponent<Canvas>();
+                subtitleCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                subtitleCanvas.sortingOrder = 1005;
+                CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.matchWidthOrHeight = 0.5f;
+                canvasObj.AddComponent<GraphicRaycaster>();
+            }
+            else
+            {
+                subtitleCanvas = canvasObj.GetComponent<Canvas>();
+            }
+        }
+
+        if (subtitleContainerObj == null)
+        {
+            Transform existing = subtitleCanvas.transform.Find("Subtitle_TextOnly_Container");
+            if (existing != null)
+            {
+                subtitleContainerObj = existing.gameObject;
+                Transform npcT = subtitleContainerObj.transform.Find("Text_Warga_Orange");
+                if (npcT != null) npcSubtitleText = npcT.GetComponent<Text>();
+                Transform plyT = subtitleContainerObj.transform.Find("Text_Player_White");
+                if (plyT != null) playerSubtitleText = plyT.GetComponent<Text>();
+            }
+            else
+            {
+                subtitleContainerObj = new GameObject("Subtitle_TextOnly_Container");
+                subtitleContainerObj.transform.SetParent(subtitleCanvas.transform, false);
+                RectTransform rt = subtitleContainerObj.AddComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0.08f, 0.04f);
+                rt.anchorMax = new Vector2(0.92f, 0.30f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = Vector2.zero;
+
+                // Area klik transparan (tanpa kotak modal) agar saat teks diklik langsung lanjut ke dialog berikutnya
+                Image clickArea = subtitleContainerObj.AddComponent<Image>();
+                clickArea.color = new Color(0f, 0f, 0f, 0f);
+                Button clickBtn = subtitleContainerObj.AddComponent<Button>();
+                clickBtn.transition = Selectable.Transition.None;
+                clickBtn.onClick.AddListener(AdvanceDialogue);
+
+                Font uiFont = null;
+                if (UIObjectPopup.instance != null && UIObjectPopup.instance.descriptionText != null)
+                {
+                    uiFont = UIObjectPopup.instance.descriptionText.font;
+                }
+                if (uiFont == null) uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (uiFont == null) uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+                // 1. Teks Warga Desa / Lawan Bicara (Warna Kuning Jeruk)
+                GameObject npcObj = new GameObject("Text_Warga_Orange");
+                npcObj.transform.SetParent(subtitleContainerObj.transform, false);
+                npcSubtitleText = npcObj.AddComponent<Text>();
+                npcSubtitleText.font = uiFont;
+                npcSubtitleText.fontSize = 28;
+                npcSubtitleText.fontStyle = FontStyle.Bold;
+                npcSubtitleText.alignment = TextAnchor.LowerCenter;
+                npcSubtitleText.color = npcTextColor;
+                npcSubtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                npcSubtitleText.verticalOverflow = VerticalWrapMode.Overflow;
+                npcSubtitleText.raycastTarget = false;
+                Outline npcOut = npcObj.AddComponent<Outline>();
+                npcOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
+                npcOut.effectDistance = new Vector2(1.5f, -1.5f);
+                Shadow npcShad = npcObj.AddComponent<Shadow>();
+                npcShad.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                npcShad.effectDistance = new Vector2(2.5f, -2.5f);
+                RectTransform npcRt = npcObj.GetComponent<RectTransform>();
+                npcRt.anchorMin = new Vector2(0f, 0.48f);
+                npcRt.anchorMax = new Vector2(1f, 1f);
+                npcRt.sizeDelta = Vector2.zero;
+
+                // 2. Teks Player (Warna Putih)
+                GameObject plyObj = new GameObject("Text_Player_White");
+                plyObj.transform.SetParent(subtitleContainerObj.transform, false);
+                playerSubtitleText = plyObj.AddComponent<Text>();
+                playerSubtitleText.font = uiFont;
+                playerSubtitleText.fontSize = 25;
+                playerSubtitleText.fontStyle = FontStyle.Normal;
+                playerSubtitleText.alignment = TextAnchor.UpperCenter;
+                playerSubtitleText.color = playerTextColor;
+                playerSubtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                playerSubtitleText.verticalOverflow = VerticalWrapMode.Overflow;
+                playerSubtitleText.raycastTarget = false;
+                Outline plyOut = plyObj.AddComponent<Outline>();
+                plyOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
+                plyOut.effectDistance = new Vector2(1.5f, -1.5f);
+                Shadow plyShad = plyObj.AddComponent<Shadow>();
+                plyShad.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                plyShad.effectDistance = new Vector2(2.5f, -2.5f);
+                RectTransform plyRt = plyObj.GetComponent<RectTransform>();
+                plyRt.anchorMin = new Vector2(0f, 0f);
+                plyRt.anchorMax = new Vector2(1f, 0.44f);
+                plyRt.sizeDelta = Vector2.zero;
+            }
+        }
+    }
+
+    string CleanPlayerText(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return "";
+        string s = raw.Trim();
+        if (s.StartsWith("Tanya:", System.StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring(6).Trim();
+        }
+        if ((s.StartsWith("'") && s.EndsWith("'")) || (s.StartsWith("\"") && s.EndsWith("\"")))
+        {
+            s = s.Substring(1, s.Length - 2).Trim();
+        }
+        return s;
+    }
+
+    void ShowSubtitleOnlyUI(DialogueLine line)
+    {
+        if (UIObjectPopup.instance != null && UIObjectPopup.instance.isShowing)
+        {
+            UIObjectPopup.instance.Hide();
+        }
+
+        EnsureSubtitleUI();
+        if (subtitleCanvas != null && !subtitleCanvas.gameObject.activeSelf)
+        {
+            subtitleCanvas.gameObject.SetActive(true);
+        }
+        if (subtitleContainerObj != null && !subtitleContainerObj.activeSelf)
+        {
+            subtitleContainerObj.SetActive(true);
+        }
+
+        if (npcSubtitleText != null)
+        {
+            npcSubtitleText.color = npcTextColor;
+            string speaker = string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName;
+            npcSubtitleText.text = $"{speaker}: \"{line.speechText}\"";
+        }
+
+        if (playerSubtitleText != null)
+        {
+            playerSubtitleText.color = playerTextColor;
+            string pText = CleanPlayerText(line.playerThought);
+            playerSubtitleText.text = string.IsNullOrEmpty(pText) ? "" : $"Player: \"{pText}\"";
+        }
+    }
+
+    void HideSubtitleOnlyUI()
+    {
+        if (subtitleContainerObj != null && subtitleContainerObj.activeSelf)
+        {
+            subtitleContainerObj.SetActive(false);
+        }
+    }
+
     void ShowDialogueUI(DialogueLine line)
     {
         if (line == null) return;
+
+        // Mode Tanpa Modal (Hanya Teks Subtitle: Warga Desa = Kuning Jeruk, Player = Putih)
+        if (disableDialogueModal)
+        {
+            ShowSubtitleOnlyUI(line);
+            return;
+        }
+
+        HideSubtitleOnlyUI();
 
         UIObjectPopup popup = UIObjectPopup.instance;
         if (popup == null)
@@ -430,12 +867,28 @@ public class NPCWandererDialogue : MonoBehaviour
 
         if (popup != null)
         {
-            popup.gameObject.SetActive(true);
+            Transform p = popup.transform;
+            while (p != null)
+            {
+                if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+                p = p.parent;
+            }
+            if (popup.objectImage != null)
+            {
+                popup.objectImage.gameObject.SetActive(line.portraitImage != null);
+            }
             popup.Show(line.speakerName, line.speechText, line.playerThought, line.portraitImage);
+            if (popup.panelGroup != null)
+            {
+                if (!popup.panelGroup.gameObject.activeSelf) popup.panelGroup.gameObject.SetActive(true);
+                popup.panelGroup.alpha = 1f;
+                popup.panelGroup.interactable = true;
+                popup.panelGroup.blocksRaycasts = true;
+            }
         }
         else
         {
-            Debug.Log($"[{line.speakerName}]: {line.speechText} (Player: {line.playerThought})");
+            ShowSubtitleOnlyUI(line);
         }
     }
 
@@ -453,22 +906,42 @@ public class NPCWandererDialogue : MonoBehaviour
             }
         }
 
-        // Close dialogue when player walks away or popup closed
-        UIObjectPopup popup = UIObjectPopup.instance;
-        bool popupInactive = (popup != null && !popup.isShowing);
-
-        bool playerLeft = false;
-        if (playerTransform != null)
+        // Klik di mana saja / klik teks untuk lanjut ke dialog berikutnya
+        if (Time.frameCount > dialogueStartFrame)
         {
-            float dist = Vector3.Distance(transform.position, playerTransform.position);
-            if (dist > leaveDistanceToResume)
+            bool clicked = Input.GetMouseButtonDown(0) ||
+                           (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) ||
+                           Input.GetKeyDown(KeyCode.Space) ||
+                           Input.GetKeyDown(KeyCode.Return);
+            if (clicked)
             {
-                playerLeft = true;
+                AdvanceDialogue();
+                return;
             }
         }
 
+        UIObjectPopup popup = UIObjectPopup.instance;
+        bool popupInactive = false;
+        if (!disableDialogueModal)
+        {
+            if (popup != null && popup.isShowing && popup.panelGroup != null)
+            {
+                if (!popup.panelGroup.gameObject.activeSelf) popup.panelGroup.gameObject.SetActive(true);
+                if (popup.panelGroup.alpha < 1f) popup.panelGroup.alpha = 1f;
+            }
+            popupInactive = (popup != null && !popup.isShowing);
+        }
+
+        float dist = GetDistanceToPlayer();
+        float resumeDist = Mathf.Max(leaveDistanceToResume, triggerDistance + 1.5f);
+        bool playerLeft = dist > resumeDist;
+
         if (popupInactive || playerLeft)
         {
+            if (playerLeft && popup != null && popup.isShowing)
+            {
+                popup.Hide();
+            }
             EndDialogue();
         }
     }
@@ -480,11 +953,21 @@ public class NPCWandererDialogue : MonoBehaviour
         isTalking = false;
         cooldownTimer = dialogueCooldown;
 
+        HideSubtitleOnlyUI();
+        if (UIObjectPopup.instance != null && UIObjectPopup.instance.isShowing)
+        {
+            UIObjectPopup.instance.Hide();
+        }
+
+        // Lanjut berjalan santai setelah selesai bicara
+        isWaiting = true;
+        waitTimer = waitTimeAtPoint;
+
         if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
         {
-            agent.isStopped = false;
+            agent.isStopped = true;
+            agent.velocity = Vector3.zero;
         }
-        PickNextDestination();
 
         onDialogueEnd?.Invoke();
     }
@@ -502,12 +985,51 @@ public class NPCWandererDialogue : MonoBehaviour
         }
     }
 
-    // Called if inspected by PlayerInteract raycast
+    // Called if inspected by PlayerInteract raycast or TargetDetector
     public void InteractWithPlayer()
     {
-        if (triggerOnClick && !isTalking && cooldownTimer <= 0f)
+        if (!triggerOnClick) return;
+
+        if (!isTalking)
         {
-            TriggerDialogue();
+            if (cooldownTimer <= 0f)
+            {
+                TriggerDialogue();
+            }
+        }
+        else
+        {
+            AdvanceDialogue();
+        }
+    }
+
+    public void AdvanceDialogue()
+    {
+        if (!isTalking || dialogues == null || dialogues.Count == 0) return;
+        if (Time.frameCount <= lastAdvanceFrame) return;
+        lastAdvanceFrame = Time.frameCount;
+
+        currentDialogueIndex++;
+        if (currentDialogueIndex >= dialogues.Count)
+        {
+            EndDialogue();
+            currentDialogueIndex = 0;
+            return;
+        }
+
+        DialogueLine line = dialogues[currentDialogueIndex];
+        if (line != null)
+        {
+            ShowDialogueUI(line);
+            if (line.voiceClip != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(line.voiceClip);
+            }
+        }
+        else
+        {
+            EndDialogue();
+            currentDialogueIndex = 0;
         }
     }
     #endregion
@@ -517,25 +1039,29 @@ public class NPCWandererDialogue : MonoBehaviour
     {
         if (animator == null) return;
 
-        bool moving = false;
-        if (!isTalking && !isWaiting)
-        {
-            if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
-            {
-                moving = agent.velocity.sqrMagnitude > 0.05f;
-            }
-            else
-            {
-                Vector3 diff = currentDestination - transform.position;
-                diff.y = 0f;
-                moving = diff.sqrMagnitude > (waypointStoppingDistance * waypointStoppingDistance);
-            }
-        }
+        bool moving = isMovingThisFrame && !isTalking && !isWaiting;
 
-        if (!string.IsNullOrEmpty(walkBoolParameter))
+        if (!string.IsNullOrEmpty(walkBoolParameter) && HasAnimatorParameter(animator, walkBoolParameter))
         {
             animator.SetBool(walkBoolParameter, moving);
+            animator.speed = moving ? walkAnimSpeed : 1.0f;
         }
+        else
+        {
+            // Untuk controller Generic 1-state seperti mabok-man.controller (tanpa parameter "Walk"):
+            // Saat tidak bicara -> animasi jalan berputar normal; saat berhenti bicara -> animasi jeda.
+            animator.speed = (!isTalking && !stayInPlace) ? walkAnimSpeed : 0.0f;
+        }
+    }
+
+    bool HasAnimatorParameter(Animator anim, string paramName)
+    {
+        if (anim == null || anim.runtimeAnimatorController == null || string.IsNullOrEmpty(paramName)) return false;
+        foreach (var p in anim.parameters)
+        {
+            if (p.name == paramName) return true;
+        }
+        return false;
     }
     #endregion
 

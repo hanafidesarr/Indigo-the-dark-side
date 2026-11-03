@@ -34,3 +34,4 @@ Material:
     m_Colors:
     - _Color: {r: 1, g: 0.50397563, b: 0, a: 0.7764706}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1

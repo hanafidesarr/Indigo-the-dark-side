@@ -394209,8 +394209,8 @@ MonoBehaviour:
   animator: {fileID: 796989535}
   walkBoolParameter: Walk
   triggerDistance: 2.8
-  triggerOnProximity: 1
-  triggerOnTouch: 1
+  triggerOnProximity: 0
+  triggerOnTouch: 0
   triggerOnClick: 1
   dialogueCooldown: 4
   leaveDistanceToResume: 4.5

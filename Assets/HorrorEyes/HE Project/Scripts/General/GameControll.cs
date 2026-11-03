@@ -103,6 +103,10 @@ public class GameControll : MonoBehaviour {
     int m_charCount;
     bool m_cantPrint = false;
 
+    public static GameControll Instance { get; private set; }
+    public static bool IsGameStarted { get; private set; } = false;
+    public static event System.Action OnGameStart;
+
 
     private void OnEnable()
     {
@@ -129,6 +133,9 @@ public class GameControll : MonoBehaviour {
 
     private void Awake()
     {
+        Instance = this;
+        IsGameStarted = false;
+
         enemy.Clear();
         Enemy[] enm = FindObjectsOfType<Enemy>();
         enemy.AddRange(enm);
@@ -141,12 +148,39 @@ public class GameControll : MonoBehaviour {
             m_cutsceneTextArea.text = "";
             UpdateCutsceneFont();
         }
+
         if (string.IsNullOrEmpty(m_cutsceneText))
         {
             m_cutsceneEnded = true;
             m_charCount = 0;
             if (m_cutscenePanel != null) m_cutscenePanel.SetActive(false);
-            if (player != null) player.locked = false;
+
+            // Cek apakah ada cutscene / prolog external yang sedang atau akan berjalan
+            bool hasExternalCutscene = false;
+            KarhutlaStoryPrologue karhutlaPrologue = FindFirstObjectByType<KarhutlaStoryPrologue>();
+            if (karhutlaPrologue != null && karhutlaPrologue.IsProloguePlaying())
+            {
+                hasExternalCutscene = true;
+            }
+            GlobalCutsceneController gcc = FindFirstObjectByType<GlobalCutsceneController>();
+            if (gcc != null && (gcc.IsPlaying() || (gcc.steps != null && gcc.steps.Count > 0)))
+            {
+                hasExternalCutscene = true;
+            }
+            CutsceneAutoStart cas = FindFirstObjectByType<CutsceneAutoStart>();
+            if (cas != null)
+            {
+                hasExternalCutscene = true;
+            }
+
+            if (hasExternalCutscene)
+            {
+                LockGameplayForCutscene();
+            }
+            else
+            {
+                StartGameGameplay();
+            }
         }
         else
         {
@@ -155,7 +189,7 @@ public class GameControll : MonoBehaviour {
             m_charCount = m_cutsceneText.Length;
             m_cutsceneEnded = false;
             if (m_cutscenePanel != null) m_cutscenePanel.SetActive(true);
-            if (player != null) player.locked = true;
+            LockGameplayForCutscene();
         }
         if (m_TipText != null)
         {
@@ -190,6 +224,13 @@ public class GameControll : MonoBehaviour {
         if (m_currentPapersCountText != null)
         {
             m_currentPapersCountText.text = m_currenPicturestCount.ToString() + "/" + m_needPicturesCount.ToString();
+        }
+
+        if (!IsGameStarted)
+        {
+            if (gameControllPanel != null) gameControllPanel.SetActive(false);
+            ApplyMobileControllerVisibility(false);
+            if (player != null) player.locked = true;
         }
     }
 
@@ -232,17 +273,11 @@ public class GameControll : MonoBehaviour {
             {
                 if (toggleJoystick != null) toggleJoystick.isOn = true;
                 if (toggleTouchpad != null) toggleTouchpad.isOn = false;
-                if (joystickController != null) joystickController.SetActive(true);
-                if (touchpadController != null) touchpadController.SetActive(false);
-                m_mobileTouchInput = true;
             }
             else
             {
                 if (toggleJoystick != null) toggleJoystick.isOn = false;
                 if (toggleTouchpad != null) toggleTouchpad.isOn = true;
-                if (joystickController != null) joystickController.SetActive(false);
-                if (touchpadController != null) touchpadController.SetActive(true);
-                m_mobileTouchInput = true;
             }
         }
         else
@@ -250,9 +285,19 @@ public class GameControll : MonoBehaviour {
             // Default joystick jika belum ada setting
             if (toggleJoystick != null) toggleJoystick.isOn = true;
             if (toggleTouchpad != null) toggleTouchpad.isOn = false;
-            if (joystickController != null) joystickController.SetActive(true);
-            if (touchpadController != null) touchpadController.SetActive(false);
-            m_mobileTouchInput = true;
+        }
+
+        m_mobileTouchInput = true;
+
+        if (IsGameStarted)
+        {
+            ApplyMobileControllerVisibility(true);
+            if (gameControllPanel != null) gameControllPanel.SetActive(true);
+        }
+        else
+        {
+            ApplyMobileControllerVisibility(false);
+            if (gameControllPanel != null) gameControllPanel.SetActive(false);
         }
 
         if (PlayerPrefs.HasKey("EnemyMode"))
@@ -354,6 +399,17 @@ public class GameControll : MonoBehaviour {
                 }
             }
          
+        }
+
+        if (!IsGameStarted && enemy != null)
+        {
+            for (int i = 0; i < enemy.Count; i++)
+            {
+                if (enemy[i] != null && enemy[i].gameObject != null)
+                {
+                    enemy[i].gameObject.SetActive(false);
+                }
+            }
         }
     }
 
@@ -656,6 +712,8 @@ public class GameControll : MonoBehaviour {
 
     private void ControllGame()
     {
+        if (!IsGameStarted) return;
+
         if(CrossPlatformInputManager.GetButtonDown("Pause"))
         {
             PauseGame();
@@ -1026,8 +1084,80 @@ public class GameControll : MonoBehaviour {
         {
             fadeScreen.Play(fadeOutAnimName);
         }
-        if (m_cutscenePanel != null) m_cutscenePanel.SetActive(false);
-        if (player != null) player.locked = false;
+
+        StartGameGameplay();
+
+        // 👉 mulai toilet scene
+        if (!toiletStarted && toiletIntro != null)
+        {
+            toiletStarted = true;
+            toiletIntro.StartPeeSequence();
+        }
+    }
+
+    /// <summary>
+    /// Kunci gameplay (player, mobile controller, in-game HUD, musuh) selama cutscene aktif.
+    /// </summary>
+    public void LockGameplayForCutscene()
+    {
+        IsGameStarted = false;
+
+        if (player != null)
+        {
+            player.locked = true;
+        }
+
+        if (gameControllPanel != null)
+        {
+            gameControllPanel.SetActive(false);
+        }
+
+        ApplyMobileControllerVisibility(false);
+
+        if (enemy != null)
+        {
+            for (int i = 0; i < enemy.Count; i++)
+            {
+                if (enemy[i] != null && enemy[i].gameObject != null)
+                {
+                    enemy[i].gameObject.SetActive(false);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Mulai gameplay resmi saat seluruh cutscene selesai:
+    /// Membuka kontrol pergerakan player, mengaktifkan HUD in-game & mobile joystick, dan mengaktifkan musuh.
+    /// </summary>
+    public void StartGameGameplay()
+    {
+        if (IsGameStarted) return;
+        IsGameStarted = true;
+        m_cutsceneEnded = true;
+
+        if (m_cutscenePanel != null)
+        {
+            m_cutscenePanel.SetActive(false);
+        }
+
+        // Buka kontrol player
+        if (player != null)
+        {
+            player.locked = false;
+            player.enabled = true;
+        }
+
+        // Tampilkan HUD In-Game
+        if (gameControllPanel != null)
+        {
+            gameControllPanel.SetActive(true);
+        }
+
+        // Tampilkan mobile controller
+        ApplyMobileControllerVisibility(true);
+
+        // Aktifkan musuh
         if (enemy != null)
         {
             for (int i = 0; i < enemy.Count; i++)
@@ -1039,11 +1169,32 @@ public class GameControll : MonoBehaviour {
             }
         }
 
-        // 👉 mulai toilet scene
-        if (!toiletStarted && toiletIntro != null)
+        OnGameStart?.Invoke();
+        Debug.Log("[GameControll] Game gameplay resmi dimulai!");
+    }
+
+    /// <summary>
+    /// Atur visibilitas mobile joystick atau touchpad controller.
+    /// </summary>
+    public void ApplyMobileControllerVisibility(bool visible)
+    {
+        if (!visible || !m_mobileTouchInput)
         {
-            toiletStarted = true;
-            toiletIntro.StartPeeSequence();
+            if (joystickController != null) joystickController.SetActive(false);
+            if (touchpadController != null) touchpadController.SetActive(false);
+            return;
+        }
+
+        int controllerType = PlayerPrefs.GetInt("ControllerType", 0);
+        if (controllerType == 0)
+        {
+            if (joystickController != null) joystickController.SetActive(true);
+            if (touchpadController != null) touchpadController.SetActive(false);
+        }
+        else
+        {
+            if (joystickController != null) joystickController.SetActive(false);
+            if (touchpadController != null) touchpadController.SetActive(true);
         }
     }
 

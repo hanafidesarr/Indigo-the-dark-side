@@ -550,7 +550,7 @@ public class Enemy : MonoBehaviour {
     {
         aiSleeping = true;
 
-        if (agent.enabled)
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
         {
             agent.isStopped = true;
             agent.velocity = Vector3.zero;
@@ -564,7 +564,7 @@ public class Enemy : MonoBehaviour {
     {
         aiSleeping = false;
 
-        if (agent.enabled)
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
         {
             agent.isStopped = false;
         }

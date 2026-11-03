@@ -19,13 +19,33 @@ public class CatMeow : MonoBehaviour
 
     void Start()
     {
-        audioSource.volume = 0f;
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
+
+        if (player == null)
+        {
+            GameObject p = GameObject.FindWithTag("Player");
+            if (p != null) player = p.transform;
+            else if (Camera.main != null) player = Camera.main.transform;
+        }
+
+        if (audioSource != null)
+            audioSource.volume = 0f;
+
         nextMeowTime = Time.time + Random.Range(minDelay, maxDelay);
     }
 
     void Update()
     {
         if (player == null)
+        {
+            GameObject p = GameObject.FindWithTag("Player");
+            if (p != null) player = p.transform;
+            else if (Camera.main != null) player = Camera.main.transform;
+            if (player == null) return;
+        }
+
+        if (audioSource == null)
             return;
 
         float distance = Vector3.Distance(

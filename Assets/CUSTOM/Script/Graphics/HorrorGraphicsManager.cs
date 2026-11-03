@@ -34,12 +34,22 @@ public class HorrorGraphicsManager : MonoBehaviour
         ApplyOptimalHorrorGraphics();
     }
 
+    private void OnEnable()
+    {
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
     private void Start()
     {
         OptimizeAllTerrainsInScene();
     }
 
-    private void OnLevelWasLoaded(int level)
+    private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
         OptimizeAllTerrainsInScene();
     }
@@ -130,19 +140,23 @@ public class HorrorGraphicsManager : MonoBehaviour
         // Mobile Ultra-Light Terrain Settings
         t.heightmapPixelError = 6f;          // Higher pixel error = significantly fewer polygons rendered
         t.basemapDistance = 80f;             // Switch to lightweight basemap texture quickly
-        t.detailObjectDistance = 35f;        // Reduce grass/flower draw distance
+        t.detailObjectDistance = 80f;        // Visible grass/bushes distance
+        t.detailObjectDensity = 1.0f;
         t.treeDistance = 100f;               // Don't render trees too far into the darkness
         t.treeBillboardDistance = 30f;       // Transition trees to 2D billboards very early
         t.treeCrossFadeLength = 10f;
         t.treeMaximumFullLODCount = 20;      // Cap maximum full 3D mesh trees
         t.drawTreesAndFoliage = true;
+#if UNITY_EDITOR
         t.bakeLightProbesForTrees = false;
         t.deringLightProbesForTrees = false;
+#endif
 #else
         // Desktop Balanced Smooth Settings
         t.heightmapPixelError = 3f;
         t.basemapDistance = 180f;
-        t.detailObjectDistance = 60f;
+        t.detailObjectDistance = 140f;
+        t.detailObjectDensity = 1.0f;
         t.treeDistance = 220f;
         t.treeBillboardDistance = 50f;
         t.treeCrossFadeLength = 15f;

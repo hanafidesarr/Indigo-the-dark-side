@@ -1,0 +1,1015 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Mengatur Alur Cerita & Prolog untuk Episode Karthulia:
+/// 1. Setelah cutscene pembuka selesai, player LANGSUNG BISA DIKONTROL bergerak bebas.
+/// 2. Di dekat shelter awal, terdapat Api Unggun Besar yang membara hangat menerangi hutan.
+/// 3. Player berjalan menyusuri jalan setapak menuju Trigger 1 (Cuaca Buruk).
+/// 4. Saat Trigger 1 tersentuh:
+///    - Kilat menyambar terang (White screen flash + directional light surge)
+///    - Suara guntur menggelegar
+///    - Hujan tiba-tiba turun deras (Heavy Rain Particle System & Audio aktif seketika!)
+///    - Monolog batin badai & pembaruan objektif misi.
+/// 5. Player lanjut berlari menuju Trigger 2 di bibir jurang (tebing terjal 13 meter).
+/// 6. Saat Trigger 2 tersentuh:
+///    - Kontrol terkunci, monolog panik, suara longsor, kamera menunduk ke jurang gelap.
+///    - Layar Fade to Black.
+///    - Hujan & badai dihentikan.
+///    - Terrain berganti dari Hutan ke Desa.
+///    - Pencahayaan berganti dari Malam Badai ke Siang Hari Berasap Gambut.
+///    - Player terbangun di desa, fade in, monolog baru & objektif desa.
+/// </summary>
+public class KarhutlaStoryPrologue : MonoBehaviour
+{
+    [Header("=== PLAYER REFERENCES ===")]
+    public PlayerController playerController;
+    public Camera playerCamera;
+    public Transform playerTransform;
+
+    [Header("=== OBJECTS & TRIGGERS ===")]
+    [Tooltip("Placeholder Shelter tempat player berteduh di awal")]
+    public GameObject shelterObject;
+
+    [Tooltip("Api unggun besar dengan api berkobar")]
+    public GameObject campfireObject;
+
+    [Tooltip("Trigger 1: Di jalan setapak hutan (Memicu kilat & hujan deras)")]
+    public Collider stormWeatherTrigger;
+
+    [Tooltip("Trigger 2: Di tepi tebing/jurang (Memicu jatuh & transisi ke desa)")]
+    public Collider cliffTrigger;
+
+    [Tooltip("Titik tujuan player terbangun di desa setelah jatuh")]
+    public Transform villageSpawnPoint;
+
+    [Header("=== WEATHER & RAIN SYSTEM ===")]
+    [Tooltip("Sistem partikel hujan deras")]
+    public ParticleSystem rainParticleSystem;
+
+    [Tooltip("Audio source untuk suara hujan deras mengguyur")]
+    public AudioSource rainAudioSource;
+
+    [Tooltip("Efek tetesan air hujan pada POV kamera / layar screen player")]
+    public CameraRainDropsOverlay cameraRainDrops;
+
+    [Header("=== DUAL TERRAIN SWITCHING ===")]
+    [Tooltip("Terrain Hutan (Malam Badai)")]
+    public GameObject terrainHutan;
+
+    [Tooltip("Terrain Desa (Siang Asap Gambut)")]
+    public GameObject terrainDesa;
+
+    [Header("=== UI REFERENCES (Auto-Created if empty) ===")]
+    public Canvas storyCanvas;
+    public CanvasGroup lightningFlashPanel;
+    public CanvasGroup fadeBlackPanel;
+    public Text monologueText;
+    public Text objectiveText;
+
+    [Header("=== AUDIO REFERENCES ===")]
+    public AudioSource audioSource;
+    public AudioClip thunderSound;
+    public AudioClip rainLoopSound;
+    public AudioClip landslideSound;
+
+    [Header("=== STORY NARRATIVE TEXTS ===")]
+    [TextArea(2, 4)]
+    public string monologueInitial = "Malam semakin larut... Aku harus segera menyusuri jalan setapak ini mencari jalan keluar.";
+
+    [TextArea(2, 4)]
+    public string monologueStorm = "Sial! Petir dan hujan tiba-tiba turun deras sekali! Aku harus cepat mencari tempat berteduh!";
+
+    [TextArea(2, 4)]
+    public string monologueCliff = "Tunggu... tanahnya amblas?! JURAANG...!! AARGH!";
+
+    [TextArea(2, 4)]
+    public string monologueWakeUpVillage = "Unghh... Di mana... aku...?";
+
+    public string missionObjective1 = "Susuri jalan setapak di hutan";
+    public string missionObjectiveStorm = "Cari tempat berteduh dari hujan badai!";
+    public string missionObjective2 = "Bangkit dari dipan dan cari pemilik rumah desa ini";
+
+    [Header("=== TIMING & ANIMATION SETTINGS ===")]
+    public float flashDuration = 0.25f;
+    public float lookDownAngle = 60f;
+    public float lookDownDuration = 0.8f;
+    public float fadeDuration = 1.0f;
+
+    private bool hasTriggeredStorm = false;
+    private bool hasTriggeredCliff = false;
+    private Quaternion initialCameraRotation;
+    private bool isProloguePlaying = false;
+    private Coroutine monologueHideRoutine;
+
+    public bool IsProloguePlaying() => isProloguePlaying;
+
+    private void Awake()
+    {
+        EnsurePlayerReferences();
+        EnsureUIReferences();
+        EnsureWeatherSystem();
+        EnsureTerrainReferences();
+    }
+
+    public void EnsureTerrainReferences()
+    {
+        if (terrainHutan == null || terrainDesa == null)
+        {
+            Terrain[] allTerrains = FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var t in allTerrains)
+            {
+                if (t.name.Contains("Hutan") && terrainHutan == null) terrainHutan = t.gameObject;
+                else if (t.name.Contains("Desa") && terrainDesa == null) terrainDesa = t.gameObject;
+            }
+        }
+    }
+
+    private void Start()
+    {
+        StartCoroutine(PlayPrologueSequence());
+    }
+
+    private void EnsurePlayerReferences()
+    {
+        if (playerController == null)
+            playerController = FindFirstObjectByType<PlayerController>();
+
+        if (playerController != null)
+        {
+            if (playerTransform == null) playerTransform = playerController.transform;
+            if (playerCamera == null) playerCamera = playerController.GetComponentInChildren<Camera>(true);
+        }
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        if (thunderSound == null) thunderSound = CreateProceduralThunderClip();
+        if (rainLoopSound == null) rainLoopSound = CreateProceduralRainClip();
+        if (landslideSound == null) landslideSound = CreateProceduralLandslideClip();
+
+        // Cari atau pastikan Trigger 1 (Cuaca Buruk) dengan Cube yang terlihat
+        if (stormWeatherTrigger == null)
+        {
+            GameObject stormObj = GameObject.Find("Cube_Storm_Trigger");
+            if (stormObj != null)
+            {
+                stormWeatherTrigger = stormObj.GetComponent<Collider>();
+            }
+            else if (playerTransform != null)
+            {
+                Vector3 stormPos = playerTransform.position + new Vector3(0f, 0.5f, 15f);
+                GameObject stObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                stObj.name = "Cube_Storm_Trigger";
+                stObj.transform.position = stormPos;
+                stObj.transform.localScale = new Vector3(14f, 4f, 4f);
+                BoxCollider bc = stObj.GetComponent<BoxCollider>();
+                if (bc != null) bc.isTrigger = true;
+                StormWeatherTrigger swt = stObj.AddComponent<StormWeatherTrigger>();
+                swt.prologueManager = this;
+                stormWeatherTrigger = bc;
+            }
+        }
+
+        if (stormWeatherTrigger != null)
+        {
+            MeshRenderer mr = stormWeatherTrigger.GetComponent<MeshRenderer>();
+            if (mr != null) mr.enabled = true;
+        }
+
+        // Cari Trigger 2 (Jurang) dengan Cube yang terlihat
+        if (cliffTrigger == null)
+        {
+            GameObject cliffObj = GameObject.Find("Cube_Jurang_Trigger");
+            if (cliffObj != null)
+            {
+                cliffTrigger = cliffObj.GetComponent<Collider>();
+                CliffFallTrigger cft = cliffObj.GetComponent<CliffFallTrigger>();
+                if (cft == null) cft = cliffObj.AddComponent<CliffFallTrigger>();
+                cft.prologueManager = this;
+            }
+        }
+
+        if (cliffTrigger != null)
+        {
+            MeshRenderer mr = cliffTrigger.GetComponent<MeshRenderer>();
+            if (mr != null) mr.enabled = true;
+        }
+
+        // Cari Api Unggun
+        if (campfireObject == null)
+        {
+            campfireObject = GameObject.Find("Campfire_ApiUnggun_Besar");
+        }
+
+        // Pastikan pijakan awal player tepat menapak di atas permukaan tanah/lantai
+        EnsureGroundedFooting();
+    }
+
+    private void EnsureGroundedFooting()
+    {
+        Terrain t = Terrain.activeTerrain;
+        if (t == null)
+        {
+            Terrain[] allT = FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (allT != null)
+            {
+                foreach (var ter in allT)
+                {
+                    if (ter.gameObject.activeInHierarchy) { t = ter; break; }
+                }
+            }
+        }
+
+        if (t != null && playerTransform != null)
+        {
+            float groundY = t.SampleHeight(playerTransform.position) + t.transform.position.y;
+            float footY = playerTransform.position.y - 1.0f;
+
+            // Jika kaki player berada di bawah tanah atau melayang terlalu tinggi
+            if (footY < groundY - 0.05f || footY > groundY + 2.0f)
+            {
+                CharacterController cc = playerController != null ? playerController.GetComponent<CharacterController>() : null;
+                if (cc != null) cc.enabled = false;
+
+                playerTransform.position = new Vector3(playerTransform.position.x, groundY + 1.15f, playerTransform.position.z);
+
+                if (cc != null) cc.enabled = true;
+            }
+        }
+    }
+
+    private void EnsureWeatherSystem()
+    {
+        // Pastikan rain particle system & audio tersedia
+        if (rainParticleSystem == null)
+        {
+            GameObject rainObj = GameObject.Find("Environment_HeavyRainSystem");
+            if (rainObj == null)
+            {
+                rainObj = new GameObject("Environment_HeavyRainSystem");
+                rainObj.transform.position = playerTransform != null ? playerTransform.position + new Vector3(0f, 20f, 15f) : new Vector3(70f, 26f, 50f);
+                ParticleSystem ps = rainObj.AddComponent<ParticleSystem>();
+                ParticleSystemRenderer psRenderer = rainObj.GetComponent<ParticleSystemRenderer>();
+                psRenderer.renderMode = ParticleSystemRenderMode.Stretch;
+                psRenderer.lengthScale = 4.0f;
+                psRenderer.velocityScale = 0.015f;
+
+                var main = ps.main;
+                main.loop = true;
+                main.playOnAwake = false;
+                main.startLifetime = 1.0f;
+                main.startSpeed = 28f;
+                main.startSize = 0.08f;
+                main.startColor = new Color(0.75f, 0.85f, 0.95f, 0.6f);
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+                var emission = ps.emission;
+                emission.rateOverTime = 1200;
+
+                var shape = ps.shape;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = new Vector3(45f, 1f, 55f);
+
+                var vel = ps.velocityOverLifetime;
+                vel.enabled = true;
+                vel.x = -3.0f;
+                vel.y = -28.0f;
+                vel.z = 2.0f;
+
+                AudioSource rainAudio = rainObj.AddComponent<AudioSource>();
+                rainAudio.loop = true;
+                rainAudio.playOnAwake = false;
+                rainAudio.volume = 0.85f;
+            }
+            rainParticleSystem = rainObj.GetComponent<ParticleSystem>();
+            rainAudioSource = rainObj.GetComponent<AudioSource>();
+        }
+
+        // Pastikan sistem hujan mengikuti player & rintikan mengarah ke POV kamera
+        if (rainParticleSystem != null)
+        {
+            RainFollowPlayer follow = rainParticleSystem.GetComponent<RainFollowPlayer>();
+            if (follow == null) follow = rainParticleSystem.gameObject.AddComponent<RainFollowPlayer>();
+            follow.playerTransform = playerTransform;
+            follow.playerCamera = playerCamera;
+            follow.EnsureReferences();
+        }
+
+        // Awalnya matikan hujan sampai trigger 1 tersentuh
+        if (rainParticleSystem != null)
+        {
+            rainParticleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        if (rainAudioSource != null)
+        {
+            rainAudioSource.loop = true;
+            rainAudioSource.playOnAwake = false;
+            if (rainAudioSource.clip == null) rainAudioSource.clip = rainLoopSound;
+            rainAudioSource.Stop();
+        }
+
+        // Pastikan Sistem Kabut Khusus Hutan & Ground Mist Aktif
+        ForestAreaFogZone fogZone = FindFirstObjectByType<ForestAreaFogZone>();
+        if (fogZone == null)
+        {
+            GameObject fogObj = GameObject.Find("Zone_ForestAreaFog");
+            if (fogObj == null) fogObj = new GameObject("Zone_ForestAreaFog");
+            fogZone = fogObj.AddComponent<ForestAreaFogZone>();
+        }
+        fogZone.EnsureReferences();
+        fogZone.EnsureGroundMist();
+    }
+
+    private void EnsureUIReferences()
+    {
+        if (storyCanvas == null)
+        {
+            GameObject canvasObj = GameObject.Find("CANVAS_STORY_PROLOGUE");
+            if (canvasObj == null)
+            {
+                canvasObj = new GameObject("CANVAS_STORY_PROLOGUE");
+                storyCanvas = canvasObj.AddComponent<Canvas>();
+                storyCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                storyCanvas.sortingOrder = 999;
+                CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                canvasObj.AddComponent<GraphicRaycaster>();
+            }
+            else
+            {
+                storyCanvas = canvasObj.GetComponent<Canvas>();
+            }
+        }
+
+        // 1. Panel Flash Putih Petir
+        if (lightningFlashPanel == null)
+        {
+            Transform flashTrans = storyCanvas.transform.Find("Panel_LightningFlash");
+            if (flashTrans == null)
+            {
+                GameObject flashObj = new GameObject("Panel_LightningFlash");
+                flashObj.transform.SetParent(storyCanvas.transform, false);
+                Image img = flashObj.AddComponent<Image>();
+                img.color = Color.white;
+                RectTransform rt = flashObj.GetComponent<RectTransform>();
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.sizeDelta = Vector2.zero;
+                lightningFlashPanel = flashObj.AddComponent<CanvasGroup>();
+                lightningFlashPanel.alpha = 0f;
+                lightningFlashPanel.blocksRaycasts = false;
+            }
+            else
+            {
+                lightningFlashPanel = flashTrans.GetComponent<CanvasGroup>();
+            }
+        }
+
+        // 2. Panel Fade Hitam
+        if (fadeBlackPanel == null)
+        {
+            Transform blackTrans = storyCanvas.transform.Find("Panel_FadeBlack");
+            if (blackTrans == null)
+            {
+                GameObject blackObj = new GameObject("Panel_FadeBlack");
+                blackObj.transform.SetParent(storyCanvas.transform, false);
+                Image img = blackObj.AddComponent<Image>();
+                img.color = Color.black;
+                RectTransform rt = blackObj.GetComponent<RectTransform>();
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.sizeDelta = Vector2.zero;
+                fadeBlackPanel = blackObj.AddComponent<CanvasGroup>();
+                fadeBlackPanel.alpha = 0f;
+                fadeBlackPanel.blocksRaycasts = false;
+            }
+            else
+            {
+                fadeBlackPanel = blackTrans.GetComponent<CanvasGroup>();
+            }
+        }
+
+        // 3. Teks Misi Kiri Atas
+        if (objectiveText == null)
+        {
+            Transform objTrans = storyCanvas.transform.Find("Text_ObjectiveMisi");
+            if (objTrans == null)
+            {
+                GameObject textObj = new GameObject("Text_ObjectiveMisi");
+                textObj.transform.SetParent(storyCanvas.transform, false);
+                objectiveText = textObj.AddComponent<Text>();
+                objectiveText.fontSize = 24;
+                objectiveText.alignment = TextAnchor.UpperLeft;
+                objectiveText.color = new Color(1f, 0.85f, 0.4f, 1f);
+                objectiveText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                RectTransform rt = textObj.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(40f, -40f);
+                rt.sizeDelta = new Vector2(600f, 60f);
+                textObj.SetActive(false);
+            }
+            else
+            {
+                objectiveText = objTrans.GetComponent<Text>();
+            }
+        }
+
+        // 4. Teks Monolog Subtitle Bawah Layar
+        if (monologueText == null)
+        {
+            Transform monoTrans = storyCanvas.transform.Find("Text_MonologueSubtitle");
+            if (monoTrans == null)
+            {
+                GameObject textObj = new GameObject("Text_MonologueSubtitle");
+                textObj.transform.SetParent(storyCanvas.transform, false);
+                monologueText = textObj.AddComponent<Text>();
+                monologueText.fontSize = 28;
+                monologueText.alignment = TextAnchor.MiddleCenter;
+                monologueText.color = Color.white;
+                monologueText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                Shadow shadow = textObj.AddComponent<Shadow>();
+                shadow.effectColor = Color.black;
+                shadow.effectDistance = new Vector2(2f, -2f);
+                RectTransform rt = textObj.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0.1f, 0.08f);
+                rt.anchorMax = new Vector2(0.9f, 0.22f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = Vector2.zero;
+                textObj.SetActive(false);
+            }
+            else
+            {
+                monologueText = monoTrans.GetComponent<Text>();
+            }
+        }
+
+        // 5. Panel Efek Tetesan Air Hujan di POV Kamera (Camera Rain Drops)
+        if (cameraRainDrops == null)
+        {
+            Transform dropsTrans = storyCanvas.transform.Find("Panel_CameraRainDrops");
+            if (dropsTrans == null)
+            {
+                GameObject dropsObj = new GameObject("Panel_CameraRainDrops");
+                dropsObj.transform.SetParent(storyCanvas.transform, false);
+                cameraRainDrops = dropsObj.AddComponent<CameraRainDropsOverlay>();
+            }
+            else
+            {
+                cameraRainDrops = dropsTrans.GetComponent<CameraRainDropsOverlay>();
+            }
+        }
+    }
+
+    private IEnumerator PlayPrologueSequence()
+    {
+        // 1. Jika ada cutscene teks pembuka yang aktif, tunggu sampai selesai
+        while (GameControll.Instance != null && !GameControll.IsGameStarted)
+        {
+            yield return null;
+        }
+
+        // 2. SETELAH CUTSCENE SELESAI: Player LANGSUNG BISA DIKONTROL!
+        SetPlayerMovementActive(true);
+
+        // Tampilkan Objektif Awal
+        ShowObjective("[!] " + missionObjective1);
+
+        // Tampilkan Monolog Batin Pembuka sambil player berjalan bebas (auto-hide setelah 4 detik)
+        ShowMonologueAuto(monologueInitial, 4.0f);
+    }
+
+    /// <summary>
+    /// Dipanggil oleh Trigger 1 (StormWeatherTrigger) saat disentuh player di jalan setapak.
+    /// Menyebabkan kilat menyambar, guntur menggelegar, dan hujan deras tiba-tiba mengguyur!
+    /// </summary>
+    public void TriggerStormWeather()
+    {
+        if (hasTriggeredStorm) return;
+        hasTriggeredStorm = true;
+
+        StartCoroutine(PlayStormWeatherSequence());
+    }
+
+    private IEnumerator PlayStormWeatherSequence()
+    {
+        // 1. Kilatan Petir Terang
+        yield return StartCoroutine(DoLightningFlash());
+
+        // 2. Suara Guntur Menggelegar
+        if (thunderSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(thunderSound, 1.0f);
+        }
+
+        // 3. Hujan Tiba-Tiba Turun Deras!
+        if (rainParticleSystem != null)
+        {
+            rainParticleSystem.Play(true);
+        }
+
+        if (rainAudioSource != null)
+        {
+            rainAudioSource.volume = 0f;
+            rainAudioSource.Play();
+            StartCoroutine(FadeAudio(rainAudioSource, 0f, 0.85f, 1.2f));
+        }
+
+        // Tetesan air hujan di POV layar/kamera pemain
+        if (cameraRainDrops != null)
+        {
+            cameraRainDrops.SetRainActive(true, 1.2f);
+        }
+
+        // Tebalkan kabut area secara dinamis saat badai hujan deras tiba-tiba mengguyur
+        if (ForestAreaFogZone.Instance != null)
+        {
+            ForestAreaFogZone.Instance.SetStormActive(true, 3.0f);
+        }
+        else if (KarthuliaAtmosphereController.Instance != null)
+        {
+            KarthuliaAtmosphereController.Instance.SetStormFog(true, 3.0f);
+        }
+
+        // 4. Monolog Batin Cuaca Buruk
+        ShowMonologueAuto(monologueStorm, 4.5f);
+
+        // 5. Perbarui Objektif Misi
+        ShowObjective("[!] " + missionObjectiveStorm);
+    }
+
+    private IEnumerator DoLightningFlash()
+    {
+        Light dirLight = RenderSettings.sun;
+        if (dirLight == null)
+        {
+            Light[] lights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+            foreach (var l in lights)
+            {
+                if (l.type == LightType.Directional) { dirLight = l; break; }
+            }
+        }
+
+        float originalIntensity = dirLight != null ? dirLight.intensity : 0.45f;
+        Color originalColor = dirLight != null ? dirLight.color : Color.white;
+
+        if (dirLight != null)
+        {
+            dirLight.intensity = 4.0f;
+            dirLight.color = new Color(0.88f, 0.94f, 1.0f);
+        }
+
+        if (lightningFlashPanel != null)
+        {
+            lightningFlashPanel.alpha = 1f;
+            float elapsed = 0f;
+            while (elapsed < flashDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / flashDuration;
+                lightningFlashPanel.alpha = Mathf.Lerp(1f, 0f, t);
+                if (dirLight != null)
+                {
+                    dirLight.intensity = Mathf.Lerp(4.0f, originalIntensity, t);
+                }
+                yield return null;
+            }
+            lightningFlashPanel.alpha = 0f;
+        }
+
+        if (dirLight != null)
+        {
+            dirLight.intensity = originalIntensity;
+            dirLight.color = originalColor;
+        }
+    }
+
+    /// <summary>
+    /// Dipanggil oleh Trigger 2 (CliffFallTrigger) saat disentuh player di bibir jurang.
+    /// Mengunci kontrol, kamera menunduk lambat, guncangan kamera jatuh hebat dan lama ke jurang dalam,
+    /// pingsan dalam kegelapan total, lalu terbangun di atas dipan kamar rumah warga desa dengan efek
+    /// kedipan mata perlahan (slow eye blinks) dan monolog "Di mana aku?".
+    /// </summary>
+    public void TriggerCliffFall()
+    {
+        if (hasTriggeredCliff) return;
+        hasTriggeredCliff = true;
+        StartCoroutine(PlayCliffFallSequence());
+    }
+
+    private IEnumerator PlayCliffFallSequence()
+    {
+        // 1. Kunci kontrol player
+        SetPlayerMovementActive(false);
+
+        // 2. Monolog panik saat tahu pijakan tanah amblas ke jurang
+        ShowMonologue(monologueCliff);
+
+        // Suara gemuruh tanah & bebatuan longsor
+        if (landslideSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(landslideSound, 1.0f);
+        }
+
+        Vector3 camOriginalLocalPos = playerCamera != null ? playerCamera.transform.localPosition : Vector3.zero;
+
+        // 3. Kamera menunduk ke bawah jurang secara lebih lambat dan menegangkan (1.6 detik)
+        if (playerCamera != null)
+        {
+            initialCameraRotation = playerCamera.transform.localRotation;
+            Quaternion targetLookDown = Quaternion.Euler(lookDownAngle, initialCameraRotation.eulerAngles.y, 0f);
+
+            float lookElapsed = 0f;
+            float slowLookDuration = 1.6f;
+            while (lookElapsed < slowLookDuration)
+            {
+                lookElapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, lookElapsed / slowLookDuration);
+                playerCamera.transform.localRotation = Quaternion.Slerp(initialCameraRotation, targetLookDown, t);
+                yield return null;
+            }
+        }
+
+        // 4. Goyangan Kamera Jatuh Cukup Lama (Terjatuh ke jurang yang tinggi: ~4.8 detik)
+        float fallDuration = 4.8f;
+        float fallElapsed = 0f;
+        Quaternion baseFallRot = playerCamera != null ? playerCamera.transform.localRotation : Quaternion.identity;
+
+        while (fallElapsed < fallDuration)
+        {
+            fallElapsed += Time.deltaTime;
+            float tFall = fallElapsed / fallDuration;
+
+            // Karakter meluncur terperosok ke bawah jurang
+            if (playerTransform != null)
+            {
+                playerTransform.position += (Vector3.down * 6.5f + playerTransform.forward * 2.2f) * Time.deltaTime;
+            }
+
+            // Guncangan & putaran kamera jatuh hebat (seperti berguling/terhempas di bebatuan jurang)
+            if (playerCamera != null)
+            {
+                float shakePitch = Mathf.Sin(fallElapsed * 24f) * 7.5f;
+                float shakeYaw = Mathf.Cos(fallElapsed * 19f) * 5.0f;
+                float shakeRoll = Mathf.Sin(fallElapsed * 13f) * (12f + tFall * 8f); // Berguling miring hingga 20 derajat
+
+                playerCamera.transform.localRotation = Quaternion.Euler(
+                    baseFallRot.eulerAngles.x + shakePitch,
+                    baseFallRot.eulerAngles.y + shakeYaw,
+                    shakeRoll
+                );
+
+                // Getaran posisi kamera (tremor benturan tebing)
+                float jitterX = (Mathf.PerlinNoise(fallElapsed * 28f, 0f) - 0.5f) * 0.22f;
+                float jitterY = (Mathf.PerlinNoise(0f, fallElapsed * 28f) - 0.5f) * 0.32f;
+                float jitterZ = (Mathf.PerlinNoise(fallElapsed * 28f, fallElapsed * 28f) - 0.5f) * 0.22f;
+                playerCamera.transform.localPosition = camOriginalLocalPos + new Vector3(jitterX, jitterY, jitterZ);
+            }
+
+            // Mulai meredup gelap secara halus di detik ke 3.0 hingga hitam pekat total di detik 4.8
+            if (fallElapsed >= 3.0f && fadeBlackPanel != null)
+            {
+                fadeBlackPanel.alpha = Mathf.Clamp01((fallElapsed - 3.0f) / 1.8f);
+            }
+
+            yield return null;
+        }
+
+        // 5. Layar Gelap Gulita Total (Pingsan tidak sadarkan diri)
+        if (fadeBlackPanel != null) fadeBlackPanel.alpha = 1f;
+        if (playerCamera != null) playerCamera.transform.localPosition = camOriginalLocalPos;
+        HideMonologue();
+
+        // Hentikan Hujan & Suara Badai
+        if (rainParticleSystem != null)
+        {
+            rainParticleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+        if (rainAudioSource != null)
+        {
+            rainAudioSource.Stop();
+        }
+        if (cameraRainDrops != null)
+        {
+            cameraRainDrops.SetRainActive(false, 0.1f);
+        }
+
+        // Jeda hening dalam kegelapan total (1.8 detik)
+        yield return new WaitForSeconds(1.8f);
+
+        // 6. Ganti Terrain & Suasana ke Siang Hari Desa saat layar masih gelap gulita
+        EnsureTerrainReferences();
+        if (terrainHutan != null) terrainHutan.SetActive(false);
+        if (terrainDesa != null) terrainDesa.SetActive(true);
+
+        if (villageSpawnPoint == null)
+        {
+            GameObject spObj = GameObject.Find("Target_DesaSpawnPoint");
+            if (spObj != null) villageSpawnPoint = spObj.transform;
+        }
+
+        // Matikan kabut khusus hutan total saat berpindah ke desa
+        try
+        {
+            if (ForestAreaFogZone.Instance != null)
+            {
+                ForestAreaFogZone.Instance.DisableFogForVillage(0.1f);
+            }
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning("[Prologue] DisableFogForVillage warning: " + ex.Message);
+        }
+        RenderSettings.fog = false;
+
+        try
+        {
+            if (KarthuliaAtmosphereController.Instance != null)
+            {
+                KarthuliaAtmosphereController.Instance.SetStormFog(false, 0.1f);
+                KarthuliaAtmosphereController.Instance.SwitchToDayMode();
+            }
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning("[Prologue] SwitchToDayMode warning: " + ex.Message);
+        }
+
+        // 7. Pindahkan Player berbaring di atas Dipan Kayu di dalam Rumah Warga Desa
+        if (villageSpawnPoint != null && playerTransform != null)
+        {
+            CharacterController cc = playerController != null ? playerController.GetComponent<CharacterController>() : null;
+            if (cc != null) cc.enabled = false;
+
+            // Dapatkan posisi aman menapak kokoh di atas lantai kayu rumah warga
+            Vector3 targetSpawnPos = villageSpawnPoint.position;
+            GameObject rumahObj = GameObject.Find("Rumah_Warga_Desa");
+            if (rumahObj != null)
+            {
+                // Lantai panggung berada di Y = rumahObj.position.y + 0.40m.
+                // CharacterController center = 0 height = 2, sehingga posisi Y player harus minimal +1.42m
+                float safeFloorY = rumahObj.transform.position.y + 1.42f;
+                if (targetSpawnPos.y < safeFloorY - 0.15f)
+                {
+                    targetSpawnPos.y = safeFloorY;
+                }
+            }
+
+            playerTransform.position = targetSpawnPos;
+            playerTransform.rotation = villageSpawnPoint.rotation;
+
+            if (cc != null)
+            {
+                cc.enabled = true;
+                cc.Move(Vector3.down * 0.05f); // Lekatkan controller ke lantai
+            }
+
+            // Kamera awal dalam posisi berbaring miring di atas bantal/dipan menatap langit-langit kayu & jendela
+            if (playerCamera != null)
+            {
+                playerCamera.transform.localRotation = Quaternion.Euler(-18f, 25f, 14f);
+            }
+        }
+
+        yield return new WaitForSeconds(0.8f);
+
+        // 8. Efek Berkedip Perlahan (Slow Eye Blinks) & Monolog "Di mana... aku...?"
+        // --- KEDIPAN 1: Mata sayu perlahan membuka sedikit lalu terpejam lagi ---
+        yield return StartCoroutine(FadeBlack(1f, 0.45f, 1.5f)); // Membuka sayu
+        yield return new WaitForSeconds(0.35f);
+        yield return StartCoroutine(FadeBlack(0.45f, 0.92f, 0.8f)); // Terpejam lagi karena pusing
+
+        ShowMonologue(monologueWakeUpVillage);
+        yield return new WaitForSeconds(0.6f);
+
+        // --- KEDIPAN 2: Mata membuka lebih lebar, ruangan kamar rumah warga mulai terlihat jelas ---
+        yield return StartCoroutine(FadeBlack(0.92f, 0.22f, 1.5f));
+        ShowMonologue("Kepalaku sakit sekali... Ini di dalam rumah warga...?");
+        yield return StartCoroutine(FadeBlack(0.22f, 0.50f, 0.6f)); // Flutter kedip cepat
+        yield return new WaitForSeconds(0.3f);
+
+        // --- KEDIPAN 3 & BANGKIT PERLAHAN: Mata membuka penuh dan kamera tegak secara lembut ---
+        Coroutine camRiseRoutine = StartCoroutine(SmoothCameraRise(2.2f));
+        yield return StartCoroutine(FadeBlack(0.50f, 0f, 1.8f)); // Terbuka jernih sempurna!
+        yield return camRiseRoutine;
+
+        ShowMonologueAuto("Seseorang pasti telah menolongku dari jurang itu... Aku harus mencari tahu.", 4.5f);
+
+        // 9. Buka kontrol kembali secara lembut & tampilkan objektif baru
+        SetPlayerMovementActive(true);
+        ShowObjective("[!] " + missionObjective2);
+    }
+
+    private IEnumerator SmoothCameraRise(float duration)
+    {
+        if (playerCamera == null) yield break;
+        Quaternion startRot = playerCamera.transform.localRotation;
+        Quaternion endRot = Quaternion.identity;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, elapsed / duration);
+            playerCamera.transform.localRotation = Quaternion.Slerp(startRot, endRot, t);
+            yield return null;
+        }
+
+        playerCamera.transform.localRotation = endRot;
+    }
+
+    private IEnumerator FadeBlack(float from, float to, float duration)
+    {
+        if (fadeBlackPanel != null)
+        {
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Lerp(from, to, elapsed / duration);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = to;
+        }
+    }
+
+    private IEnumerator FadeAudio(AudioSource source, float from, float to, float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            source.volume = Mathf.Lerp(from, to, elapsed / duration);
+            yield return null;
+        }
+        source.volume = to;
+    }
+
+    private void SetPlayerMovementActive(bool active)
+    {
+        if (playerController != null)
+        {
+            playerController.enabled = active;
+            playerController.locked = !active;
+        }
+
+        if (active)
+        {
+            isProloguePlaying = false;
+            if (GameControll.Instance != null)
+            {
+                GameControll.Instance.StartGameGameplay();
+            }
+        }
+        else
+        {
+            isProloguePlaying = true;
+            if (GameControll.Instance != null)
+            {
+                GameControll.Instance.LockGameplayForCutscene();
+            }
+        }
+    }
+
+    private void ShowMonologue(string text)
+    {
+        if (monologueHideRoutine != null)
+        {
+            StopCoroutine(monologueHideRoutine);
+            monologueHideRoutine = null;
+        }
+
+        if (monologueText != null)
+        {
+            monologueText.text = text;
+            monologueText.gameObject.SetActive(true);
+        }
+    }
+
+    public void ShowMonologueAuto(string text, float duration)
+    {
+        ShowMonologue(text);
+        monologueHideRoutine = StartCoroutine(AutoHideMonologue(duration));
+    }
+
+    private IEnumerator AutoHideMonologue(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        HideMonologue();
+        monologueHideRoutine = null;
+    }
+
+    private void HideMonologue()
+    {
+        if (monologueText != null)
+        {
+            monologueText.text = "";
+            monologueText.gameObject.SetActive(false);
+        }
+    }
+
+    private void ShowObjective(string text)
+    {
+        if (objectiveText != null)
+        {
+            objectiveText.text = text;
+            objectiveText.gameObject.SetActive(true);
+        }
+    }
+
+    #region Procedural Audio Generators
+    private AudioClip CreateProceduralThunderClip()
+    {
+        int sampleRate = 22050;
+        int lengthSamples = sampleRate * 3; // 3 seconds
+        float[] samples = new float[lengthSamples];
+
+        System.Random rnd = new System.Random(42);
+        float lowPass = 0f;
+
+        for (int i = 0; i < lengthSamples; i++)
+        {
+            float t = (float)i / sampleRate;
+            float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+
+            // Filter frekuensi rendah (gemuruh guntur)
+            lowPass = Mathf.Lerp(lowPass, white, 0.08f);
+
+            // Envelope: Ledakan tajam awal lalu meluruh bergelombang
+            float env = 0f;
+            if (t < 0.15f)
+            {
+                env = t / 0.15f * 1.0f;
+            }
+            else
+            {
+                float decay = Mathf.Exp(-(t - 0.15f) * 1.2f);
+                float rumble = 0.7f + 0.3f * Mathf.Sin(t * 14f);
+                env = decay * rumble;
+            }
+
+            samples[i] = Mathf.Clamp(lowPass * env * 1.4f, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("ProceduralThunder", lengthSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateProceduralRainClip()
+    {
+        int sampleRate = 22050;
+        int lengthSamples = sampleRate * 3; // 3 seconds loop
+        float[] samples = new float[lengthSamples];
+
+        System.Random rnd = new System.Random(101);
+        float filter = 0f;
+
+        for (int i = 0; i < lengthSamples; i++)
+        {
+            float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+            filter = Mathf.Lerp(filter, white, 0.22f);
+
+            // Suara rintik hujan deras deras
+            float rainWave = 0.85f + 0.15f * Mathf.Sin((float)i / sampleRate * 4f);
+            samples[i] = filter * 0.35f * rainWave;
+        }
+
+        AudioClip clip = AudioClip.Create("ProceduralHeavyRain", lengthSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateProceduralLandslideClip()
+    {
+        int sampleRate = 22050;
+        int lengthSamples = sampleRate * 2; // 2 seconds
+        float[] samples = new float[lengthSamples];
+
+        System.Random rnd = new System.Random(999);
+        float filter = 0f;
+
+        for (int i = 0; i < lengthSamples; i++)
+        {
+            float t = (float)i / sampleRate;
+            float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+            filter = Mathf.Lerp(filter, white, 0.06f);
+
+            float env = Mathf.Sin(t / 2f * Mathf.PI);
+            samples[i] = filter * env * 0.8f;
+        }
+
+        AudioClip clip = AudioClip.Create("ProceduralLandslide", lengthSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+    #endregion
+}

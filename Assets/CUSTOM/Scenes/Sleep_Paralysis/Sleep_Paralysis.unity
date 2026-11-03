@@ -76306,7 +76306,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &735886457
 Transform:
   m_ObjectHideFlags: 0
@@ -76481,19 +76481,28 @@ MonoBehaviour:
   waypoints: []
   loopWaypoints: 1
   waypointStoppingDistance: 0.8
+  stayInPlace: 0
   wanderRadius: 6
   moveSpeed: 1.5
   waitTimeAtPoint: 2.5
   rotationSpeed: 6
+  stopWhenPlayerNear: 0
+  stopNearPlayerDistance: 2.5
   animator: {fileID: 735886468}
   walkBoolParameter: Walk
+  disableDialogueModal: 1
+  npcTextColor: {r: 1, g: 0.58, b: 0, a: 1}
+  playerTextColor: {r: 1, g: 1, b: 1, a: 1}
   triggerDistance: 2.8
-  triggerOnProximity: 1
-  triggerOnTouch: 1
+  triggerOnProximity: 0
+  triggerOnTouch: 0
   triggerOnClick: 1
   dialogueCooldown: 4
   leaveDistanceToResume: 4.5
   playerTransform: {fileID: 0}
+  proximityDefaultApplied: 0
+  mabokSetupApplied_v4: 0
+  subtitleModeDefaultApplied_v5: 0
   lookAtPlayerWhileTalking: 1
   lookAtTurnSpeed: 6
   sequenceMode: 0
@@ -76521,6 +76530,10 @@ MonoBehaviour:
   onDialogueEnd:
     m_PersistentCalls:
       m_Calls: []
+  currentDestination: {x: 0, y: 0, z: 0}
+  initialSpawnPosition: {x: 0, y: 0, z: 0}
+  walkAnimSpeed: 1
+  minStepDistance: 1
 --- !u!1 &735886466
 GameObject:
   m_ObjectHideFlags: 0

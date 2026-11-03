@@ -22,6 +22,8 @@ Use these documents as project context:
 - `docs/STORY_AND_SLEEP_PARALYSIS_FLOW.md` — canonical story/cutscene flow.
 - `docs/SCENE_AND_ENVIRONMENT_GUIDELINES.md` — rules for creating/modifying environments and scenes.
 - `docs/AGENT_WORKFLOW.md` — required workflow for investigating, modifying, and verifying changes.
+- `Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md` — questionnaire and reusable AI prompt template for generating scene storylines.
+- `Assets/CUSTOM/Story/Story_Karhutla.md` — canonical storyline and sequence beats for Karhutla.
 
 If the actual Unity project conflicts with a document, **the actual project state is authoritative**. Update the relevant documentation after confirming the new behavior.
 
@@ -92,6 +94,8 @@ These are the project's custom additions and orchestration layer. Examples:
 - `TargetDetector`
 - `RandomWalker`
 - `CatMeow`
+- `KarhutlaStoryPrologue`
+- `CliffFallTrigger`
 - advertising/reward scripts
 - navigation helper scripts
 
@@ -406,3 +410,62 @@ For cross-platform deployment across Mobile (Android/iOS) and Desktop (PC/Mac/St
    - Set `Screen.sleepTimeout = SleepTimeout.NeverSleep` so the screen does not lock during slow cutscenes or stealth hide moments.
 4. **Runtime Controller:**
    - Runtime graphics enforcement is managed by `Assets/CUSTOM/Script/Graphics/HorrorGraphicsManager.cs`.
+
+### 14.4 Terrain 100x100m & Nature Asset Specifications
+- **Terrain Sizing Standards:**
+  - 50x50m (`X: -25, Y: -0.05, Z: -25`) for enclosed indoor scenes.
+  - 100x100m (`X: -50, Y: -0.05, Z: -50`) for outdoor forest levels (*Karthulia, Kampung Gajah, Hutan*).
+- **Mandatory Optimization Parameters:** `heightmapResolution = 129`, `pixelError = 5.0 - 6.0`, `basemapDistance = 80m - 85m`, `treeBillboardDistance = 30m - 35m`, `treeDistance = 100m`, `shadowCastingMode = Off`.
+- **Standard Nature Collection (`Assets/CUSTOM/prefab/Nature/`):**
+  - **Tab 'Paint Trees' (`TreePrototype[]`)**:
+    1. `Pohon_1_Beringin_Tinggi_Lebat` (Tall banyan, dense foliage & aerial roots)
+    2. `Pohon_2_Sedang_Rimba` (Medium forest tree, ~3m, slightly taller than player)
+    3. `Pohon_3_Rendah_Semai` (Low sapling tree, ~0.65m, knee height of player)
+    4. `Pohon_4_Tinggi_Mati_Ranting` (Tall dead tree, ~9.8m, bare crooked branches, no leaves)
+    5. `Pohon_5_Tinggi_Hangus_Terbakar` (Tall dead tree, ~8.8m, charred black from Karhutla wildfire)
+    6. `Pohon_6_Tumbang_Tergeletak` (Fallen dead log, ~6.8m horizontal on ground)
+  - **Tab 'Paint Details' (`DetailPrototype[]`)**:
+    1. `Semak_1_Rimbun` (Dense leafy bush)
+    2. `Ranting_2_Gugur_Tanah` (Fallen twigs / branches on ground)
+    3. `Rumput_3_Bergoyang` (Waving grass clump with `GrassWindSway.cs`)
+    4. `Bunga_4_Hutan_Liar` (Wild forest blossoms with dual submesh)
+    5. `Batu_5_Kecil_Hutan` (Small forest rocks / pebbles)
+- **Editor Tooling & Terrain Palette Registration:**
+  - `Horror Tools -> Nature -> Register 6 Trees & 5 Details to Active Terrain Palette`: Registers all 6 trees into tab "Paint Trees" and 5 props into tab "Paint Details" of the active scene Terrain so level designers can paint them immediately with native Unity brushes.
+  - `Horror Tools -> Nature -> Build Nature & Populate Karthulia 100x100`: Builds/refreshes all 11 models, registers palettes, and scatters foliage organically on 100x100 terrain.
+  - Auto-registered on scene reload/compilation for `Karthulia`.
+
+---
+
+## 15. Scene Storyline & Narrative Architecture (`Assets/CUSTOM/Story/`)
+
+Each gameplay scene possesses a dedicated narrative specification document in `Assets/CUSTOM/Story/` establishing lore, objectives, dialogue/monologue, and cinematic sequence beats.
+
+### 15.1 Core Narrative Documents
+- **`Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md`**: Master prompt template and 7-item design questionnaire used to author consistent storyline documents for any scene (*Karhutla, Gua Jepang, Kampung Gajah, Morgue, School*).
+- **`Assets/CUSTOM/Story/Story_Karhutla.md`**: Canonical narrative and sequence script for Karhutla (*Prolog Badai di Shelter -> Sambaran Petir -> Misi Cari Tempat Aman -> Ujung Jurang & Terjatuh -> Terbangun di Desa Gambut*).
+
+### 15.2 Story Sequence Scripts & Triggers
+Located under `Assets/CUSTOM/Script/Story/`:
+- **`KarhutlaStoryPrologue.cs`**: Orchestrates monologue subtitles, full-screen lightning flash, controller locking/unlocking, top-left objective HUD (`Text_ObjectiveMisi`), smooth camera look-down towards the abyss, and black fade transitions.
+- **`CliffFallTrigger.cs`**: Trigger component attached to cliff edge cube (`Cube_Jurang_Trigger`).
+### 15.3 Mandatory Part-by-Part Technical Workflow
+When generating or developing any new scene, AI agents and developers must adhere to the discrete 4-part flow:
+1. **Bagian 1 (Prologue)**: Player spawns in starting point with locked controls; display silent inner monologue; trigger an environmental threat event (lightning, blackout, door slam); unlock controls; display top-left objective HUD (`[!] Mencari Tempat Aman`); place transition cube trigger (cliff/door) with look-down dramatic camera angle before Fade to Black.
+2. **Bagian 2 (Entry Area & First Contact)**: Player arrives in main area; atmosphere changes; meet first NPC or discover first lore clue.
+3. **Bagian 3 (Exploration & Lore Documents)**: Collecting 5–10 lore papers revealing past tragedy; key and cupboard puzzles.
+4. **Bagian 4 (Main Ghost Terror & Exit Door)**: Ghost patrol/chase sequence across the 50x50 terrain; unlock exit door to finish level.
+
+The editor window `HorrorSceneCreatorWindow.cs` automatically reminds the user of this workflow and generates a starter `Story_<SceneName>.md` document when creating any new level scene.
+
+### 15.4 Mandatory Post-Generation Storyline Interview Protocol
+Immediately after generating or creating any new scene, AI agents **must proactively interview the user** to establish the storyline for that scene by asking the 7 canonical questions from `Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md`:
+1. *Premis & Latar Belakang:* Apa misteri dan sejarah masa lalu lokasi ini?
+2. *Karakter Pemain:* Siapa pemain dan tujuannya di sana?
+3. *Sosok Gaib Utama:* Siapa hantu utama yang meneror?
+4. *Prolog Bagian 1:* Di mana titik awal pemain berdiri dan apa monolog batin awalnya?
+5. *Pemicu Lingkungan:* Apa peristiwa awal (petir, lampu padam, gemuruh, dll.)?
+6. *Misi Pertama:* Apa teks objektif pojok kiri atas?
+7. *Trigger Transisi:* Apa rintangan yang membawa pemain ke area utama (jurang, pintu darurat, lantai jebol)?
+
+**Note on Format:** Always present these storyline questions to the user as interactive multiple-choice options (with recommended options first) so the user can effortlessly select answers without typing from scratch.

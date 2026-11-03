@@ -8,29 +8,29 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/HorrorEyes/HE Project/Scenes/GameStartScene.unity
     guid: 5c5d2b6b5ab11f342bf616e6eeeb7a59
-  - enabled: 1
+  - enabled: 0
     path: Assets/HorrorEyes/HE Project/Scenes/MainMenu.unity
     guid: 899bf94443b21a941936949159cc2530
   - enabled: 1
     path: Assets/HorrorEyes/HE Project/Scenes/LoadScene.unity
     guid: 9c1efd5d657f62e4baacb6015c2865d9
-  - enabled: 1
+  - enabled: 0
     path: Assets/CUSTOM/Scenes/Morgue/Morgue.unity
     guid: c52f59e4d9ae3df4e90645383159696f
-  - enabled: 1
+  - enabled: 0
     path: Assets/CUSTOM/Scenes/School_Demo/School_Demo.unity
     guid: 0c4e67308727d1744bd490bb42d3cc90
-  - enabled: 1
+  - enabled: 0
     path: Assets/CUSTOM/Scenes/Gua_Jepang/Gua_Jepang.unity
     guid: da32445cb58fd4e82bb487325b16b430
-  - enabled: 1
+  - enabled: 0
     path: Assets/CUSTOM/Scenes/Kampung_Gajah/Kampung_Gajah.unity
     guid: c0dfac0fe01af4161b9b0279e4502ea8
-  - enabled: 1
-    path: Assets/CUSTOM/Scenes/Hutan/Hutan.unity
-    guid: e5ff99b5cc1154b4ca7cc50d44bf9b01
-  - enabled: 1
+  - enabled: 0
     path: Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity
     guid: 82d70413714af409187b1ffd677e6def
+  - enabled: 0
+    path: Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity
+    guid: 9cba55dda684348e1a5bc4dc4dd218df
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

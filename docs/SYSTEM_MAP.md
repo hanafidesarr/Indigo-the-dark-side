@@ -133,3 +133,10 @@ These appear to support project-specific navigation/testing behavior. Do not int
 Custom advertising scripts include banner, interstitial, rewarded, initialization, reward panel, and stamina UI behavior.
 
 Treat advertising as a separate subsystem. Avoid coupling core horror gameplay directly to ad implementation when a controller/event boundary can be used.
+
+## 11. Story & Prologue Sequences (`Assets/CUSTOM/Story/` & `Script/Story/`)
+
+Custom narrative orchestration for gameplay levels:
+- `KarhutlaStoryPrologue`: Orchestrates opening story beats (monologues, lightning flash screen effect, controller lock/unlock, objective HUD, camera look-down towards cliff, and fade to black).
+- `CliffFallTrigger`: Box collider trigger component communicating with the story prologue manager.
+- Story design documentation: `Assets/CUSTOM/Story/Story_Karhutla.md` and `Assets/CUSTOM/Story/STORY_PROMPT_TEMPLATE.md`.
