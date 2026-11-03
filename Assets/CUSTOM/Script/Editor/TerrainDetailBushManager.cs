@@ -118,10 +118,10 @@ public static class TerrainDetailBushManager
                 dp.prototype = prefab;
                 dp.useInstancing = true;
                 dp.renderMode = DetailRenderMode.VertexLit;
-                dp.minWidth = 1.0f;
-                dp.maxWidth = 1.4f;
-                dp.minHeight = 1.0f;
-                dp.maxHeight = 1.4f;
+                dp.minWidth = 0.08f;
+                dp.maxWidth = 0.12f;
+                dp.minHeight = 0.08f;
+                dp.maxHeight = 0.12f;
                 dp.noiseSpread = 0.2f;
                 dp.healthyColor = Color.white;
                 dp.dryColor = new Color(0.88f, 0.92f, 0.85f, 1f);

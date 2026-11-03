@@ -83,9 +83,9 @@ public class HorrorGraphicsManager : MonoBehaviour
         // Flashlight MUST cast shadows so light does not leak through walls/doors.
         // But shadow distance must be capped at 25-30m so indoor corridor rendering is ultra-fast.
 #if UNITY_ANDROID || UNITY_IOS
-        QualitySettings.shadows = ShadowQuality.HardOnly; // Hard shadows are ~40% lighter on mobile GPU
+        QualitySettings.shadows = ShadowQuality.All; // Soft shadows aktif untuk karakter
         QualitySettings.shadowResolution = ShadowResolution.Low;
-        QualitySettings.shadowDistance = 25f;
+        QualitySettings.shadowDistance = 20f; // Fokus jarak dekat (20m) di sekitar karakter
         QualitySettings.shadowCascades = 1;
         QualitySettings.pixelLightCount = 1; // Flashlight (1) utama saja di mobile
         QualitySettings.antiAliasing = 0;   // Disable MSAA on high-DPI screens (huge fillrate boost)

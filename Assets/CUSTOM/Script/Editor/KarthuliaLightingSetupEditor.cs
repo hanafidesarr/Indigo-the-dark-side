@@ -139,8 +139,8 @@ public static class KarthuliaLightingSetupEditor
                     }
                 }
             }
-            skyboxMat.SetFloat("_Exposure", 0.72f);
-            skyboxMat.SetColor("_Tint", new Color(0.68f, 0.74f, 0.82f, 0.5f));
+            skyboxMat.SetFloat("_Exposure", 0.22f); // Langit malam mendung gelap pekat
+            skyboxMat.SetColor("_Tint", new Color(0.25f, 0.28f, 0.35f, 0.5f));
             skyboxMat.SetFloat("_Rotation", 0f);
             EditorUtility.SetDirty(skyboxMat);
 
@@ -148,7 +148,7 @@ public static class KarthuliaLightingSetupEditor
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
         }
 
-        // 3. Setup Directional Light (Moonlight - Suasana Mendung Gelap)
+        // 3. Setup Directional Light (Moonlight - Redup Sangat Minim, Fokus ke Senter Player)
         GameObject moonGO = GameObject.Find("Directional Light (Moonlight)");
         if (moonGO == null)
         {
@@ -180,26 +180,27 @@ public static class KarthuliaLightingSetupEditor
         if (moonLight == null) moonLight = moonGO.AddComponent<Light>();
 
         moonLight.type = LightType.Directional;
-        moonLight.color = new Color(0.48f, 0.56f, 0.70f, 1f); // Cahaya rembulan mendung terbiaskan awan tebal
-        moonLight.intensity = 0.38f;
-        moonLight.shadows = LightShadows.Hard; // Hard shadows jauh lebih ringan di mobile GPU
-        moonLight.shadowStrength = 0.82f;
-        moonLight.shadowBias = 0.05f;
+        moonLight.color = new Color(0.40f, 0.48f, 0.62f, 1f); // Cahaya rembulan dingin redup
+        moonLight.intensity = 0.08f; // Diredupkan agar Spotlight senter player menjadi cahaya utama!
+        moonLight.shadows = LightShadows.Soft; // Soft shadows lembut khusus karakter pemain, NPC & ghost
+        moonLight.shadowStrength = 0.35f; // Bayangan lembut samar, tidak hitam legam
+        moonLight.shadowBias = 0.08f;
         moonLight.shadowNormalBias = 0.4f;
+        moonLight.shadowResolution = LightShadowResolution.Low;
 
         RenderSettings.sun = moonLight;
 
-        // 4. Setup RenderSettings Atmosphere (Fog & Trilight Ambient Mendung Malam)
+        // 4. Setup RenderSettings Atmosphere (Deep Dark Fog & Near-Black Ambient)
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.10f, 0.12f, 0.17f, 1f);     // Pantulan langit mendung gelap
-        RenderSettings.ambientEquatorColor = new Color(0.05f, 0.06f, 0.08f, 1f); // Kabut cakrawala gelap
-        RenderSettings.ambientGroundColor = new Color(0.025f, 0.022f, 0.02f, 1f);// Tanah gambut basah hitam
-        RenderSettings.ambientIntensity = 1.0f;
+        RenderSettings.ambientSkyColor = new Color(0.020f, 0.024f, 0.035f, 1f);     // Pantulan langit mendung gelap pekat
+        RenderSettings.ambientEquatorColor = new Color(0.010f, 0.012f, 0.016f, 1f); // Kabut cakrawala gelap pekat
+        RenderSettings.ambientGroundColor = new Color(0.003f, 0.003f, 0.003f, 1f); // Tanah gambut basah hitam
+        RenderSettings.ambientIntensity = 0.40f;
 
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.040f; // Area berkabut tebal atmosferik
-        RenderSettings.fogColor = new Color(0.042f, 0.052f, 0.068f, 1f); // Kabut malam indigo-arang
+        RenderSettings.fogDensity = 0.075f; // Kabut sangat tebal terlihat jelas di depan pandangan player
+        RenderSettings.fogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Kabut abu-indigo malam atmosferik
 
         // 4b. Setup Kabut Khusus Hutan & Puncak Gunung Mengelilingi Lembah
         GameObject hutanGO = GameObject.Find("Terrain_Hutan_Karthulia");

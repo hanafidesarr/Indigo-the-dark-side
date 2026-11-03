@@ -14,18 +14,18 @@ public class ForestAreaFogZone : MonoBehaviour
     [Header("=== TARGET PLAYER ===")]
     public Transform playerTransform;
 
-    [Header("=== KABUT KHUSUS HUTAN ===")]
+    [Header("=== KABUT KHUSUS HUTAN (DARK HORROR OPTIMIZED) ===")]
     [Tooltip("Kepadatan kabut normal saat di dalam hutan")]
-    public float forestFogDensity = 0.052f; // Ditingkatkan agar kabut tebal berasa banyak di dalam hutan
+    public float forestFogDensity = 0.075f; // Kabut tebal & jelas di depan pandangan player
 
     [Tooltip("Kepadatan kabut sangat pekat saat badai petir dan hujan deras")]
-    public float stormFogDensity = 0.078f; // Ditingkatkan agar saat badai kabut sangat pekat
+    public float stormFogDensity = 0.095f; // Sangat tebal saat badai
 
-    [Tooltip("Warna kabut malam hutan indigo-arang")]
-    public Color forestFogColor = new Color(0.052f, 0.062f, 0.082f, 1f);
+    [Tooltip("Warna kabut malam hutan atmosferik")]
+    public Color forestFogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Terlihat jelas saat disorot senter player
 
     [Tooltip("Warna kabut badai hujan")]
-    public Color stormFogColor = new Color(0.040f, 0.050f, 0.070f, 1f);
+    public Color stormFogColor = new Color(0.030f, 0.038f, 0.050f, 1f);
 
     [Header("=== STATUS AREA ===")]
     public bool isInsideForest = true;

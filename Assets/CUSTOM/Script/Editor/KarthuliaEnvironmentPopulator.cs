@@ -619,7 +619,7 @@ public static class KarthuliaEnvironmentPopulator
         return count;
     }
 
-    private static void CreateCleanLogBench(Transform parent, string name, Vector3 pos, Quaternion rot, Terrain terrain, Material woodMat)
+    public static void CreateCleanLogBench(Transform parent, string name, Vector3 pos, Quaternion rot, Terrain terrain, Material woodMat)
     {
         float gy = terrain.SampleHeight(pos) + terrain.transform.position.y;
         GameObject bench = new GameObject(name);
@@ -652,7 +652,7 @@ public static class KarthuliaEnvironmentPopulator
         bc.center = new Vector3(0f, 0.22f, 0f);
     }
 
-    private static void CreateCleanFirewoodStack(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat, Material burntMat)
+    public static void CreateCleanFirewoodStack(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat, Material burntMat)
     {
         float gy = terrain.SampleHeight(pos) + terrain.transform.position.y;
         GameObject stack = new GameObject(name);
@@ -684,7 +684,7 @@ public static class KarthuliaEnvironmentPopulator
         bc.center = new Vector3(0f, 0.22f, 0f);
     }
 
-    private static void CreateCleanCrateStack(Transform parent, string name, Vector3 pos, Terrain terrain, GameObject boxPrefab, Material woodMat)
+    public static void CreateCleanCrateStack(Transform parent, string name, Vector3 pos, Terrain terrain, GameObject boxPrefab, Material woodMat)
     {
         float gy = terrain.SampleHeight(pos) + terrain.transform.position.y;
         GameObject stack = new GameObject(name);
@@ -724,7 +724,7 @@ public static class KarthuliaEnvironmentPopulator
         bc.center = new Vector3(0f, 0.62f, 0f);
     }
 
-    private static void CreateCleanLanternPost(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat)
+    public static void CreateCleanLanternPost(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat)
     {
         float gy = terrain.SampleHeight(pos) + terrain.transform.position.y;
         GameObject postGO = new GameObject(name);
@@ -773,7 +773,7 @@ public static class KarthuliaEnvironmentPopulator
         flf.flickerSpeed = 3.5f;
     }
 
-    private static void CreateCleanWarningSign(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat)
+    public static void CreateCleanWarningSign(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat)
     {
         float gy = terrain.SampleHeight(pos) + terrain.transform.position.y;
         GameObject sign = new GameObject(name);
@@ -806,7 +806,7 @@ public static class KarthuliaEnvironmentPopulator
         bc.center = new Vector3(0f, 0.85f, 0f);
     }
 
-    private static void CreateCleanFallenTrunk(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat)
+    public static void CreateCleanFallenTrunk(Transform parent, string name, Vector3 pos, Terrain terrain, Material woodMat)
     {
         float gy = terrain.SampleHeight(pos) + terrain.transform.position.y;
         GameObject log = GameObject.CreatePrimitive(PrimitiveType.Cylinder);

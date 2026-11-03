@@ -15,17 +15,17 @@ public class KarthuliaAtmosphereController : MonoBehaviour
 
     public static KarthuliaAtmosphereController Instance { get; private set; }
 
-    [Header("=== NIGHT SETTINGS (HUTAN) ===")]
+    [Header("=== NIGHT SETTINGS (HUTAN - DARK HORROR OPTIMIZED) ===")]
     public Material nightSkyboxMaterial;
-    public Color nightSkyAmbient = new Color(0.12f, 0.14f, 0.22f, 1f);
-    public Color nightEquatorAmbient = new Color(0.06f, 0.07f, 0.09f, 1f);
-    public Color nightGroundAmbient = new Color(0.03f, 0.025f, 0.02f, 1f);
-    public Color nightFogColor = new Color(0.052f, 0.062f, 0.082f, 1f);
-    public float nightFogDensity = 0.052f; // Area hutan berkabut tebal atmosferik
-    public Color stormFogColor = new Color(0.040f, 0.050f, 0.070f, 1f);
-    public float stormFogDensity = 0.078f; // Kabut sangat tebal saat badai hujan deras
-    public Color moonColor = new Color(0.60f, 0.72f, 0.90f, 1f);
-    public float moonIntensity = 0.45f;
+    public Color nightSkyAmbient = new Color(0.020f, 0.024f, 0.035f, 1f); // Gelap pekat, fokus ke senter player
+    public Color nightEquatorAmbient = new Color(0.010f, 0.012f, 0.016f, 1f);
+    public Color nightGroundAmbient = new Color(0.003f, 0.003f, 0.003f, 1f); // Tanah gambut hitam pekat
+    public Color nightFogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Kabut malam tebal atmosferik yang terlihat jelas
+    public float nightFogDensity = 0.075f; // Kabut sangat tebal di depan pandangan player
+    public Color stormFogColor = new Color(0.030f, 0.038f, 0.050f, 1f);
+    public float stormFogDensity = 0.095f; // Sangat pekat saat badai hujan
+    public Color moonColor = new Color(0.40f, 0.48f, 0.62f, 1f);
+    public float moonIntensity = 0.06f; // Bulan sangat redup, spotlight senter player jadi cahaya utama!
     public Vector3 moonRotation = new Vector3(42f, -45f, 0f);
 
     [Header("=== DAY SETTINGS (DESA) ===")]
@@ -120,20 +120,20 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
         }
 
-        // 2. Trilight Ambient
+        // 2. Trilight Ambient Gelap Gulita
         RenderSettings.ambientMode = AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = nightSkyAmbient;
         RenderSettings.ambientEquatorColor = nightEquatorAmbient;
         RenderSettings.ambientGroundColor = nightGroundAmbient;
-        RenderSettings.ambientIntensity = 1f;
+        RenderSettings.ambientIntensity = 0.35f;
 
-        // 3. Fog Malam
+        // 3. Fog Malam Hitam Arang
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = nightFogColor;
         RenderSettings.fogDensity = nightFogDensity;
 
-        // 4. Directional Light (Moonlight)
+        // 4. Directional Light (Moonlight - Redup Minim)
         EnsureMainLight();
         if (mainLight != null)
         {
@@ -141,7 +141,7 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             mainLight.color = moonColor;
             mainLight.intensity = moonIntensity;
             mainLight.shadows = LightShadows.Soft;
-            mainLight.shadowStrength = 0.85f;
+            mainLight.shadowStrength = 0.30f;
             RenderSettings.sun = mainLight;
         }
     }

@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Mengatur Alur Cerita & Prolog untuk Episode Karthulia:
@@ -103,6 +105,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private bool isProloguePlaying = false;
     private Coroutine monologueHideRoutine;
 
+    private readonly List<GameObject> cachedHutanObjects = new List<GameObject>();
+    private readonly List<GameObject> cachedDesaObjects = new List<GameObject>();
+    private bool hasCachedZoneObjects = false;
+
     public bool IsProloguePlaying() => isProloguePlaying;
 
     private void Awake()
@@ -111,6 +117,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         EnsureUIReferences();
         EnsureWeatherSystem();
         EnsureTerrainReferences();
+        CacheZoneObjects();
+        ApplyDarkForestLightingRuntime();
     }
 
     public void EnsureTerrainReferences()
@@ -126,8 +134,159 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
     }
 
+    private void CacheZoneObjects()
+    {
+        if (hasCachedZoneObjects) return;
+        hasCachedZoneObjects = true;
+
+        if (villageSpawnPoint == null)
+        {
+            GameObject spObj = GameObject.Find("Target_DesaSpawnPoint");
+            if (spObj != null) villageSpawnPoint = spObj.transform;
+        }
+
+        string[] hutanNames = new string[]
+        {
+            "Environment_ForestGroundMist",
+            "Perimeter_Gunung_Tinggi",
+            "Cube_Shelter_Placeholder",
+            "Floor_Shelter_Platform",
+            "Cube_Storm_Trigger",
+            "Cube_Jurang_Trigger",
+            "Pagar_Jalan_Hutan",
+            "Campfire",
+            "Campfire_ApiUnggun_Besar",
+            "Zone_ForestAreaFog",
+            "Zona1_Basecamp_Shelter",
+            "Zona2_Tong_Pembakar_Hutan",
+            "Zona3_Puncak_Jurang_Amblas",
+            "Pertigaan_Jalan_Bukit"
+        };
+        foreach (var n in hutanNames)
+        {
+            GameObject go = GameObject.Find(n);
+            if (go != null && !cachedHutanObjects.Contains(go)) cachedHutanObjects.Add(go);
+        }
+
+        string[] desaNames = new string[]
+        {
+            "Rumah_Warga_Desa",
+            "Fitur_Air_Desa",
+            "Sawah_Berundak_Karthulia",
+            "Kolam_Ikan_Warga",
+            "Locked_Door_To_Exit",
+            "Door",
+            "Interact_Cupboard",
+            "Key_School_Exit",
+            "EnemyWayPoints",
+            "WinTrigger"
+        };
+        foreach (var n in desaNames)
+        {
+            GameObject go = GameObject.Find(n);
+            if (go != null && !cachedDesaObjects.Contains(go)) cachedDesaObjects.Add(go);
+        }
+    }
+
+    public void SetZoneActive(bool isHutan)
+    {
+        EnsureTerrainReferences();
+        CacheZoneObjects();
+
+        if (terrainHutan != null) terrainHutan.SetActive(isHutan);
+        if (terrainDesa != null) terrainDesa.SetActive(!isHutan);
+
+        foreach (var go in cachedHutanObjects)
+        {
+            if (go != null) go.SetActive(isHutan);
+        }
+
+        foreach (var go in cachedDesaObjects)
+        {
+            if (go != null) go.SetActive(!isHutan);
+        }
+    }
+
+    public void ApplyDarkForestLightingRuntime()
+    {
+        // 1. Skybox Malam Pekat & Dingin
+        if (RenderSettings.skybox != null)
+        {
+            RenderSettings.skybox.SetFloat("_Exposure", 0.18f);
+            RenderSettings.skybox.SetColor("_Tint", new Color(0.18f, 0.20f, 0.26f, 0.5f));
+        }
+
+        // 2. Ambient Trilight Gelap Gulita (Fokus Senter Player)
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.015f, 0.018f, 0.025f, 1f);     // Sangat gelap
+        RenderSettings.ambientEquatorColor = new Color(0.008f, 0.010f, 0.012f, 1f);
+        RenderSettings.ambientGroundColor = new Color(0.002f, 0.002f, 0.002f, 1f); // Tanah hitam pekat
+        RenderSettings.ambientIntensity = 0.35f;
+
+        // 3. Fog Malam Tebal & Terlihat Jelas di Arah Pandang Player
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Kabut tebal atmosferik abu-indigo yang terlihat jelas
+        RenderSettings.fogDensity = 0.075f; // Sangat tebal (jarak pandang kabut ~18-22 meter)
+
+        // Pastikan partikel kabut dinamis di depan pandangan player aktif
+        PlayerFollowFog followFog = Object.FindFirstObjectByType<PlayerFollowFog>();
+        if (followFog != null)
+        {
+            followFog.gameObject.SetActive(true);
+            followFog.forwardOffset = 5.0f;
+            followFog.groundYOffset = 0.85f;
+            followFog.ApplyOptimizedFogSettings();
+        }
+
+        // 4. Directional Light (Moonlight) Redup Sangat Minim & Spotlight Senter Terang
+        Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var l in allLights)
+        {
+            if (l.type == LightType.Directional)
+            {
+                l.intensity = 0.06f; // Siluet redup samar-samar pada bukit/pohon atas
+                l.color = new Color(0.40f, 0.48f, 0.62f, 1f);
+                l.shadows = LightShadows.Soft;
+                l.shadowStrength = 0.30f;
+                RenderSettings.sun = l;
+            }
+            else if (l.type == LightType.Spot)
+            {
+                // Senter Player: Sumber cahaya utama yang menembus kegelapan
+                l.range = 22f;
+                l.intensity = 2.4f;
+                l.shadows = LightShadows.None;
+            }
+        }
+
+        // 5. Kamera: Far clip plane dipangkas ke 50m
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var cam in cameras)
+        {
+            if (cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
+            cam.farClipPlane = 50f;
+        }
+
+        // 6. Terrain Hutan: Detail rumput hanya 18m sesuai radius senter
+        Terrain[] terrains = FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var t in terrains)
+        {
+            if (t.name.Contains("Hutan"))
+            {
+                t.detailObjectDistance = 18f;
+                t.treeDistance = 50f;
+                t.treeBillboardDistance = 14f;
+                t.heightmapPixelError = 12f;
+                t.basemapDistance = 35f;
+            }
+        }
+    }
+
     private void Start()
     {
+        SetZoneActive(true); // Aktifkan Hutan saja saat awal, nonaktifkan Desa agar HP bebas lag
+        ApplyDarkForestLightingRuntime(); // Terapkan suasana hutan malam gelap gulita saat play
         StartCoroutine(PlayPrologueSequence());
     }
 
@@ -706,9 +865,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         yield return new WaitForSeconds(1.8f);
 
         // 6. Ganti Terrain & Suasana ke Siang Hari Desa saat layar masih gelap gulita
-        EnsureTerrainReferences();
-        if (terrainHutan != null) terrainHutan.SetActive(false);
-        if (terrainDesa != null) terrainDesa.SetActive(true);
+        SetZoneActive(false); // Nonaktifkan Hutan total, aktifkan Desa & props desa
 
         if (villageSpawnPoint == null)
         {

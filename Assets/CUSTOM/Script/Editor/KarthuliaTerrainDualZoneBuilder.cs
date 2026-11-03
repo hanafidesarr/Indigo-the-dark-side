@@ -48,7 +48,6 @@ public static class KarthuliaTerrainDualZoneBuilder
             }
 
             bool needsRebuild = hutanT == null || hutanT.terrainData == null || 
-                                hutanT.terrainData.size.x != 200f || hutanT.terrainData.size.z != 200f ||
                                 desaT == null || desaT.terrainData == null || desaCount > 1;
 
             if (needsRebuild)

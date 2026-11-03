@@ -18,10 +18,10 @@ public class PlayerFollowFog : MonoBehaviour
 
     [Header("=== POSISI EMITTER (IKUTI PLAYER) ===")]
     [Tooltip("Jarak emitter agak condong ke depan arah pandang player")]
-    public float forwardOffset = 4.5f;
+    public float forwardOffset = 5.0f;
 
-    [Tooltip("Ketinggian kabut merayap di atas tanah")]
-    public float groundYOffset = 0.4f;
+    [Tooltip("Ketinggian kabut melayang di depan pandangan player")]
+    public float groundYOffset = 0.85f;
 
     [Header("=== BATAS AREA HUTAN ===")]
     public float maxForestX = 250f;
@@ -111,19 +111,19 @@ public class PlayerFollowFog : MonoBehaviour
         main.playOnAwake = true;
         main.startLifetime = new ParticleSystem.MinMaxCurve(6.0f, 9.0f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.45f);
-        main.startSize = new ParticleSystem.MinMaxCurve(8.0f, 13.0f); // Gumpalan kabut besar lembut
-        main.startColor = new Color(0.85f, 0.90f, 1.0f, 0.16f);       // Transparansi lembut anti-overdraw
+        main.startSize = new ParticleSystem.MinMaxCurve(9.0f, 15.0f); // Gumpalan kabut tebal bervolume
+        main.startColor = new Color(0.80f, 0.86f, 0.95f, 0.28f);       // Terlihat jelas & berkabut tebal di depan senter
         main.simulationSpace = ParticleSystemSimulationSpace.World;    // Melayang alami saat player berjalan
-        main.maxParticles = 24;                                       // Sangat ringan! Hanya 24 partikel maksimal
+        main.maxParticles = 28;                                       // Ringan & optimal untuk mobile
 
         var emission = fogParticleSystem.emission;
-        emission.rateOverTime = 3.5f; // Cukup 3-4 partikel per detik
+        emission.rateOverTime = 4.5f;
 
         var shape = fogParticleSystem.shape;
         shape.shapeType = ParticleSystemShapeType.Donut;
-        shape.radius = 16.0f;       // Lingkup kabut mengelilingi player hingga 16 meter
-        shape.donutRadius = 3.0f;   // Lubang tengah 3 meter agar tidak langsung menempel di lensa kamera
-        shape.scale = new Vector3(1f, 0.25f, 1f); // Pipih merayap di tanah
+        shape.radius = 15.0f;       // Lingkup kabut mengelilingi player hingga 15 meter
+        shape.donutRadius = 2.5f;   // Lubang tengah 2.5 meter agar tidak menempel langsung di lensa
+        shape.scale = new Vector3(1f, 0.70f, 1f); // Bervolume 3D setinggi tubuh player
 
         var vel = fogParticleSystem.velocityOverLifetime;
         vel.enabled = true;
