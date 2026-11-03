@@ -125,6 +125,9 @@ public class NPCWandererDialogue : MonoBehaviour
     private GameObject subtitleContainerObj;
     private Text npcSubtitleText;
     private Text playerSubtitleText;
+    private Text nextSubtitleText;
+    private GameObject nextButtonObj;
+    private Coroutine pulseNextCoroutine;
     private int dialogueStartFrame = -1;
     private int lastAdvanceFrame = -1;
 
@@ -626,7 +629,6 @@ public class NPCWandererDialogue : MonoBehaviour
     {
         if (isTalking)
         {
-            AdvanceDialogue();
             return;
         }
 
@@ -715,78 +717,166 @@ public class NPCWandererDialogue : MonoBehaviour
                 if (npcT != null) npcSubtitleText = npcT.GetComponent<Text>();
                 Transform plyT = subtitleContainerObj.transform.Find("Text_Player_White");
                 if (plyT != null) playerSubtitleText = plyT.GetComponent<Text>();
-            }
-            else
-            {
-                subtitleContainerObj = new GameObject("Subtitle_TextOnly_Container");
-                subtitleContainerObj.transform.SetParent(subtitleCanvas.transform, false);
-                RectTransform rt = subtitleContainerObj.AddComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0.08f, 0.04f);
-                rt.anchorMax = new Vector2(0.92f, 0.30f);
-                rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = Vector2.zero;
-
-                // Area klik transparan (tanpa kotak modal) agar saat teks diklik langsung lanjut ke dialog berikutnya
-                Image clickArea = subtitleContainerObj.AddComponent<Image>();
-                clickArea.color = new Color(0f, 0f, 0f, 0f);
-                Button clickBtn = subtitleContainerObj.AddComponent<Button>();
-                clickBtn.transition = Selectable.Transition.None;
-                clickBtn.onClick.AddListener(AdvanceDialogue);
-
-                Font uiFont = null;
-                if (UIObjectPopup.instance != null && UIObjectPopup.instance.descriptionText != null)
+                Transform nxtT = subtitleContainerObj.transform.Find("Button_Next_Dialogue");
+                if (nxtT != null)
                 {
-                    uiFont = UIObjectPopup.instance.descriptionText.font;
+                    nextButtonObj = nxtT.gameObject;
+                    Transform nxtTxt = nxtT.Find("Text_Next");
+                    if (nxtTxt != null) nextSubtitleText = nxtTxt.GetComponent<Text>();
                 }
-                if (uiFont == null) uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                if (uiFont == null) uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
-
-                // 1. Teks Warga Desa / Lawan Bicara (Warna Kuning Jeruk)
-                GameObject npcObj = new GameObject("Text_Warga_Orange");
-                npcObj.transform.SetParent(subtitleContainerObj.transform, false);
-                npcSubtitleText = npcObj.AddComponent<Text>();
-                npcSubtitleText.font = uiFont;
-                npcSubtitleText.fontSize = 28;
-                npcSubtitleText.fontStyle = FontStyle.Bold;
-                npcSubtitleText.alignment = TextAnchor.LowerCenter;
-                npcSubtitleText.color = npcTextColor;
-                npcSubtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-                npcSubtitleText.verticalOverflow = VerticalWrapMode.Overflow;
-                npcSubtitleText.raycastTarget = false;
-                Outline npcOut = npcObj.AddComponent<Outline>();
-                npcOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
-                npcOut.effectDistance = new Vector2(1.5f, -1.5f);
-                Shadow npcShad = npcObj.AddComponent<Shadow>();
-                npcShad.effectColor = new Color(0f, 0f, 0f, 0.9f);
-                npcShad.effectDistance = new Vector2(2.5f, -2.5f);
-                RectTransform npcRt = npcObj.GetComponent<RectTransform>();
-                npcRt.anchorMin = new Vector2(0f, 0.48f);
-                npcRt.anchorMax = new Vector2(1f, 1f);
-                npcRt.sizeDelta = Vector2.zero;
-
-                // 2. Teks Player (Warna Putih)
-                GameObject plyObj = new GameObject("Text_Player_White");
-                plyObj.transform.SetParent(subtitleContainerObj.transform, false);
-                playerSubtitleText = plyObj.AddComponent<Text>();
-                playerSubtitleText.font = uiFont;
-                playerSubtitleText.fontSize = 25;
-                playerSubtitleText.fontStyle = FontStyle.Normal;
-                playerSubtitleText.alignment = TextAnchor.UpperCenter;
-                playerSubtitleText.color = playerTextColor;
-                playerSubtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-                playerSubtitleText.verticalOverflow = VerticalWrapMode.Overflow;
-                playerSubtitleText.raycastTarget = false;
-                Outline plyOut = plyObj.AddComponent<Outline>();
-                plyOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
-                plyOut.effectDistance = new Vector2(1.5f, -1.5f);
-                Shadow plyShad = plyObj.AddComponent<Shadow>();
-                plyShad.effectColor = new Color(0f, 0f, 0f, 0.9f);
-                plyShad.effectDistance = new Vector2(2.5f, -2.5f);
-                RectTransform plyRt = plyObj.GetComponent<RectTransform>();
-                plyRt.anchorMin = new Vector2(0f, 0f);
-                plyRt.anchorMax = new Vector2(1f, 0.44f);
-                plyRt.sizeDelta = Vector2.zero;
             }
+        }
+
+        if (subtitleContainerObj == null)
+        {
+            subtitleContainerObj = new GameObject("Subtitle_TextOnly_Container");
+            subtitleContainerObj.transform.SetParent(subtitleCanvas.transform, false);
+            RectTransform rt = subtitleContainerObj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.08f, 0.04f);
+            rt.anchorMax = new Vector2(0.92f, 0.32f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = Vector2.zero;
+
+            // Area klik container dinonaktifkan raycastTarget-nya agar HANYA tombol 'Next' yang bisa diklik
+            Image clickArea = subtitleContainerObj.AddComponent<Image>();
+            clickArea.color = new Color(0f, 0f, 0f, 0.001f);
+            clickArea.raycastTarget = false;
+
+            Font uiFont = null;
+            if (UIObjectPopup.instance != null && UIObjectPopup.instance.descriptionText != null)
+            {
+                uiFont = UIObjectPopup.instance.descriptionText.font;
+            }
+            if (uiFont == null) uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (uiFont == null) uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            // 1. Teks Warga Desa / Lawan Bicara (Warna Kuning Jeruk)
+            GameObject npcObj = new GameObject("Text_Warga_Orange");
+            npcObj.transform.SetParent(subtitleContainerObj.transform, false);
+            npcSubtitleText = npcObj.AddComponent<Text>();
+            npcSubtitleText.font = uiFont;
+            npcSubtitleText.fontSize = 32;
+            npcSubtitleText.fontStyle = FontStyle.Bold;
+            npcSubtitleText.alignment = TextAnchor.LowerCenter;
+            npcSubtitleText.color = npcTextColor;
+            npcSubtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            npcSubtitleText.verticalOverflow = VerticalWrapMode.Overflow;
+            npcSubtitleText.raycastTarget = false;
+            Outline npcOut = npcObj.AddComponent<Outline>();
+            npcOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            npcOut.effectDistance = new Vector2(1.5f, -1.5f);
+            Shadow npcShad = npcObj.AddComponent<Shadow>();
+            npcShad.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            npcShad.effectDistance = new Vector2(2.5f, -2.5f);
+            RectTransform npcRt = npcObj.GetComponent<RectTransform>();
+            npcRt.anchorMin = new Vector2(0f, 0.54f);
+            npcRt.anchorMax = new Vector2(1f, 1f);
+            npcRt.sizeDelta = Vector2.zero;
+
+            // 2. Teks Player (Warna Putih)
+            GameObject plyObj = new GameObject("Text_Player_White");
+            plyObj.transform.SetParent(subtitleContainerObj.transform, false);
+            playerSubtitleText = plyObj.AddComponent<Text>();
+            playerSubtitleText.font = uiFont;
+            playerSubtitleText.fontSize = 32;
+            playerSubtitleText.fontStyle = FontStyle.Normal;
+            playerSubtitleText.alignment = TextAnchor.UpperCenter;
+            playerSubtitleText.color = playerTextColor;
+            playerSubtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            playerSubtitleText.verticalOverflow = VerticalWrapMode.Overflow;
+            playerSubtitleText.raycastTarget = false;
+            Outline plyOut = plyObj.AddComponent<Outline>();
+            plyOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            plyOut.effectDistance = new Vector2(1.5f, -1.5f);
+            Shadow plyShad = plyObj.AddComponent<Shadow>();
+            plyShad.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            plyShad.effectDistance = new Vector2(2.5f, -2.5f);
+            RectTransform plyRt = plyObj.GetComponent<RectTransform>();
+            plyRt.anchorMin = new Vector2(0f, 0.20f);
+            plyRt.anchorMax = new Vector2(1f, 0.52f);
+            plyRt.sizeDelta = Vector2.zero;
+
+            // 3. Tombol & Teks "Next ▶" di TENGAH (Hanya tombol ini yang dapat diklik untuk lanjut)
+            nextButtonObj = new GameObject("Button_Next_Dialogue");
+            nextButtonObj.transform.SetParent(subtitleContainerObj.transform, false);
+            RectTransform nextRt = nextButtonObj.AddComponent<RectTransform>();
+            nextRt.anchorMin = new Vector2(0.5f, 0f);
+            nextRt.anchorMax = new Vector2(0.5f, 0f);
+            nextRt.pivot = new Vector2(0.5f, 0f);
+            nextRt.anchoredPosition = new Vector2(0f, 0f);
+            nextRt.sizeDelta = new Vector2(180f, 44f);
+
+            Image nextBg = nextButtonObj.AddComponent<Image>();
+            nextBg.color = new Color(0f, 0f, 0f, 0.65f);
+
+            Button nextBtn = nextButtonObj.AddComponent<Button>();
+            nextBtn.transition = Selectable.Transition.ColorTint;
+            ColorBlock cb = nextBtn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1f, 1f, 0.5f, 1f);
+            cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            nextBtn.colors = cb;
+            nextBtn.onClick.AddListener(AdvanceDialogue);
+
+            GameObject nextTxtObj = new GameObject("Text_Next");
+            nextTxtObj.transform.SetParent(nextButtonObj.transform, false);
+            RectTransform nextTxtRt = nextTxtObj.AddComponent<RectTransform>();
+            nextTxtRt.anchorMin = Vector2.zero;
+            nextTxtRt.anchorMax = Vector2.one;
+            nextTxtRt.sizeDelta = Vector2.zero;
+
+            nextSubtitleText = nextTxtObj.AddComponent<Text>();
+            nextSubtitleText.font = uiFont;
+            nextSubtitleText.fontSize = 22;
+            nextSubtitleText.fontStyle = FontStyle.Bold;
+            nextSubtitleText.alignment = TextAnchor.MiddleCenter;
+            nextSubtitleText.color = new Color(1f, 0.88f, 0.25f, 1f); // Kuning Emas Cerah
+            nextSubtitleText.text = "Next ▶";
+            nextSubtitleText.raycastTarget = false;
+
+            Outline nextOut = nextTxtObj.AddComponent<Outline>();
+            nextOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            nextOut.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+        else if (nextButtonObj == null)
+        {
+            // Jika container sudah ada dari scene sebelumnya tapi belum punya tombol Next, buatkan otomatis di TENGAH
+            Font uiFont = npcSubtitleText != null ? npcSubtitleText.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            nextButtonObj = new GameObject("Button_Next_Dialogue");
+            nextButtonObj.transform.SetParent(subtitleContainerObj.transform, false);
+            RectTransform nextRt = nextButtonObj.AddComponent<RectTransform>();
+            nextRt.anchorMin = new Vector2(0.5f, 0f);
+            nextRt.anchorMax = new Vector2(0.5f, 0f);
+            nextRt.pivot = new Vector2(0.5f, 0f);
+            nextRt.anchoredPosition = new Vector2(0f, 0f);
+            nextRt.sizeDelta = new Vector2(180f, 44f);
+
+            Image nextBg = nextButtonObj.AddComponent<Image>();
+            nextBg.color = new Color(0f, 0f, 0f, 0.65f);
+
+            Button nextBtn = nextButtonObj.AddComponent<Button>();
+            nextBtn.transition = Selectable.Transition.ColorTint;
+            nextBtn.onClick.AddListener(AdvanceDialogue);
+
+            GameObject nextTxtObj = new GameObject("Text_Next");
+            nextTxtObj.transform.SetParent(nextButtonObj.transform, false);
+            RectTransform nextTxtRt = nextTxtObj.AddComponent<RectTransform>();
+            nextTxtRt.anchorMin = Vector2.zero;
+            nextTxtRt.anchorMax = Vector2.one;
+            nextTxtRt.sizeDelta = Vector2.zero;
+
+            nextSubtitleText = nextTxtObj.AddComponent<Text>();
+            nextSubtitleText.font = uiFont;
+            nextSubtitleText.fontSize = 22;
+            nextSubtitleText.fontStyle = FontStyle.Bold;
+            nextSubtitleText.alignment = TextAnchor.MiddleCenter;
+            nextSubtitleText.color = new Color(1f, 0.88f, 0.25f, 1f);
+            nextSubtitleText.text = "Next ▶";
+            nextSubtitleText.raycastTarget = false;
+
+            Outline nextOut = nextTxtObj.AddComponent<Outline>();
+            nextOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            nextOut.effectDistance = new Vector2(1.5f, -1.5f);
         }
     }
 
@@ -794,9 +884,21 @@ public class NPCWandererDialogue : MonoBehaviour
     {
         if (string.IsNullOrEmpty(raw)) return "";
         string s = raw.Trim();
+        if (s.StartsWith("Player:", System.StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring(7).Trim();
+        }
+        else if (s.StartsWith("Player :", System.StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring(8).Trim();
+        }
         if (s.StartsWith("Tanya:", System.StringComparison.OrdinalIgnoreCase))
         {
             s = s.Substring(6).Trim();
+        }
+        else if (s.StartsWith("Tanya :", System.StringComparison.OrdinalIgnoreCase))
+        {
+            s = s.Substring(7).Trim();
         }
         if ((s.StartsWith("'") && s.EndsWith("'")) || (s.StartsWith("\"") && s.EndsWith("\"")))
         {
@@ -822,8 +924,10 @@ public class NPCWandererDialogue : MonoBehaviour
             subtitleContainerObj.SetActive(true);
         }
 
+        // Ukuran font dibuat sama besar (32px) agar seimbang dan mudah terbaca di mobile
         if (npcSubtitleText != null)
         {
+            npcSubtitleText.fontSize = 32;
             npcSubtitleText.color = npcTextColor;
             string speaker = string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName;
             npcSubtitleText.text = $"{speaker}: \"{line.speechText}\"";
@@ -831,14 +935,49 @@ public class NPCWandererDialogue : MonoBehaviour
 
         if (playerSubtitleText != null)
         {
+            playerSubtitleText.fontSize = 32;
             playerSubtitleText.color = playerTextColor;
             string pText = CleanPlayerText(line.playerThought);
-            playerSubtitleText.text = string.IsNullOrEmpty(pText) ? "" : $"Player: \"{pText}\"";
+            // Hilangkan awalan "Player :" sehingga hanya menampilkan teks batin/jawaban langsung
+            playerSubtitleText.text = string.IsNullOrEmpty(pText) ? "" : $"\"{pText}\"";
         }
+
+        if (nextSubtitleText != null)
+        {
+            bool isLast = (dialogues != null && currentDialogueIndex >= dialogues.Count - 1);
+            nextSubtitleText.text = isLast ? "Selesai ✕" : "Next ▶";
+        }
+        if (nextButtonObj != null && !nextButtonObj.activeSelf)
+        {
+            nextButtonObj.SetActive(true);
+        }
+
+        if (pulseNextCoroutine != null) StopCoroutine(pulseNextCoroutine);
+        pulseNextCoroutine = StartCoroutine(PulseNextIndicator());
+    }
+
+    private IEnumerator PulseNextIndicator()
+    {
+        if (nextSubtitleText == null) yield break;
+        CanvasGroup cg = nextSubtitleText.GetComponent<CanvasGroup>();
+        if (cg == null) cg = nextSubtitleText.gameObject.AddComponent<CanvasGroup>();
+
+        while (isTalking)
+        {
+            float alpha = 0.55f + Mathf.PingPong(Time.time * 2.2f, 0.45f);
+            if (cg != null) cg.alpha = alpha;
+            yield return null;
+        }
+        if (cg != null) cg.alpha = 1f;
     }
 
     void HideSubtitleOnlyUI()
     {
+        if (pulseNextCoroutine != null)
+        {
+            StopCoroutine(pulseNextCoroutine);
+            pulseNextCoroutine = null;
+        }
         if (subtitleContainerObj != null && subtitleContainerObj.activeSelf)
         {
             subtitleContainerObj.SetActive(false);
@@ -906,14 +1045,11 @@ public class NPCWandererDialogue : MonoBehaviour
             }
         }
 
-        // Klik di mana saja / klik teks untuk lanjut ke dialog berikutnya
+        // Hanya tombol Next di UI (atau tombol Space/Return di PC) yang memajukan dialog.
+        // Tap sembarang layar dinonaktifkan agar tidak sengaja terlewati.
         if (Time.frameCount > dialogueStartFrame)
         {
-            bool clicked = Input.GetMouseButtonDown(0) ||
-                           (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) ||
-                           Input.GetKeyDown(KeyCode.Space) ||
-                           Input.GetKeyDown(KeyCode.Return);
-            if (clicked)
+            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
             {
                 AdvanceDialogue();
                 return;
@@ -997,10 +1133,7 @@ public class NPCWandererDialogue : MonoBehaviour
                 TriggerDialogue();
             }
         }
-        else
-        {
-            AdvanceDialogue();
-        }
+        // Jika sedang bicara, tap layar / klik collider NPC tidak melanjutkan dialog (hanya tombol Next yang boleh)
     }
 
     public void AdvanceDialogue()

@@ -163,12 +163,12 @@ public class GameControll : MonoBehaviour {
                 hasExternalCutscene = true;
             }
             GlobalCutsceneController gcc = FindFirstObjectByType<GlobalCutsceneController>();
-            if (gcc != null && (gcc.IsPlaying() || (gcc.steps != null && gcc.steps.Count > 0)))
+            if (gcc != null && gcc.IsPlaying())
             {
                 hasExternalCutscene = true;
             }
             CutsceneAutoStart cas = FindFirstObjectByType<CutsceneAutoStart>();
-            if (cas != null)
+            if (cas != null && cas.IsPendingPlay())
             {
                 hasExternalCutscene = true;
             }
@@ -1126,13 +1126,15 @@ public class GameControll : MonoBehaviour {
         }
     }
 
+    private bool hasInvokedGameStart = false;
+
     /// <summary>
     /// Mulai gameplay resmi saat seluruh cutscene selesai:
     /// Membuka kontrol pergerakan player, mengaktifkan HUD in-game & mobile joystick, dan mengaktifkan musuh.
     /// </summary>
     public void StartGameGameplay()
     {
-        if (IsGameStarted) return;
+        bool wasStarted = IsGameStarted;
         IsGameStarted = true;
         m_cutsceneEnded = true;
 
@@ -1169,7 +1171,11 @@ public class GameControll : MonoBehaviour {
             }
         }
 
-        OnGameStart?.Invoke();
+        if (!wasStarted && !hasInvokedGameStart)
+        {
+            hasInvokedGameStart = true;
+            OnGameStart?.Invoke();
+        }
         Debug.Log("[GameControll] Game gameplay resmi dimulai!");
     }
 
@@ -1178,6 +1184,24 @@ public class GameControll : MonoBehaviour {
     /// </summary>
     public void ApplyMobileControllerVisibility(bool visible)
     {
+        // Pastikan parent container MobileControll selalu aktif saat visible = true
+        if (joystickController != null && joystickController.transform.parent != null)
+        {
+            GameObject parentContainer = joystickController.transform.parent.gameObject;
+            if (parentContainer.name.Contains("Mobile") || parentContainer.name.Contains("Control"))
+            {
+                parentContainer.SetActive(visible && m_mobileTouchInput);
+            }
+        }
+        else if (touchpadController != null && touchpadController.transform.parent != null)
+        {
+            GameObject parentContainer = touchpadController.transform.parent.gameObject;
+            if (parentContainer.name.Contains("Mobile") || parentContainer.name.Contains("Control"))
+            {
+                parentContainer.SetActive(visible && m_mobileTouchInput);
+            }
+        }
+
         if (!visible || !m_mobileTouchInput)
         {
             if (joystickController != null) joystickController.SetActive(false);

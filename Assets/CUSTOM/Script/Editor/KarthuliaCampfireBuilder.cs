@@ -318,7 +318,7 @@ public static class KarthuliaCampfireBuilder
         fireLight.color = new Color(1.0f, 0.55f, 0.20f, 1f);
         fireLight.intensity = 2.4f;
         fireLight.range = 14.0f; // 2x radius jangkauan menerangi tenda & tempat duduk
-        fireLight.shadows = LightShadows.Soft;
+        fireLight.shadows = LightShadows.None; // Point light shadow dimatikan agar 60 FPS mulus di mobile
 
         FireLightFlicker flicker = lightGO.AddComponent<FireLightFlicker>();
         flicker.minIntensity = 1.8f;

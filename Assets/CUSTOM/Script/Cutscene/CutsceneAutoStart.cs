@@ -29,8 +29,34 @@ public class CutsceneAutoStart : MonoBehaviour
     private bool hasPlayed = false;
     private bool waitingForFade = false;
 
+    public bool IsPendingPlay()
+    {
+        if (playOnce && hasPlayed) return false;
+        if (cutsceneController == null) return false;
+        if (player == null)
+        {
+            PlayerController pc = Object.FindFirstObjectByType<PlayerController>();
+            if (pc != null) player = pc.transform;
+        }
+        if (player == null || targetPosition == null) return false;
+        return Vector3.Distance(player.position, targetPosition.position) <= detectDistance;
+    }
+
     private void Start()
     {
+        if (player == null)
+        {
+            PlayerController pc = Object.FindFirstObjectByType<PlayerController>();
+            if (pc != null) player = pc.transform;
+        }
+
+        // HANYA kunci gameplay jika player benar-benar berada di titik transisi ini (jarak <= detectDistance)
+        // Jika scene dibuka normal / editor play tanpa melalui teleport trigger, JANGAN kunci gameplay!
+        if (!IsPendingPlay())
+        {
+            return;
+        }
+
         if (GameControll.Instance != null)
         {
             GameControll.Instance.LockGameplayForCutscene();

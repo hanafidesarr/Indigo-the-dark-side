@@ -903,7 +903,7 @@ public static class KarthuliaTerrainDualZoneBuilder
         lanternLight.range = 6.5f;
         lanternLight.color = new Color(1.0f, 0.82f, 0.52f, 1f); // Cahaya lilin/lentera kuning hangat
         lanternLight.intensity = 1.1f;
-        lanternLight.shadows = LightShadows.Soft;
+        lanternLight.shadows = LightShadows.None;
 
         Debug.Log("[KarthuliaTerrainDualZoneBuilder] Rumah Warga Desa tradisional dengan dipan tempat tidur berhasil dibangun!");
         return houseRoot;
@@ -1143,10 +1143,10 @@ public static class KarthuliaTerrainDualZoneBuilder
         main.startSize = new ParticleSystem.MinMaxCurve(10.0f, 18.0f);
         main.startColor = new Color(0.82f, 0.90f, 1.0f, 0.08f); // Kabut putih kebiruan sangat lembut melayang di lantai hutan
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = 140;
+        main.maxParticles = 30; // Sangat ringan & bebas overdraw di GPU mobile
 
         var emission = ps.emission;
-        emission.rateOverTime = 20; // 20 partikel/detik (sangat ringan untuk RAM 3GB)
+        emission.rateOverTime = 4; // Emisi lembut hemat GPU fillrate
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Box;
@@ -1222,13 +1222,15 @@ public static class KarthuliaTerrainDualZoneBuilder
     private static void ConfigureTerrainSettings(Terrain t)
     {
         t.drawTreesAndFoliage = true;
-        t.treeDistance = 250f;
-        t.treeBillboardDistance = 50f;
-        t.treeCrossFadeLength = 20f;
-        t.detailObjectDistance = 150f;
-        t.detailObjectDensity = 1.0f;
-        t.heightmapPixelError = 5f;
-        t.basemapDistance = 100f;
+        t.treeDistance = 85f;
+        t.treeBillboardDistance = 25f;
+        t.treeCrossFadeLength = 8f;
+        t.treeMaximumFullLODCount = 15;
+        t.detailObjectDistance = 35f;
+        t.detailObjectDensity = 0.35f;
+        t.heightmapPixelError = 8f;
+        t.basemapDistance = 60f;
+        t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         t.Flush();
         EditorUtility.SetDirty(t);
     }

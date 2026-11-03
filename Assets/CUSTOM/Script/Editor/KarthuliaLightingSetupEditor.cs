@@ -182,7 +182,7 @@ public static class KarthuliaLightingSetupEditor
         moonLight.type = LightType.Directional;
         moonLight.color = new Color(0.48f, 0.56f, 0.70f, 1f); // Cahaya rembulan mendung terbiaskan awan tebal
         moonLight.intensity = 0.38f;
-        moonLight.shadows = LightShadows.Soft;
+        moonLight.shadows = LightShadows.Hard; // Hard shadows jauh lebih ringan di mobile GPU
         moonLight.shadowStrength = 0.82f;
         moonLight.shadowBias = 0.05f;
         moonLight.shadowNormalBias = 0.4f;
@@ -240,7 +240,7 @@ public static class KarthuliaLightingSetupEditor
         lanternLight.color = new Color(1.0f, 0.70f, 0.32f, 1f); // Api minyak tanah kuning keemasan
         lanternLight.intensity = 1.8f;
         lanternLight.range = 9.5f;
-        lanternLight.shadows = LightShadows.Soft;
+        lanternLight.shadows = LightShadows.None; // Bebas overhead cubemap shadow di mobile
 
         FireLightFlicker lanternFlicker = lanternGO.GetComponent<FireLightFlicker>();
         if (lanternFlicker == null) lanternFlicker = lanternGO.AddComponent<FireLightFlicker>();

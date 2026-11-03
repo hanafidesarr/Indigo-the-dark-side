@@ -318,7 +318,7 @@ public class GlobalCutsceneController : MonoBehaviour
             {
                 mobileController.SetActive(false);
             }
-            else if (isPlaying || (steps != null && steps.Count > 0))
+            else if (isPlaying)
             {
                 mobileController.SetActive(false);
             }
@@ -510,22 +510,19 @@ public class GlobalCutsceneController : MonoBehaviour
         // UNLOCK PLAYER & ENABLE GAMEPLAY
         // =====================================================
 
+        if (mobileController != null)
+        {
+            mobileController.SetActive(true);
+        }
+
+        if (lockPlayer && playerController != null)
+        {
+            playerController.locked = false;
+        }
+
         if (GameControll.Instance != null)
         {
             GameControll.Instance.StartGameGameplay();
-        }
-        else
-        {
-            if (mobileController != null)
-            {
-                mobileController.SetActive(true);
-            }
-
-            if (lockPlayer &&
-                playerController != null)
-            {
-                playerController.locked = false;
-            }
         }
 
 

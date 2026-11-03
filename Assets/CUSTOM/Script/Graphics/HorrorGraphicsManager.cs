@@ -87,7 +87,7 @@ public class HorrorGraphicsManager : MonoBehaviour
         QualitySettings.shadowResolution = ShadowResolution.Low;
         QualitySettings.shadowDistance = 25f;
         QualitySettings.shadowCascades = 1;
-        QualitySettings.pixelLightCount = 2; // Flashlight (1) + nearest environment lamp (1)
+        QualitySettings.pixelLightCount = 1; // Flashlight (1) utama saja di mobile
         QualitySettings.antiAliasing = 0;   // Disable MSAA on high-DPI screens (huge fillrate boost)
         QualitySettings.realtimeReflectionProbes = false;
         QualitySettings.billboardsFaceCameraPosition = true;
@@ -137,16 +137,17 @@ public class HorrorGraphicsManager : MonoBehaviour
         if (t == null) return;
 
 #if UNITY_ANDROID || UNITY_IOS
-        // Mobile Ultra-Light Terrain Settings
-        t.heightmapPixelError = 6f;          // Higher pixel error = significantly fewer polygons rendered
-        t.basemapDistance = 80f;             // Switch to lightweight basemap texture quickly
-        t.detailObjectDistance = 80f;        // Visible grass/bushes distance
-        t.detailObjectDensity = 1.0f;
-        t.treeDistance = 100f;               // Don't render trees too far into the darkness
-        t.treeBillboardDistance = 30f;       // Transition trees to 2D billboards very early
-        t.treeCrossFadeLength = 10f;
-        t.treeMaximumFullLODCount = 20;      // Cap maximum full 3D mesh trees
+        // Mobile Ultra-Light Terrain Settings (Dijamin 60 FPS di RAM 3GB & Mali/Adreno GPU)
+        t.heightmapPixelError = 8f;          // Higher pixel error = significantly fewer polygons rendered
+        t.basemapDistance = 60f;             // Switch to lightweight basemap texture quickly
+        t.detailObjectDistance = 35f;        // Visible grass/bushes distance (hemat ribuan draw calls)
+        t.detailObjectDensity = 0.35f;       // Hemat fillrate mobile
+        t.treeDistance = 85f;                // Don't render trees too far into the darkness
+        t.treeBillboardDistance = 25f;       // Transition trees to 2D billboards very early
+        t.treeCrossFadeLength = 8f;
+        t.treeMaximumFullLODCount = 15;      // Cap maximum full 3D mesh trees
         t.drawTreesAndFoliage = true;
+        t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // Matikan self-shadow terrain
 #if UNITY_EDITOR
         t.bakeLightProbesForTrees = false;
         t.deringLightProbesForTrees = false;
