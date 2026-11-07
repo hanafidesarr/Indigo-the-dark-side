@@ -47,6 +47,14 @@ public class KarthuliaAtmosphereController : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+
+        // Simpan referensi skybox malam bawaan scene sebelum diganti (penting untuk AssetBundle Android)
+        if (nightSkyboxMaterial == null && RenderSettings.skybox != null &&
+            !RenderSettings.skybox.name.Contains("day") && !RenderSettings.skybox.name.Contains("Day"))
+        {
+            nightSkyboxMaterial = RenderSettings.skybox;
+        }
+
         if (currentMode == AtmosphereMode.Night_Hutan)
         {
             ApplyNightAtmosphere();
@@ -106,34 +114,45 @@ public class KarthuliaAtmosphereController : MonoBehaviour
 
     public void ApplyNightAtmosphere()
     {
-        // 1. Skybox
+        currentMode = AtmosphereMode.Night_Hutan;
+
+        // 1. Skybox Malam Gelap
         if (nightSkyboxMaterial == null)
         {
 #if UNITY_EDITOR
             nightSkyboxMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/SKY/night_sky.mat");
 #endif
+            if (nightSkyboxMaterial == null && RenderSettings.skybox != null &&
+                !RenderSettings.skybox.name.Contains("day") && !RenderSettings.skybox.name.Contains("Day"))
+            {
+                nightSkyboxMaterial = RenderSettings.skybox;
+            }
         }
 
         if (nightSkyboxMaterial != null)
         {
             RenderSettings.skybox = nightSkyboxMaterial;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            AssetBundleSkyboxShaderFixer.FixSkyboxRuntime();
+
+            if (RenderSettings.skybox.HasProperty("_Exposure"))
+                RenderSettings.skybox.SetFloat("_Exposure", 0.18f);
+            if (RenderSettings.skybox.HasProperty("_Tint"))
+                RenderSettings.skybox.SetColor("_Tint", new Color(0.18f, 0.20f, 0.26f, 0.5f));
         }
 
-        // 2. Trilight Ambient Gelap Gulita
+        // 2. Trilight Ambient Gelap Gulita (Malam Hutan)
         RenderSettings.ambientMode = AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = nightSkyAmbient;
         RenderSettings.ambientEquatorColor = nightEquatorAmbient;
         RenderSettings.ambientGroundColor = nightGroundAmbient;
         RenderSettings.ambientIntensity = 0.35f;
 
-        // 3. Fog Malam Hitam Arang
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = nightFogColor;
-        RenderSettings.fogDensity = nightFogDensity;
+        // 3. Fog Dimatikan Total Sesuai Permintaan
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
 
-        // 4. Directional Light (Moonlight - Redup Minim)
+        // 4. Directional Light (Moonlight - Redup Minim) & Senter Player Nyala
         EnsureMainLight();
         if (mainLight != null)
         {
@@ -144,36 +163,82 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             mainLight.shadowStrength = 0.30f;
             RenderSettings.sun = mainLight;
         }
+
+        Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var l in allLights)
+        {
+            if (l != null && l.type == LightType.Spot)
+            {
+                l.enabled = true;
+                l.range = 22f;
+                l.intensity = 2.4f;
+                l.shadows = LightShadows.None;
+            }
+        }
+
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var cam in cameras)
+        {
+            if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
+            cam.farClipPlane = 65f;
+        }
+
+        DynamicGI.UpdateEnvironment();
+        Debug.Log("[KarthuliaAtmosphereController] Berhasil beralih ke Atmosfer MALAM HARI (Terrain_Hutan)!");
     }
 
     public void ApplyDayAtmosphere()
     {
-        // 1. Skybox Siang
+        currentMode = AtmosphereMode.Day_Desa;
+
+        // 1. Skybox Siang (Terrain_Desa)
         if (daySkyboxMaterial == null)
         {
 #if UNITY_EDITOR
             daySkyboxMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/SKY/karthulia_day_sky.mat");
 #endif
+            if (daySkyboxMaterial == null)
+            {
+                Shader procShader = Shader.Find("Skybox/Procedural");
+                if (procShader != null)
+                {
+                    daySkyboxMaterial = new Material(procShader);
+                    daySkyboxMaterial.name = "M_Runtime_Karthulia_Day_Sky";
+                }
+            }
         }
 
         if (daySkyboxMaterial != null)
         {
+            Shader procShader = Shader.Find("Skybox/Procedural");
+            if (procShader != null) daySkyboxMaterial.shader = procShader;
+
+            daySkyboxMaterial.EnableKeyword("_SUNDISK_HIGH_QUALITY");
+            if (daySkyboxMaterial.HasProperty("_SunDisk")) daySkyboxMaterial.SetFloat("_SunDisk", 2f);
+            if (daySkyboxMaterial.HasProperty("_SunSize")) daySkyboxMaterial.SetFloat("_SunSize", 0.04f);
+            if (daySkyboxMaterial.HasProperty("_SunSizeConvergence")) daySkyboxMaterial.SetFloat("_SunSizeConvergence", 5f);
+            if (daySkyboxMaterial.HasProperty("_AtmosphereThickness")) daySkyboxMaterial.SetFloat("_AtmosphereThickness", 1.35f);
+            if (daySkyboxMaterial.HasProperty("_SkyTint")) daySkyboxMaterial.SetColor("_SkyTint", new Color(0.70f, 0.65f, 0.58f, 1f));
+            if (daySkyboxMaterial.HasProperty("_GroundColor")) daySkyboxMaterial.SetColor("_GroundColor", new Color(0.32f, 0.28f, 0.22f, 1f));
+            if (daySkyboxMaterial.HasProperty("_Exposure")) daySkyboxMaterial.SetFloat("_Exposure", 0.95f);
+
             RenderSettings.skybox = daySkyboxMaterial;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            AssetBundleSkyboxShaderFixer.FixSkyboxRuntime();
         }
 
-        // 2. Trilight Ambient Siang
+        // 2. Trilight Ambient Siang Terang (Terrain_Desa)
         RenderSettings.ambientMode = AmbientMode.Trilight;
         RenderSettings.ambientSkyColor = daySkyAmbient;
         RenderSettings.ambientEquatorColor = dayEquatorAmbient;
         RenderSettings.ambientGroundColor = dayGroundAmbient;
-        RenderSettings.ambientIntensity = 1f;
+        RenderSettings.ambientIntensity = 1.0f;
 
-        // 3. Fog Siang (Kabut Khusus Hanya di Hutan, di Desa Siang Dimatikan/Jernih)
+        // 3. Fog Siang (Dimatikan / Jernih)
         RenderSettings.fog = false;
-        RenderSettings.fogDensity = 0.0005f;
+        RenderSettings.fogDensity = 0f;
 
-        // 4. Directional Light (Sunlight)
+        // 4. Directional Light (Sunlight Terik Siang) & Matikan Senter Malam
         EnsureMainLight();
         if (mainLight != null)
         {
@@ -185,7 +250,25 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             RenderSettings.sun = mainLight;
         }
 
-        Debug.Log("[KarthuliaAtmosphereController] Berhasil beralih ke Atmosfer SIANG HARI (Desa)!");
+        Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var l in allLights)
+        {
+            if (l != null && l.type == LightType.Spot)
+            {
+                l.intensity = 0f;
+            }
+        }
+
+        // 5. Pulihkan jarak pandang kamera untuk area Desa Siang (250m)
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var cam in cameras)
+        {
+            if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
+            cam.farClipPlane = 250f;
+        }
+
+        DynamicGI.UpdateEnvironment();
+        Debug.Log("[KarthuliaAtmosphereController] Berhasil beralih ke Atmosfer SIANG HARI (Terrain_Desa)!");
     }
 
     private void EnsureMainLight()

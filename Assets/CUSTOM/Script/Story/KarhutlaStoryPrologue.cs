@@ -108,17 +108,27 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private readonly List<GameObject> cachedHutanObjects = new List<GameObject>();
     private readonly List<GameObject> cachedDesaObjects = new List<GameObject>();
     private bool hasCachedZoneObjects = false;
+    private bool currentZoneIsHutan = true;
+    private Material cachedNightSkybox;
+    private Material cachedDaySkybox;
 
     public bool IsProloguePlaying() => isProloguePlaying;
 
     private void Awake()
     {
+        if (RenderSettings.skybox != null && !RenderSettings.skybox.name.Contains("day") && !RenderSettings.skybox.name.Contains("Day"))
+        {
+            cachedNightSkybox = RenderSettings.skybox;
+        }
+
         EnsurePlayerReferences();
         EnsureUIReferences();
         EnsureWeatherSystem();
         EnsureTerrainReferences();
         CacheZoneObjects();
-        ApplyDarkForestLightingRuntime();
+
+        bool startInHutan = playerTransform == null || playerTransform.position.x < 250f;
+        SetZoneActive(startInHutan);
     }
 
     public void EnsureTerrainReferences()
@@ -190,11 +200,28 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     public void SetZoneActive(bool isHutan)
     {
+        currentZoneIsHutan = isHutan;
         EnsureTerrainReferences();
         CacheZoneObjects();
 
-        if (terrainHutan != null) terrainHutan.SetActive(isHutan);
-        if (terrainDesa != null) terrainDesa.SetActive(!isHutan);
+        if (terrainHutan != null)
+        {
+            terrainHutan.SetActive(isHutan);
+            if (isHutan)
+            {
+                Terrain th = terrainHutan.GetComponent<Terrain>();
+                if (th != null) { th.drawHeightmap = true; th.enabled = true; }
+            }
+        }
+        if (terrainDesa != null)
+        {
+            terrainDesa.SetActive(!isHutan);
+            if (!isHutan)
+            {
+                Terrain td = terrainDesa.GetComponent<Terrain>();
+                if (td != null) { td.drawHeightmap = true; td.enabled = true; }
+            }
+        }
 
         foreach (var go in cachedHutanObjects)
         {
@@ -205,15 +232,42 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             if (go != null) go.SetActive(!isHutan);
         }
+
+        AssetBundleSkyboxShaderFixer.FixTerrainRuntime();
+
+        if (isHutan)
+        {
+            ApplyDarkForestLightingRuntime();
+        }
+        else
+        {
+            ApplyDayVillageLightingRuntime();
+        }
     }
 
     public void ApplyDarkForestLightingRuntime()
     {
-        // 1. Skybox Malam Pekat & Dingin
+        if (KarthuliaAtmosphereController.Instance != null)
+        {
+            if (cachedNightSkybox != null && KarthuliaAtmosphereController.Instance.nightSkyboxMaterial == null)
+            {
+                KarthuliaAtmosphereController.Instance.nightSkyboxMaterial = cachedNightSkybox;
+            }
+            KarthuliaAtmosphereController.Instance.SwitchToNightMode();
+        }
+
+        // 1. Skybox Pegunungan Malam Gelap (Terrain_Hutan = Malam)
+        if (cachedNightSkybox != null)
+        {
+            RenderSettings.skybox = cachedNightSkybox;
+        }
+        AssetBundleSkyboxShaderFixer.FixSkyboxRuntime();
         if (RenderSettings.skybox != null)
         {
-            RenderSettings.skybox.SetFloat("_Exposure", 0.18f);
-            RenderSettings.skybox.SetColor("_Tint", new Color(0.18f, 0.20f, 0.26f, 0.5f));
+            if (RenderSettings.skybox.HasProperty("_Exposure"))
+                RenderSettings.skybox.SetFloat("_Exposure", 0.18f);
+            if (RenderSettings.skybox.HasProperty("_Tint"))
+                RenderSettings.skybox.SetColor("_Tint", new Color(0.18f, 0.20f, 0.26f, 0.5f));
         }
 
         // 2. Ambient Trilight Gelap Gulita (Fokus Senter Player)
@@ -223,28 +277,25 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         RenderSettings.ambientGroundColor = new Color(0.002f, 0.002f, 0.002f, 1f); // Tanah hitam pekat
         RenderSettings.ambientIntensity = 0.35f;
 
-        // 3. Fog Malam Tebal & Terlihat Jelas di Arah Pandang Player
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Kabut tebal atmosferik abu-indigo yang terlihat jelas
-        RenderSettings.fogDensity = 0.075f; // Sangat tebal (jarak pandang kabut ~18-22 meter)
+        // 3. Kabut (Fog) Dimatikan Total Sesuai Permintaan
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
 
-        // Pastikan partikel kabut dinamis di depan pandangan player aktif
+        // Nonaktifkan seluruh partikel kabut
         PlayerFollowFog followFog = Object.FindFirstObjectByType<PlayerFollowFog>();
         if (followFog != null)
         {
-            followFog.gameObject.SetActive(true);
-            followFog.forwardOffset = 5.0f;
-            followFog.groundYOffset = 0.85f;
-            followFog.ApplyOptimizedFogSettings();
+            followFog.gameObject.SetActive(false);
         }
 
         // 4. Directional Light (Moonlight) Redup Sangat Minim & Spotlight Senter Terang
         Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var l in allLights)
         {
+            if (l == null) continue;
             if (l.type == LightType.Directional)
             {
+                l.transform.rotation = Quaternion.Euler(42f, -45f, 0f);
                 l.intensity = 0.06f; // Siluet redup samar-samar pada bukit/pohon atas
                 l.color = new Color(0.40f, 0.48f, 0.62f, 1f);
                 l.shadows = LightShadows.Soft;
@@ -253,26 +304,27 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             else if (l.type == LightType.Spot)
             {
-                // Senter Player: Sumber cahaya utama yang menembus kegelapan
+                // Senter Player: Sumber cahaya utama yang menembus kegelapan malam hutan
+                l.enabled = true;
                 l.range = 22f;
                 l.intensity = 2.4f;
                 l.shadows = LightShadows.None;
             }
         }
 
-        // 5. Kamera: Far clip plane dipangkas ke 50m
+        // 5. Kamera: Far clip plane di hutan malam
         Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var cam in cameras)
         {
-            if (cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
-            cam.farClipPlane = 50f;
+            if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
+            cam.farClipPlane = 65f;
         }
 
-        // 6. Terrain Hutan: Detail rumput hanya 18m sesuai radius senter
+        // 6. Terrain Hutan: Detail rumput sesuai radius senter
         Terrain[] terrains = FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var t in terrains)
         {
-            if (t.name.Contains("Hutan"))
+            if (t != null && t.name.Contains("Hutan"))
             {
                 t.detailObjectDistance = 18f;
                 t.treeDistance = 50f;
@@ -281,13 +333,123 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 t.basemapDistance = 35f;
             }
         }
+
+        DynamicGI.UpdateEnvironment();
+    }
+
+    public void ApplyDayVillageLightingRuntime()
+    {
+        if (KarthuliaAtmosphereController.Instance != null)
+        {
+            KarthuliaAtmosphereController.Instance.SetStormFog(false, 0.1f);
+            KarthuliaAtmosphereController.Instance.SwitchToDayMode();
+        }
+
+        // 1. Skybox Siang Hari (Terrain_Desa = Siang)
+        if (cachedDaySkybox == null)
+        {
+            if (KarthuliaAtmosphereController.Instance != null && KarthuliaAtmosphereController.Instance.daySkyboxMaterial != null)
+            {
+                cachedDaySkybox = KarthuliaAtmosphereController.Instance.daySkyboxMaterial;
+            }
+#if UNITY_EDITOR
+            if (cachedDaySkybox == null)
+            {
+                cachedDaySkybox = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/SKY/karthulia_day_sky.mat");
+            }
+#endif
+            if (cachedDaySkybox == null)
+            {
+                Shader procShader = Shader.Find("Skybox/Procedural");
+                if (procShader != null)
+                {
+                    cachedDaySkybox = new Material(procShader);
+                    cachedDaySkybox.name = "M_Runtime_Karthulia_Day_Sky";
+                }
+            }
+        }
+
+        if (cachedDaySkybox != null)
+        {
+            Shader procShader = Shader.Find("Skybox/Procedural");
+            if (procShader != null) cachedDaySkybox.shader = procShader;
+
+            cachedDaySkybox.EnableKeyword("_SUNDISK_HIGH_QUALITY");
+            if (cachedDaySkybox.HasProperty("_SunDisk")) cachedDaySkybox.SetFloat("_SunDisk", 2f);
+            if (cachedDaySkybox.HasProperty("_SunSize")) cachedDaySkybox.SetFloat("_SunSize", 0.04f);
+            if (cachedDaySkybox.HasProperty("_SunSizeConvergence")) cachedDaySkybox.SetFloat("_SunSizeConvergence", 5f);
+            if (cachedDaySkybox.HasProperty("_AtmosphereThickness")) cachedDaySkybox.SetFloat("_AtmosphereThickness", 1.35f);
+            if (cachedDaySkybox.HasProperty("_SkyTint")) cachedDaySkybox.SetColor("_SkyTint", new Color(0.70f, 0.65f, 0.58f, 1f));
+            if (cachedDaySkybox.HasProperty("_GroundColor")) cachedDaySkybox.SetColor("_GroundColor", new Color(0.32f, 0.28f, 0.22f, 1f));
+            if (cachedDaySkybox.HasProperty("_Exposure")) cachedDaySkybox.SetFloat("_Exposure", 0.95f);
+
+            RenderSettings.skybox = cachedDaySkybox;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            AssetBundleSkyboxShaderFixer.FixSkyboxRuntime();
+        }
+
+        // 2. Ambient Trilight Siang Terang (Terrain_Desa)
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.72f, 0.70f, 0.64f, 1f);
+        RenderSettings.ambientEquatorColor = new Color(0.52f, 0.50f, 0.45f, 1f);
+        RenderSettings.ambientGroundColor = new Color(0.28f, 0.25f, 0.20f, 1f);
+        RenderSettings.ambientIntensity = 1.0f;
+
+        // 3. Fog Siang Dimatikan
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
+
+        // 4. Directional Light (Sunlight Siang Terik) & Matikan Senter Malam
+        Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var l in allLights)
+        {
+            if (l == null) continue;
+            if (l.type == LightType.Directional)
+            {
+                l.transform.rotation = Quaternion.Euler(52f, -30f, 0f);
+                l.intensity = 1.05f;
+                l.color = new Color(1.0f, 0.95f, 0.85f, 1f);
+                l.shadows = LightShadows.Soft;
+                l.shadowStrength = 0.80f;
+                RenderSettings.sun = l;
+            }
+            else if (l.type == LightType.Spot)
+            {
+                // Siang hari di desa tidak memerlukan senter malam
+                l.intensity = 0f;
+            }
+        }
+
+        // 5. Kamera: Pulihkan farClipPlane ke 250m untuk pemandangan desa siang
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var cam in cameras)
+        {
+            if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
+            cam.farClipPlane = 250f;
+        }
+
+        DynamicGI.UpdateEnvironment();
     }
 
     private void Start()
     {
-        SetZoneActive(true); // Aktifkan Hutan saja saat awal, nonaktifkan Desa agar HP bebas lag
-        ApplyDarkForestLightingRuntime(); // Terapkan suasana hutan malam gelap gulita saat play
-        StartCoroutine(PlayPrologueSequence());
+        bool startInHutan = playerTransform == null || playerTransform.position.x < 250f;
+        SetZoneActive(startInHutan);
+        if (startInHutan)
+        {
+            StartCoroutine(PlayPrologueSequence());
+        }
+    }
+
+    private void Update()
+    {
+        if (playerTransform == null) return;
+
+        bool isNowInHutan = playerTransform.position.x < 250f;
+        if (isNowInHutan != currentZoneIsHutan)
+        {
+            SetZoneActive(isNowInHutan);
+        }
     }
 
     private void EnsurePlayerReferences()
@@ -889,11 +1051,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         try
         {
-            if (KarthuliaAtmosphereController.Instance != null)
-            {
-                KarthuliaAtmosphereController.Instance.SetStormFog(false, 0.1f);
-                KarthuliaAtmosphereController.Instance.SwitchToDayMode();
-            }
+            ApplyDayVillageLightingRuntime();
         }
         catch (System.Exception ex)
         {

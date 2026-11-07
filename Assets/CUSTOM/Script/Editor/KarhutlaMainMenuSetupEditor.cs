@@ -178,6 +178,25 @@ public static class KarhutlaMainMenuSetupEditor
 
     private static void EnsureAssetBundleAssigned()
     {
+        // Bersihkan jika ada asset non-scene yang tidak sengaja memakai nama bundle karthulia
+        string[] existingBundleAssets = AssetDatabase.GetAssetPathsFromAssetBundle(BUNDLE_NAME);
+        if (existingBundleAssets != null)
+        {
+            foreach (string path in existingBundleAssets)
+            {
+                if (path != KARTHULIA_SCENE_PATH)
+                {
+                    AssetImporter imp = AssetImporter.GetAtPath(path);
+                    if (imp != null)
+                    {
+                        imp.assetBundleName = null;
+                        imp.SaveAndReimport();
+                        Debug.Log($"[KarhutlaMainMenuSetup] Cleared bundle name from non-scene asset: {path}");
+                    }
+                }
+            }
+        }
+
         AssetImporter importer = AssetImporter.GetAtPath(KARTHULIA_SCENE_PATH);
         if (importer != null && importer.assetBundleName != BUNDLE_NAME)
         {

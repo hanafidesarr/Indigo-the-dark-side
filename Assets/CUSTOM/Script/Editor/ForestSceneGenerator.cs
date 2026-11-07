@@ -77,10 +77,9 @@ public static class ForestSceneGenerator
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.04f, 0.05f, 0.08f, 1f);
 
-        // Fog Horror pekat
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.028f;
+        // Fog dimatikan
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
         RenderSettings.fogColor = new Color(0.02f, 0.025f, 0.04f, 1f);
 
         // Directional Light (Cahaya Bulan Redup)

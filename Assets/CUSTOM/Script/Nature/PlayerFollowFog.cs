@@ -33,12 +33,7 @@ public class PlayerFollowFog : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        if (fogParticleSystem == null)
-        {
-            fogParticleSystem = GetComponent<ParticleSystem>();
-        }
-        EnsureReferences();
-        ApplyOptimizedFogSettings();
+        gameObject.SetActive(false);
     }
 
     private void OnEnable()
@@ -114,10 +109,9 @@ public class PlayerFollowFog : MonoBehaviour
         main.startSize = new ParticleSystem.MinMaxCurve(9.0f, 15.0f); // Gumpalan kabut tebal bervolume
         main.startColor = new Color(0.80f, 0.86f, 0.95f, 0.28f);       // Terlihat jelas & berkabut tebal di depan senter
         main.simulationSpace = ParticleSystemSimulationSpace.World;    // Melayang alami saat player berjalan
-        main.maxParticles = 28;                                       // Ringan & optimal untuk mobile
-
+        main.maxParticles = 16;                                       // Super ringan & optimal untuk mobile RAM 3GB
         var emission = fogParticleSystem.emission;
-        emission.rateOverTime = 4.5f;
+        emission.rateOverTime = 2.4f;
 
         var shape = fogParticleSystem.shape;
         shape.shapeType = ParticleSystemShapeType.Donut;

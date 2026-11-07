@@ -72,7 +72,7 @@ public static class KarthuliaMobileOptimizer
             {
                 // Rembulan redup sangat minim: siluet kontur bukit/pohon, senter player jadi cahaya utama
                 l.intensity = 0.08f;
-                l.shadows = LightShadows.Soft;
+                l.shadows = LightShadows.Hard; // Hard shadows sangat ringan untuk mobile GPU
                 l.shadowStrength = 0.35f; // Bayangan halus samar di tanah gelap
                 l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
                 l.shadowBias = 0.08f;

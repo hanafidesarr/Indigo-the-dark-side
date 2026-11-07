@@ -59,3 +59,14 @@ This project uses **Unity 6 (6000.0.58f2)** with **Universal Render Pipeline (UR
       7. *Trigger Transisi:* Apa rintangan yang membawa pemain ke area utama (jurang, pintu terkunci, lubang runtuh)?
     - Never stop at just creating the scene layout; always guide the user through designing the story flow immediately!
     - **ALWAYS PRESENT QUESTIONS AS MULTIPLE-CHOICE OPTIONS:** Provide concrete, atmospheric choices (with recommended choices first) so the user can easily click/choose answers.
+12. **PERMANENT MEMORY: TERRAIN & ASSETBUNDLE BUILD OPTIMIZATION (CRITICAL)**:
+    - **Built-in Render Pipeline Active**: `ProjectSettings/GraphicsSettings.asset` and `QualitySettings.asset` use `m_CustomRenderPipeline: {fileID: 0}` (Built-in RP). NEVER assign `Universal Render Pipeline/Terrain/Lit` to Terrain `materialTemplate` when Built-in RP is active, or the Terrain mesh becomes 100% invisible while its collider remains active. Always use `Default-Terrain-Standard` (`{fileID: 10652}`) / `Nature/Terrain/Standard`.
+    - **GameStartScene.unity must remain 100% lightweight**: Never put heavy environment meshes, mountains, realtime lights, particles, or 3.3 MB gameplay terrains in `GameStartScene`.
+    - **Dummy Terrain Pattern**: For APK AssetBundle support, use `Dummy_Terrain_APK_Fix` (~8.5 KB, 5 `TerrainLayers`, `m_IsActive: 1`, `drawHeightmap: 1`, position `(0, -5000, 0)` outside camera frustum = 0 draw calls), referencing built-in `Default-Terrain-Standard` (`{fileID: 10652}`).
+    - **NEVER put URP uber-shaders in AlwaysIncludedShaders**: Shaders like `Universal Render Pipeline/Terrain/Lit` have >4.5 BILLION variant combinations and freeze APK builds. Only include Built-in Terrain Standard + Splatmap AddPass & Skybox shaders.
+    - **Dual-Zone Atmosphere Rule (Karthulia)**: `Terrain_Hutan` (`X < 250`) MUST always be **Malam (Night)** (`night_sky.mat`, `_Exposure: 0.18`, dark Trilight ambient, dim moonlight `0.06`, player flashlight ON). `Terrain_Desa` (`X >= 250`) MUST always be **Siang (Day)** (`karthulia_day_sky.mat` / `Skybox/Procedural`, `_Exposure: 0.95`, bright Trilight ambient `1.0`, warm sun `1.05`, `farClipPlane: 250m`, player flashlight OFF).
+    - **link.xml module preservation**: `UnityEngine.TerrainModule` and `UnityEngine.TerrainPhysicsModule` must always be preserved.
+    - **Runtime AssetBundle Shader Binding**: `AssetBundleSkyboxShaderFixer.cs` caches `Default-Terrain-Standard` from `Dummy_Terrain_APK_Fix` and reconnects `Nature/Terrain/Standard` as well as `Skybox/Cubemap` & `Skybox/Procedural` at runtime.
+13. **AUTONOMOUS EXECUTION DIRECTIVE (USER EXPLICIT OVERRIDE)**:
+    - The user has explicitly commanded: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*.
+    - Do not ask repetitive confirmation questions for code fixes, asset cleanups, build fixes, or scene optimizations. Execute tasks autonomously with the highest technical standard.

@@ -469,3 +469,30 @@ Immediately after generating or creating any new scene, AI agents **must proacti
 7. *Trigger Transisi:* Apa rintangan yang membawa pemain ke area utama (jurang, pintu darurat, lantai jebol)?
 
 **Note on Format:** Always present these storyline questions to the user as interactive multiple-choice options (with recommended options first) so the user can effortlessly select answers without typing from scratch.
+
+---
+
+## 16. Permanent Memory: Terrain, AssetBundles & Build Performance
+
+### 16.1 Autonomous Execution Mandate
+The user has explicitly authorized: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*.
+AI agents must act with full engineering ownership: execute fixes, optimizations, and cleanups autonomously without asking repetitive confirmation questions.
+
+### 16.2 GameStartScene, Terrain AssetBundle & Dual-Zone Atmosphere Architecture
+1. **Built-in Render Pipeline Active (`m_CustomRenderPipeline: {fileID: 0}`)**:
+   - Despite URP packages existing in `Packages/`, the active pipeline in `GraphicsSettings.asset` and `QualitySettings.asset` is **Built-in Render Pipeline**.
+   - **NEVER** assign `Universal Render Pipeline/Terrain/Lit` to Terrain `materialTemplate` in Built-in RP — doing so renders the Terrain 100% invisible while `TerrainCollider` remains walkable. Always use `Default-Terrain-Standard` (`{fileID: 10652}`) / `Nature/Terrain/Standard`.
+2. **Zero-Overhead Boot Scene (`GameStartScene.unity`)**:
+   - Never introduce heavy terrain data (`New Terrain 8.asset`), mountain meshes (`Perimeter_Gunung_Tinggi`), realtime lights, particle systems, or atmosphere controller scripts into `GameStartScene`.
+3. **Dummy Terrain Pattern**:
+   - Asset: `Assets/CUSTOM/Terrain/Dummy_Terrain_APK_Fix.asset` (~8.5 KB, 33x33 heightmap, 1x1m size, 5 `TerrainLayers` assigned).
+   - GameObject: `Dummy_Terrain_APK_Fix` positioned at `(0, -5000, 0)` (outside camera frustum = 0 draw calls), `m_IsActive: 1`, `m_DrawHeightmap: 1`, `m_MaterialTemplate: {fileID: 10652}` (`Default-Terrain-Standard`).
+4. **Critical Shader Compilation Rule (Never violate)**:
+   - **NEVER** put URP uber-shaders (`Universal Render Pipeline/Terrain/Lit`, `Universal Render Pipeline/Lit`, `SpeedTree8`, etc.) into `AlwaysIncludedShaders` in `ProjectSettings/GraphicsSettings.asset`.
+   - Include Built-in Terrain Standard + Splatmap AddPass (`Nature/Terrain/Standard`, `Hidden/TerrainEngine/Splatmap/Standard-AddPass`, `Standard-Base`) and Skybox shaders (`Skybox/Cubemap`, `Skybox/Panoramic`, `Skybox/Procedural`, `Skybox/6 Sided`).
+5. **Dual-Zone Atmosphere Rule (Karthulia)**:
+   - `Terrain_Hutan` (`X < 250`) MUST always be **Malam (Night)**: `night_sky.mat` with `_Exposure = 0.18f` and `_Tint = (0.18, 0.20, 0.26, 0.5)`, dark Trilight ambient (`0.35f`), dim moonlight (`0.06f`), and player Spot Light flashlight ON (`2.4f`).
+   - `Terrain_Desa` (`X >= 250`) MUST always be **Siang (Day)**: `karthulia_day_sky.mat` / runtime `Skybox/Procedural` with `_Exposure = 0.95f`, bright Trilight ambient (`1.0f`), warm sunlight (`1.05f`), camera `farClipPlane = 250f`, and player flashlight OFF (`0f`).
+6. **Runtime AssetBundle Reconnection & Code Stripping Protection**:
+   - `AssetBundleSkyboxShaderFixer.cs` caches `Default-Terrain-Standard` from `Dummy_Terrain_APK_Fix` at startup and rebinds `Nature/Terrain/Standard`, `Skybox/Cubemap`, and `Skybox/Procedural` when scenes load from AssetBundles.
+   - `Assets/link.xml` must always preserve `UnityEngine.TerrainModule` and `UnityEngine.TerrainPhysicsModule`.

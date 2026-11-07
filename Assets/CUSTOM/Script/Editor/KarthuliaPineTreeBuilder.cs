@@ -16,6 +16,94 @@ public static class KarthuliaPineTreeBuilder
     private const string PrefabDir = "Assets/CUSTOM/prefab/Nature";
     private const string KarthuliaTreeDir = "Assets/CUSTOM/Scenes/Karthulia/Nature/Trees";
 
+    [InitializeOnLoadMethod]
+    private static void RemovePinesWhenKarthuliaOpens()
+    {
+        EditorApplication.delayCall += () =>
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying) return;
+            if (!UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Karthulia")) return;
+
+            Terrain[] terrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (Terrain terrain in terrains) RemovePineTreesFromTerrain(terrain);
+            RemovePineGroveObjects();
+        };
+    }
+
+    [MenuItem("Horror Tools/Nature/Hapus Semua Pohon Pinus dari Karhutla", priority = 207)]
+    public static void RemovePineTreesMenu()
+    {
+        RemovePineTreesFromTerrain(FindHutanTerrain());
+        RemovePineGroveObjects();
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
+            UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
+        Debug.Log("[KarthuliaPineTreeBuilder] Semua pohon pinus Karhutla telah dihapus.");
+    }
+
+    public static void RemovePinesFromKarthuliaScene()
+    {
+        UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+            "Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity",
+            UnityEditor.SceneManagement.OpenSceneMode.Single);
+
+        Terrain[] terrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (Terrain terrain in terrains) RemovePineTreesFromTerrain(terrain);
+        RemovePineGroveObjects();
+
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+        UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+        UnityEditor.AssetDatabase.SaveAssets();
+        Debug.Log("[KarthuliaPineTreeBuilder] Scene Karthulia dibersihkan dari pohon pinus dan disimpan.");
+    }
+
+    public static void RemovePineGroveObjects()
+    {
+        GameObject grove = GameObject.Find("Hutan_Pinus_Tinggi_Karthulia");
+        if (grove != null)
+            Object.DestroyImmediate(grove);
+    }
+
+    public static void RemovePineTreesFromTerrain(Terrain terrain)
+    {
+        if (terrain == null || terrain.terrainData == null) return;
+
+        TerrainData data = terrain.terrainData;
+        var prototypes = new List<TreePrototype>(data.treePrototypes ?? new TreePrototype[0]);
+        var removed = new HashSet<int>();
+
+        for (int i = prototypes.Count - 1; i >= 0; i--)
+        {
+            string name = prototypes[i].prefab != null ? prototypes[i].prefab.name : string.Empty;
+            if (name.IndexOf("Pinus", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("Pine", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                removed.Add(i);
+                prototypes.RemoveAt(i);
+            }
+        }
+
+        if (removed.Count == 0) return;
+
+        var instances = new List<TreeInstance>(data.treeInstances ?? new TreeInstance[0]);
+        instances.RemoveAll(tree => removed.Contains(tree.prototypeIndex));
+        for (int i = 0; i < instances.Count; i++)
+        {
+            TreeInstance tree = instances[i];
+            int shift = 0;
+            foreach (int removedIndex in removed)
+                if (removedIndex < tree.prototypeIndex) shift++;
+            tree.prototypeIndex -= shift;
+            instances[i] = tree;
+        }
+
+        data.treePrototypes = prototypes.ToArray();
+        data.treeInstances = instances.ToArray();
+        terrain.Flush();
+        UnityEditor.EditorUtility.SetDirty(data);
+        UnityEditor.EditorUtility.SetDirty(terrain);
+    }
+
     [MenuItem("Horror Tools/Nature/Buat & Tanam Pohon Pinus Tinggi & Lebat", priority = 206)]
     public static void BuildAndPlantPineTreesMenu()
     {

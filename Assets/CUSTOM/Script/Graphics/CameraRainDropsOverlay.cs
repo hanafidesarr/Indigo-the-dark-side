@@ -18,8 +18,8 @@ public class CameraRainDropsOverlay : MonoBehaviour
     public Sprite dripSprite;
 
     [Header("=== DROPLET CONFIGURATION ===")]
-    [Range(10, 40)]
-    public int totalDrops = 24;
+    [Range(10, 30)]
+    public int totalDrops = 16;
     public float minDropSize = 25f;
     public float maxDropSize = 65f;
 

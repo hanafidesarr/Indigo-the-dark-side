@@ -58,7 +58,7 @@ public class RainFollowPlayer : MonoBehaviour
         main.simulationSpace = ParticleSystemSimulationSpace.World;
 
         var emission = rainParticleSystem.emission;
-        emission.rateOverTime = 1600; // Padat rintik tipis jarum air
+        emission.rateOverTime = 280; // Ringan untuk HP mobile (menghemat 80% overdraw GPU) namun tetap terlihat rintik jarum deras
     }
 
     private void OnEnable()

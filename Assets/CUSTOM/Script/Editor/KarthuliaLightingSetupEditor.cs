@@ -90,58 +90,12 @@ public static class KarthuliaLightingSetupEditor
             }
         }
 
-        // 2. Setup Skybox Material (Pemandangan Gunung Tinggi Malam Hari)
+        // 2. Setup Skybox Material Asli (night_sky.mat)
         Material skyboxMat = AssetDatabase.LoadAssetAtPath<Material>(SkyboxPath);
         if (skyboxMat != null)
         {
-            Cubemap mountainCube = AssetDatabase.LoadAssetAtPath<Cubemap>("Assets/CUSTOM/SKY/mountain_night_sky.png");
-            if (mountainCube == null)
-            {
-                Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath("Assets/CUSTOM/SKY/mountain_night_sky.png");
-                if (subAssets != null)
-                {
-                    foreach (var sub in subAssets)
-                    {
-                        if (sub is Cubemap cb)
-                        {
-                            mountainCube = cb;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (mountainCube != null)
-            {
-                if (skyboxMat.HasProperty("_Tex"))
-                {
-                    skyboxMat.SetTexture("_Tex", mountainCube);
-                }
-            }
-            else
-            {
-                Texture2D mountainTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/SKY/mountain_night_sky.png");
-                if (mountainTex != null)
-                {
-                    if (skyboxMat.HasProperty("_MainTex"))
-                    {
-                        skyboxMat.SetTexture("_MainTex", mountainTex);
-                    }
-                    else if (skyboxMat.HasProperty("_Tex"))
-                    {
-                        // Fallback jika material memakai shader cubemap tapi tekstur belum di-import sebagai cubemap
-                        Shader panShader = Shader.Find("Skybox/Panoramic");
-                        if (panShader != null)
-                        {
-                            skyboxMat.shader = panShader;
-                            skyboxMat.SetTexture("_MainTex", mountainTex);
-                        }
-                    }
-                }
-            }
-            skyboxMat.SetFloat("_Exposure", 0.22f); // Langit malam mendung gelap pekat
-            skyboxMat.SetColor("_Tint", new Color(0.25f, 0.28f, 0.35f, 0.5f));
-            skyboxMat.SetFloat("_Rotation", 0f);
+            if (skyboxMat.HasProperty("_Exposure")) skyboxMat.SetFloat("_Exposure", 0.18f);
+            if (skyboxMat.HasProperty("_Tint")) skyboxMat.SetColor("_Tint", new Color(0.18f, 0.20f, 0.26f, 0.5f));
             EditorUtility.SetDirty(skyboxMat);
 
             RenderSettings.skybox = skyboxMat;
@@ -182,8 +136,8 @@ public static class KarthuliaLightingSetupEditor
         moonLight.type = LightType.Directional;
         moonLight.color = new Color(0.40f, 0.48f, 0.62f, 1f); // Cahaya rembulan dingin redup
         moonLight.intensity = 0.08f; // Diredupkan agar Spotlight senter player menjadi cahaya utama!
-        moonLight.shadows = LightShadows.Soft; // Soft shadows lembut khusus karakter pemain, NPC & ghost
-        moonLight.shadowStrength = 0.35f; // Bayangan lembut samar, tidak hitam legam
+        moonLight.shadows = LightShadows.Hard; // Hard shadows sangat ringan untuk mobile GPU
+        moonLight.shadowStrength = 0.30f;
         moonLight.shadowBias = 0.08f;
         moonLight.shadowNormalBias = 0.4f;
         moonLight.shadowResolution = LightShadowResolution.Low;
@@ -197,16 +151,13 @@ public static class KarthuliaLightingSetupEditor
         RenderSettings.ambientGroundColor = new Color(0.003f, 0.003f, 0.003f, 1f); // Tanah gambut basah hitam
         RenderSettings.ambientIntensity = 0.40f;
 
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.075f; // Kabut sangat tebal terlihat jelas di depan pandangan player
-        RenderSettings.fogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Kabut abu-indigo malam atmosferik
+        RenderSettings.fog = false; // Kabut dimatikan total di seluruh scene
+        RenderSettings.fogDensity = 0f;
 
-        // 4b. Setup Kabut Khusus Hutan & Puncak Gunung Mengelilingi Lembah
+        // 4b. Setup Puncak Gunung Mengelilingi Lembah
         GameObject hutanGO = GameObject.Find("Terrain_Hutan_Karthulia");
         Transform parentMtn = hutanGO != null ? hutanGO.transform : lightFolder.transform;
         KarthuliaTerrainDualZoneBuilder.BuildPerimeterMountains(parentMtn);
-        KarthuliaTerrainDualZoneBuilder.BuildOrUpdateForestGroundMist(parentMtn);
 
         GameObject zoneFog = GameObject.Find("Zone_ForestAreaFog");
         if (zoneFog == null) zoneFog = new GameObject("Zone_ForestAreaFog");
@@ -312,10 +263,13 @@ public static class KarthuliaLightingSetupEditor
         KarthuliaAtmosphereController atmos = lightFolder.GetComponent<KarthuliaAtmosphereController>();
         if (atmos == null) atmos = lightFolder.AddComponent<KarthuliaAtmosphereController>();
         atmos.nightSkyboxMaterial = skyboxMat;
+        Material daySkyMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/SKY/karthulia_day_sky.mat");
+        if (daySkyMat != null) atmos.daySkyboxMaterial = daySkyMat;
         atmos.mainLight = moonLight;
         atmos.nightFogDensity = 0.020f;
         atmos.nightFogColor = RenderSettings.fogColor;
         atmos.ApplyNightAtmosphere();
+        EditorUtility.SetDirty(atmos);
 
         // 8. Tuning Material Alam PBR (Wet Rain Sheen)
         TuneNatureMaterials();

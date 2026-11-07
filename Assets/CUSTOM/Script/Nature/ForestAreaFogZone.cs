@@ -44,18 +44,22 @@ public class ForestAreaFogZone : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        // Jika Zone_ForestAreaFog tidak sengaja menjadi child dari Terrain Hutan, lepas parenting agar tidak ikut nonaktif
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
         if (transform.parent != null && transform.parent.name.Contains("Terrain_Hutan"))
         {
             transform.SetParent(null, true);
         }
         EnsureReferences();
-        EnsureGroundMist();
+        if (forestMistRoot != null) forestMistRoot.SetActive(false);
+        SetMistActive(false);
     }
 
     private void Start()
     {
-        ApplyForestFogInstant();
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
+        SetMistActive(false);
     }
 
     public void EnsureReferences()
@@ -111,9 +115,9 @@ public class ForestAreaFogZone : MonoBehaviour
         Transform t2 = forestMistRoot.transform.Find("Kabut_Jalur_Hutan_Badai");
         Transform t3 = forestMistRoot.transform.Find("Kabut_Lembah_Tebing_Jurang");
 
-        ParticleSystem ps1 = t1 != null ? t1.GetComponent<ParticleSystem>() : CreateMistEmitter(forestMistRoot.transform, "Kabut_Basecamp_Dan_Tenda", new Vector3(100f, 18.2f, 40f), new Vector3(65f, 2.5f, 55f), 12f, 22f, 0.18f, 90, smokeMat);
-        ParticleSystem ps2 = t2 != null ? t2.GetComponent<ParticleSystem>() : CreateMistEmitter(forestMistRoot.transform, "Kabut_Jalur_Hutan_Badai", new Vector3(100f, 16.0f, 68f), new Vector3(70f, 3.5f, 60f), 14f, 26f, 0.22f, 100, smokeMat);
-        ParticleSystem ps3 = t3 != null ? t3.GetComponent<ParticleSystem>() : CreateMistEmitter(forestMistRoot.transform, "Kabut_Lembah_Tebing_Jurang", new Vector3(100f, 10.0f, 92f), new Vector3(90f, 6.0f, 50f), 18f, 30f, 0.26f, 120, smokeMat);
+        ParticleSystem ps1 = t1 != null ? t1.GetComponent<ParticleSystem>() : CreateMistEmitter(forestMistRoot.transform, "Kabut_Basecamp_Dan_Tenda", new Vector3(100f, 18.2f, 40f), new Vector3(65f, 2.5f, 55f), 12f, 22f, 0.18f, 20, smokeMat);
+        ParticleSystem ps2 = t2 != null ? t2.GetComponent<ParticleSystem>() : CreateMistEmitter(forestMistRoot.transform, "Kabut_Jalur_Hutan_Badai", new Vector3(100f, 16.0f, 68f), new Vector3(70f, 3.5f, 60f), 14f, 26f, 0.22f, 22, smokeMat);
+        ParticleSystem ps3 = t3 != null ? t3.GetComponent<ParticleSystem>() : CreateMistEmitter(forestMistRoot.transform, "Kabut_Lembah_Tebing_Jurang", new Vector3(100f, 10.0f, 92f), new Vector3(90f, 6.0f, 50f), 18f, 30f, 0.26f, 25, smokeMat);
 
         groundMistParticles = new ParticleSystem[] { ps1, ps2, ps3 };
 
@@ -276,38 +280,16 @@ public class ForestAreaFogZone : MonoBehaviour
 
     public void ApplyForestFogInstant()
     {
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = isStormActive ? stormFogColor : forestFogColor;
-        RenderSettings.fogDensity = isStormActive ? stormFogDensity : forestFogDensity;
-
-        SetMistActive(true);
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
+        SetMistActive(false);
     }
 
     public void ApplyForestFogSmooth(float duration)
     {
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        if (fogTransitionRoutine != null)
-        {
-            StopCoroutine(fogTransitionRoutine);
-            fogTransitionRoutine = null;
-        }
-
-        SetMistActive(true);
-
-        if (!gameObject.activeInHierarchy || duration <= 0.05f)
-        {
-            RenderSettings.fogDensity = isStormActive ? stormFogDensity : forestFogDensity;
-            RenderSettings.fogColor = isStormActive ? stormFogColor : forestFogColor;
-            return;
-        }
-
-        fogTransitionRoutine = StartCoroutine(TransitionFog(
-            isStormActive ? stormFogDensity : forestFogDensity,
-            isStormActive ? stormFogColor : forestFogColor,
-            duration
-        ));
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
+        SetMistActive(false);
     }
 
     public void DisableFogForVillage(float duration)

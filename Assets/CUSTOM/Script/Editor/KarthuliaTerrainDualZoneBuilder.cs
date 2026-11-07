@@ -628,9 +628,6 @@ public static class KarthuliaTerrainDualZoneBuilder
         // Bangun Puncak Gunung Tinggi Mengelilingi Lembah Hutan (Pemandangan Pegunungan Raksasa)
         BuildPerimeterMountains(hutanGO.transform);
 
-        // Bangun Sistem Kabut Lantai Hutan Melayang (Khusus Hanya di Hutan)
-        BuildOrUpdateForestGroundMist(hutanGO.transform);
-
         // 2. Terrain Desa (Siang)
         if (desaGO == null)
         {
@@ -690,13 +687,10 @@ public static class KarthuliaTerrainDualZoneBuilder
         // Bangun Tenda Camping tepat di belakang posisi player (x: 100, z: ~36.2)
         KarthuliaTentBuilder.BuildOrUpdatePlayerTent(null, null, envFolder.transform);
 
-        // Bangun & Tanam Pohon Pinus Tinggi & Lebat di sekeliling basecamp & belakang tenda
-        GameObject pinePrefab = KarthuliaPineTreeBuilder.BuildOrUpdatePinePrefab();
-        if (pinePrefab != null)
-        {
-            KarthuliaPineTreeBuilder.RegisterToTerrainPrototypes(hutanTerrain, pinePrefab);
-            KarthuliaPineTreeBuilder.PlantPineGroveAroundCamp(hutanTerrain, envFolder.transform, pinePrefab);
-        }
+        // Pohon pinus sengaja tidak dibuat/ditanam di Karhutla karena mesh canopy
+        // bertingkatnya sangat mahal untuk perangkat mobile.
+        KarthuliaPineTreeBuilder.RemovePineTreesFromTerrain(hutanTerrain);
+        KarthuliaPineTreeBuilder.RemovePineGroveObjects();
 
         // Bangun Api Unggun Besar di depan shelter tepat di atas permukaan tanah (x: 100, z: 48)
         float campfireGroundY = hutanTerrain.SampleHeight(new Vector3(100f, 0f, 48f)) + hutanTerrain.transform.position.y;
@@ -1118,55 +1112,11 @@ public static class KarthuliaTerrainDualZoneBuilder
     public static GameObject BuildOrUpdateForestGroundMist(Transform parent)
     {
         GameObject mistRoot = GameObject.Find("Environment_ForestGroundMist");
-        if (mistRoot == null)
+        if (mistRoot != null)
         {
-            mistRoot = new GameObject("Environment_ForestGroundMist");
+            Undo.DestroyObjectImmediate(mistRoot);
         }
-        if (parent != null) mistRoot.transform.SetParent(parent, true);
-        mistRoot.transform.position = new Vector3(100f, 15f, 65f);
-
-        ParticleSystem ps = mistRoot.GetComponent<ParticleSystem>();
-        if (ps == null) ps = mistRoot.AddComponent<ParticleSystem>();
-
-        ParticleSystemRenderer psRenderer = mistRoot.GetComponent<ParticleSystemRenderer>();
-        psRenderer.renderMode = ParticleSystemRenderMode.Billboard;
-
-        Material smokeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/Material/Smoke_Blended_Mat.mat");
-        if (smokeMat != null) psRenderer.sharedMaterial = smokeMat;
-
-        var main = ps.main;
-        main.loop = true;
-        main.playOnAwake = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(10.0f, 16.0f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.5f);
-        main.startSize = new ParticleSystem.MinMaxCurve(10.0f, 18.0f);
-        main.startColor = new Color(0.82f, 0.90f, 1.0f, 0.08f); // Kabut putih kebiruan sangat lembut melayang di lantai hutan
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = 30; // Sangat ringan & bebas overdraw di GPU mobile
-
-        var emission = ps.emission;
-        emission.rateOverTime = 4; // Emisi lembut hemat GPU fillrate
-
-        var shape = ps.shape;
-        shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(160f, 1.5f, 160f); // Merayap di lantai hutan 160x160m (dalam batas terrain 200x200)
-
-        var vel = ps.velocityOverLifetime;
-        vel.enabled = true;
-        vel.x = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
-        vel.y = new ParticleSystem.MinMaxCurve(0.05f, 0.15f);
-        vel.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
-
-        var colorOverLifetime = ps.colorOverLifetime;
-        colorOverLifetime.enabled = true;
-        Gradient grad = new Gradient();
-        grad.SetKeys(
-            new GradientColorKey[] { new GradientColorKey(Color.white, 0.0f), new GradientColorKey(Color.white, 1.0f) },
-            new GradientAlphaKey[] { new GradientAlphaKey(0.0f, 0.0f), new GradientAlphaKey(1.0f, 0.3f), new GradientAlphaKey(1.0f, 0.7f), new GradientAlphaKey(0.0f, 1.0f) }
-        );
-        colorOverLifetime.color = grad;
-
-        return mistRoot;
+        return null;
     }
 
     public static GameObject BuildPerimeterMountains(Transform parent)

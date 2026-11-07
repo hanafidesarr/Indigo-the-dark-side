@@ -958,9 +958,8 @@ public static class KampungGajahForestGenerator
 
     private static void SetupAtmosphereAndLighting()
     {
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.030f;
+        RenderSettings.fog = false; // Kabut dimatikan total
+        RenderSettings.fogDensity = 0f;
         RenderSettings.fogColor = new Color(0.09f, 0.06f, 0.05f); // Kabut malam gelap bernuansa asap kebakaran
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientSkyColor = new Color(0.12f, 0.10f, 0.09f);

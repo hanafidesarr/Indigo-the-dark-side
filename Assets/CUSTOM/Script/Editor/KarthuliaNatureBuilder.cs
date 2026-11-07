@@ -277,8 +277,7 @@ public static class KarthuliaNatureBuilder
             "Pohon_3_Rendah_Semai",
             "Pohon_4_Tinggi_Mati_Ranting",
             "Pohon_5_Tinggi_Hangus_Terbakar",
-            "Pohon_6_Tumbang_Tergeletak",
-            "Pohon_Pinus_Tinggi_Lebat"
+            "Pohon_6_Tumbang_Tergeletak"
         };
 
         List<TreePrototype> treeList = new List<TreePrototype>();
