@@ -500,9 +500,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 // Senter Player: Sumber cahaya utama yang menembus kegelapan malam hutan
                 l.enabled = true;
-                l.range = 20f;
-                l.intensity = 2.0f;
                 l.renderMode = LightRenderMode.ForcePixel;
+                // Pertahankan range & intensity yang diatur user di Inspector (jangan overwrite ke 20f)
+                if (l.range <= 0f) l.range = 30f;
+                if (l.intensity <= 0f) l.intensity = 2.0f;
             }
             else if (l.type == LightType.Point)
             {
@@ -530,21 +531,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             t.drawInstanced = true;
             if (t.name.Contains("Hutan"))
             {
-                t.detailObjectDistance = 14f;
-                t.detailObjectDensity = 0.20f;
+                t.detailObjectDistance = 45f;
+                t.detailObjectDensity = 1.0f;
                 t.treeDistance = 45f;
                 t.treeBillboardDistance = 12f;
                 t.treeMaximumFullLODCount = 4;
                 t.heightmapPixelError = 16f;
                 t.basemapDistance = 25f;
-                if (t.terrainData != null && t.terrainData.terrainLayers != null && t.terrainData.terrainLayers.Length > 1)
-                {
-                    TerrainLayer firstLayer = t.terrainData.terrainLayers[0];
-                    if (firstLayer != null)
-                    {
-                        t.terrainData.terrainLayers = new TerrainLayer[] { firstLayer };
-                    }
-                }
             }
         }
 

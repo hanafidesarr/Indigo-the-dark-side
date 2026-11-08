@@ -14,8 +14,8 @@ public static class RestoreCliffDesaTrigger
 {
     private const string LogPrefix = "[RestoreCliffDesaTrigger] ";
 
-    [InitializeOnLoadMethod]
-    private static void AutoEnsureCliffTrigger()
+    // Dinonaktifkan dari [InitializeOnLoadMethod] agar tidak memodifikasi scene saat build AssetBundle Browser
+    private static void AutoEnsureCliffTriggerDisabled()
     {
         EditorApplication.delayCall += () =>
         {

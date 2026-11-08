@@ -167,6 +167,7 @@ public static class TerrainOptimizer
             terrainData = new TerrainData();
             terrainData.heightmapResolution = 129; // 128 + 1 (Sangat ringan untuk mobile/desktop)
             terrainData.size = new Vector3(size, height, size);
+            terrainData.SetDetailResolution(256, 16);
 
             // Permukaan tanah datar (flat di Y=0) agar tidak menimbun pintu, pemain, dan furnitur
             float[,] flatHeights = new float[129, 129];

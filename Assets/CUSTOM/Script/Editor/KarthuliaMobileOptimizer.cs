@@ -8,8 +8,8 @@ public static class KarthuliaMobileOptimizer
 {
     private const string SCENE_PATH = "Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity";
 
-    [InitializeOnLoadMethod]
-    private static void AutoRunOnceOnLoad()
+    // Dinonaktifkan dari [InitializeOnLoadMethod] agar tidak memodifikasi scene & memanggil SaveScene/SaveAssets saat build AssetBundle Browser (mencegah crash Unity)
+    private static void AutoRunOnceOnLoadDisabled()
     {
         EditorApplication.delayCall += () =>
         {
@@ -78,9 +78,9 @@ public static class KarthuliaMobileOptimizer
             }
             else if (l.type == LightType.Spot)
             {
-                // Senter Player (Spotlight): cahaya utama menembus kegelapan tanpa beban shadow map
-                l.range = 20f;
-                l.intensity = 2.0f;
+                // Senter Player (Spotlight): Pertahankan nilai range & intensity yang diatur user
+                if (l.range <= 0f) l.range = 30f;
+                if (l.intensity <= 0f) l.intensity = 2.0f;
                 l.renderMode = LightRenderMode.ForcePixel;
                 lightOptimized++;
             }
@@ -116,8 +116,8 @@ public static class KarthuliaMobileOptimizer
 
             t.heightmapPixelError = isHutan ? 16f : 14f;
             t.basemapDistance = isHutan ? 25f : 35f;
-            t.detailObjectDistance = isHutan ? 14f : 18f;
-            t.detailObjectDensity = 0.20f;
+            t.detailObjectDistance = 80f;
+            t.detailObjectDensity = 1.0f;
             t.treeDistance = isHutan ? 45f : 55f;
             t.treeBillboardDistance = isHutan ? 12f : 16f;
             t.treeCrossFadeLength = 4f;
@@ -385,29 +385,7 @@ public static class KarthuliaMobileOptimizer
             changed = true;
         }
 
-        // 3. Ganti referensi semak Yughues berat jika ada pada Terrain_Desa
-        GameObject lightBush = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Scenes/Karthulia/Nature/Details/Semak_1_Rimbun.prefab");
-        if (lightBush != null)
-        {
-            TreePrototype[] trees = td.treePrototypes;
-            bool treeMod = false;
-            if (trees != null)
-            {
-                for (int i = 0; i < trees.Length; i++)
-                {
-                    if (trees[i].prefab != null && (trees[i].prefab.name.Contains("P_Bush") || AssetDatabase.GetAssetPath(trees[i].prefab).Contains("Yughues")))
-                    {
-                        trees[i].prefab = lightBush;
-                        treeMod = true;
-                    }
-                }
-                if (treeMod)
-                {
-                    td.treePrototypes = trees;
-                    changed = true;
-                }
-            }
-        }
+        // 3. JANGAN OTOMATIS MENGUBAH ATAU MENAMBAH treePrototypes MAUPUN detailPrototypes (Sesuai aturan: user mengatur sendiri di Inspector)
 
         if (changed)
         {

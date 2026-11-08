@@ -16,8 +16,8 @@ public static class KarthuliaPineTreeBuilder
     private const string PrefabDir = "Assets/CUSTOM/prefab/Nature";
     private const string KarthuliaTreeDir = "Assets/CUSTOM/Scenes/Karthulia/Nature/Trees";
 
-    [InitializeOnLoadMethod]
-    private static void RemovePinesWhenKarthuliaOpens()
+    // DILARANG mengubah treePrototypes secara otomatis saat load (biarkan user mengatur Paint Trees secara manual)
+    private static void RemovePinesWhenKarthuliaOpensDisabled()
     {
         EditorApplication.delayCall += () =>
         {
@@ -649,8 +649,8 @@ public static class KarthuliaPineTreeBuilder
         return planted;
     }
 
-    [InitializeOnLoadMethod]
-    private static void AutoFixGreenScreenAndPines()
+    // Dinonaktifkan dari [InitializeOnLoadMethod] agar tidak memodifikasi scene saat build AssetBundle Browser
+    private static void AutoFixGreenScreenAndPinesDisabled()
     {
         EditorApplication.delayCall += () =>
         {

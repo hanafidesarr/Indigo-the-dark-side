@@ -205,10 +205,11 @@ public static class KarthuliaNatureBuilder
         }
     }
 
-    [InitializeOnLoadMethod]
-    private static void SetupAutoRegistrar()
+    // DILARANG menambahkan treePrototypes atau detailPrototypes secara otomatis saat klik Terrain (Selection.selectionChanged)
+    // Biarkan user menambahkan Tree / Detail Mesh / Grass Texture secara manual di Inspector Terrain.
+    private static void SetupAutoRegistrarDisabled()
     {
-        Selection.selectionChanged += OnSelectionChanged;
+        // Selection.selectionChanged += OnSelectionChanged; // Dinonaktifkan sesuai instruksi user
     }
 
     private static void OnSelectionChanged()
@@ -676,8 +677,9 @@ public static class KarthuliaNatureBuilder
 
         root.AddComponent<MeshFilter>().sharedMesh = flowerMesh;
         MeshRenderer mr = root.AddComponent<MeshRenderer>();
-        mr.sharedMaterials = new Material[] { grassMat, flowerMat };
-        root.AddComponent<GrassWindSway>();
+        // Unity DetailPrototype mewajibkan TEPAT 1 material (sharedMaterials.Length == 1)
+        // Lebih dari 1 material akan membuat DetailDatabase::ValidatePrototype gagal dan memicu crash C++ di DetailDatabase::SetupPreloadTextureAtlasData!
+        mr.sharedMaterial = grassMat != null ? grassMat : flowerMat;
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, kPath);
         PrefabUtility.SaveAsPrefabAsset(root, fPath);
@@ -1176,12 +1178,13 @@ public static class KarthuliaNatureBuilder
             AddVolumetricTerminalFoliage(verts, norms, uvs, petalTris, topP, 0.28f, 3);
         }
 
-        m.subMeshCount = 2;
+        // Unity DetailPrototype mewajibkan 1 subMesh dan 1 material untuk mencegah crash C++ DetailDatabase::SetupPreloadTextureAtlasData
+        stemTris.AddRange(petalTris);
+        m.subMeshCount = 1;
         m.SetVertices(verts);
         m.SetNormals(norms);
         m.SetUVs(0, uvs);
         m.SetTriangles(stemTris, 0);
-        m.SetTriangles(petalTris, 1);
         m.RecalculateBounds();
         EditorUtility.SetDirty(m);
         return m;

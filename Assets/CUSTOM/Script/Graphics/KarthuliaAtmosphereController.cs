@@ -173,9 +173,10 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             if (l.type == LightType.Spot)
             {
                 l.enabled = true;
-                l.range = 20f;
-                l.intensity = 2.0f;
                 l.renderMode = LightRenderMode.ForcePixel;
+                // Pertahankan range & intensity yang diatur user di Inspector (jangan overwrite ke 20f)
+                if (l.range <= 0f) l.range = 30f;
+                if (l.intensity <= 0f) l.intensity = 2.0f;
             }
             else if (l.type == LightType.Point)
             {

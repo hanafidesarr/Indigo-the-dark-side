@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 8742145456501103909}
   - component: {fileID: 2982416658014446471}
   - component: {fileID: 5925675518594588869}
-  - component: {fileID: 8469314481986730452}
   m_Layer: 0
   m_Name: Bunga_4_Hutan_Liar
   m_TagString: Untagged
@@ -54,9 +53,9 @@ MeshRenderer:
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
+  m_MotionVectors: 0
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
@@ -66,7 +65,6 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 61baec591bdac4d47b25a614957e7f7a, type: 2}
-  - {fileID: 2100000, guid: a7931e7cba5ec4bc8a3e5ce7c06691bc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -88,18 +86,3 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8469314481986730452
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1610341050869776711}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2ba6e127ec9834d08b809fe117f309a2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  swaySpeed: 1.8
-  maxSwayAngle: 3.5
-  sideSwayStrength: 1.2

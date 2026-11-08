@@ -67,6 +67,7 @@ public static class TerrainDetailBushManager
         // 1. 2D Grass Billboard (Menggunakan Texture2D untuk rumput/semak ringan & goyang angin)
         string[] texNames = new string[]
         {
+            "Tex_Grass_Ringan",
             "Tex_GrassBush_01",
             "Tex_GrassBush_02",
             "Tex_GrassBush_03",
@@ -85,11 +86,11 @@ public static class TerrainDetailBushManager
                 dp.usePrototypeMesh = false; // 2D Grass Billboard
                 dp.prototypeTexture = tex;
                 dp.renderMode = DetailRenderMode.GrassBillboard;
-                dp.minWidth = 1.0f;
-                dp.maxWidth = 1.5f;
-                dp.minHeight = 1.0f;
-                dp.maxHeight = 1.5f;
-                dp.noiseSpread = 0.2f;
+                dp.minWidth = 0.8f;
+                dp.maxWidth = 1.3f;
+                dp.minHeight = 0.6f;
+                dp.maxHeight = 1.1f;
+                dp.noiseSpread = 0.25f;
                 dp.healthyColor = Color.white;
                 dp.dryColor = new Color(0.88f, 0.92f, 0.85f, 1f);
                 list.Add(dp);
@@ -99,6 +100,7 @@ public static class TerrainDetailBushManager
         // 2. 3D Detail Meshes (Prefab khusus tanpa LODGroup)
         string[] prefabNames = new string[]
         {
+            "Detail_Grass_Ringan",
             "Detail_Bush01",
             "Detail_Bush02",
             "Detail_Bush03",
@@ -118,10 +120,11 @@ public static class TerrainDetailBushManager
                 dp.prototype = prefab;
                 dp.useInstancing = true;
                 dp.renderMode = DetailRenderMode.VertexLit;
-                dp.minWidth = 0.08f;
-                dp.maxWidth = 0.12f;
-                dp.minHeight = 0.08f;
-                dp.maxHeight = 0.12f;
+                bool isLightGrass = (pName == "Detail_Grass_Ringan");
+                dp.minWidth = isLightGrass ? 0.80f : 0.08f;
+                dp.maxWidth = isLightGrass ? 1.30f : 0.12f;
+                dp.minHeight = isLightGrass ? 0.65f : 0.08f;
+                dp.maxHeight = isLightGrass ? 1.10f : 0.12f;
                 dp.noiseSpread = 0.2f;
                 dp.healthyColor = Color.white;
                 dp.dryColor = new Color(0.88f, 0.92f, 0.85f, 1f);

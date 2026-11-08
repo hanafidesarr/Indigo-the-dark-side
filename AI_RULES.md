@@ -151,7 +151,8 @@ Terrain bawaan Unity seringkali sangat berat jika tidak dikonfigurasi dengan ben
 - **Heightmap Resolution:** `129` (JANGAN pernah memakai default `513` atau `1025` yang memboroskan memori).
 - **Pixel Error:** `5.0 - 6.0` (memangkas jumlah poligon daratan hingga 70% tanpa merusak estetika).
 - **BaseMap Distance:** `80m - 85m` (beralih cepat ke tekstur komposit jauh untuk menekan draw calls).
-- **Detail Distance (Rumput):** `35m`.
+- **Detail Distance (Rumput):** `45m` (Runtime) / `150m` (Editor Scene View), `Detail Density = 1.0`, `Detail Resolution = 512` (agar jarak antar rumput berdekatan dan langsung muncul saat di-*brush*).
+- **ATURAN MUTLAK PAINT TREES & PAINT DETAILS:** **DILARANG KERAS** otomatis menambahkan, menginjeksi, atau menimpa daftar `treePrototypes` (*Paint Trees*) maupun `detailPrototypes` (*Paint Details / Grass*) pada Terrain menggunakan `[InitializeOnLoad]`, `[InitializeOnLoadMethod]`, atau `Selection.selectionChanged`! Biarkan pengguna menambahkan/mengatur sendiri *Detail Mesh*, *Grass Texture*, dan *Tree Prefab* secara manual di Terrain Inspector.
 - **Tree Distance:** `100m`.
 - **Tree Billboard Distance:** `30m - 35m` (pohon langsung beralih ke 2D billboard di kejauhan).
 - **Shadow Casting pada Pohon:** Matikan shadow casting pada billboard atau terrain (`shadowCastingMode = Off`).

@@ -496,3 +496,6 @@ AI agents must act with full engineering ownership: execute fixes, optimizations
 6. **Runtime AssetBundle Reconnection & Code Stripping Protection**:
    - `AssetBundleSkyboxShaderFixer.cs` caches `Default-Terrain-Standard` from `Dummy_Terrain_APK_Fix` at startup and rebinds `Nature/Terrain/Standard`, `Skybox/Cubemap`, and `Skybox/Procedural` when scenes load from AssetBundles.
    - `Assets/link.xml` must always preserve `UnityEngine.TerrainModule` and `UnityEngine.TerrainPhysicsModule`.
+7. **Strict Manual Control Rule for Terrain Paint Trees & Paint Details**:
+   - **NEVER** automatically add, inject, or overwrite `TerrainData.treePrototypes` (*Paint Trees*) or `TerrainData.detailPrototypes` (*Paint Details / Grass*) in `[InitializeOnLoad]`, `[InitializeOnLoadMethod]`, or `Selection.selectionChanged` callbacks.
+   - The user manages Tree Prefabs, Detail Meshes (`Detail_Grass_Ringan.prefab`), and Grass Textures (`Tex_Grass_Ringan.png`) manually in the Terrain Inspector. Background Editor hooks may only ensure `detailResolution >= 512`, `detailObjectDistance >= 150f`, and `detailObjectDensity = 1.0f` without altering the prototype arrays.

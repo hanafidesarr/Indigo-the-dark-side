@@ -64,6 +64,12 @@ public static class EnsureAlwaysIncludedTerrainShaders
     {
         EditorApplication.delayCall += () =>
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying || BuildPipeline.isBuildingPlayer)
+                return;
+            if (SessionState.GetBool("NSN_EnsureTerrainShadersDone", false))
+                return;
+            SessionState.SetBool("NSN_EnsureTerrainShadersDone", true);
+
             CleanupObsoleteURPDummyMaterial();
             RegisterTerrainShadersInternal(false);
             EnsureLinkXml();

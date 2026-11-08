@@ -13,8 +13,8 @@ public static class KarthuliaTerrainHutanOptimizerOnly
 {
     private const string LogPrefix = "[TerrainHutanOptimizer] ";
 
-    [InitializeOnLoadMethod]
-    private static void AutoRunOptimizeAndCheck()
+    // Dinonaktifkan dari [InitializeOnLoadMethod] agar tidak memodifikasi TerrainData/Scene saat build AssetBundle Browser (mencegah crash Unity)
+    private static void AutoRunOptimizeAndCheckDisabled()
     {
         EditorApplication.delayCall += () =>
         {
@@ -99,57 +99,12 @@ public static class KarthuliaTerrainHutanOptimizerOnly
             changed = true;
         }
 
-        // C. GANTI PREFAB SEMAK BERAT YughuesFreeBushes2018 (P_Bush02 / P_Bush04 >16MB TGA) DENGAN Semak_1_Rimbun RINGAN
-        GameObject lightBushPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Scenes/Karthulia/Nature/Details/Semak_1_Rimbun.prefab");
-        if (lightBushPrefab == null)
-        {
-            lightBushPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Nature/Semak_1_Rimbun.prefab");
-        }
-        if (lightBushPrefab != null)
-        {
-            if (td.treePrototypes != null && td.treePrototypes.Length > 0)
-            {
-                TreePrototype[] tps = td.treePrototypes;
-                bool tpChanged = false;
-                for (int i = 0; i < tps.Length; i++)
-                {
-                    if (tps[i].prefab != null)
-                    {
-                        string pPath = AssetDatabase.GetAssetPath(tps[i].prefab);
-                        if (pPath.Contains("YughuesFreeBushes") || tps[i].prefab.name.Contains("P_Bush"))
-                        {
-                            tps[i].prefab = lightBushPrefab;
-                            tpChanged = true;
-                        }
-                    }
-                }
-                if (tpChanged) { td.treePrototypes = tps; changed = true; }
-            }
+        // C. JANGAN OTOMATIS MENGUBAH ATAU MENAMBAH treePrototypes MAUPUN detailPrototypes (Sesuai aturan: user mengatur manual di Inspector)
 
-            if (td.detailPrototypes != null && td.detailPrototypes.Length > 0)
-            {
-                DetailPrototype[] dps = td.detailPrototypes;
-                bool dpChanged = false;
-                for (int i = 0; i < dps.Length; i++)
-                {
-                    if (dps[i].prototype != null)
-                    {
-                        string pPath = AssetDatabase.GetAssetPath(dps[i].prototype);
-                        if (pPath.Contains("YughuesFreeBushes") || dps[i].prototype.name.Contains("P_Bush"))
-                        {
-                            dps[i].prototype = lightBushPrefab;
-                            dpChanged = true;
-                        }
-                    }
-                }
-                if (dpChanged) { td.detailPrototypes = dps; changed = true; }
-            }
-        }
-
-        // D. PANGKAS DETAIL RESOLUTION & POHON BERLEBIH DI SUDUT TERJAUH TERRAIN_HUTAN
-        if (td.detailResolution > 64)
+        // D. PASTIKAN DETAIL RESOLUTION RAPAT (512, patch 16) AGAR JARAK ANTAR RUMPUT BERDEKATAN
+        if (td.detailResolution < 512)
         {
-            td.SetDetailResolution(64, 16);
+            td.SetDetailResolution(512, 16);
             changed = true;
         }
 
@@ -290,52 +245,7 @@ public static class KarthuliaTerrainHutanOptimizerOnly
             td.SetHeights(0, 0, resampled);
         }
 
-        // C. GANTI PREFAB SEMAK BERAT YughuesFreeBushes2018 (P_Bush02 / P_Bush04 >16MB TGA) DENGAN Semak_1_Rimbun RINGAN
-        GameObject lightBushPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Scenes/Karthulia/Nature/Details/Semak_1_Rimbun.prefab");
-        if (lightBushPrefab == null)
-        {
-            lightBushPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Nature/Semak_1_Rimbun.prefab");
-        }
-        if (lightBushPrefab != null)
-        {
-            if (td.treePrototypes != null && td.treePrototypes.Length > 0)
-            {
-                TreePrototype[] tps = td.treePrototypes;
-                bool tpChanged = false;
-                for (int i = 0; i < tps.Length; i++)
-                {
-                    if (tps[i].prefab != null)
-                    {
-                        string pPath = AssetDatabase.GetAssetPath(tps[i].prefab);
-                        if (pPath.Contains("YughuesFreeBushes") || tps[i].prefab.name.Contains("P_Bush"))
-                        {
-                            tps[i].prefab = lightBushPrefab;
-                            tpChanged = true;
-                        }
-                    }
-                }
-                if (tpChanged) td.treePrototypes = tps;
-            }
-
-            if (td.detailPrototypes != null && td.detailPrototypes.Length > 0)
-            {
-                DetailPrototype[] dps = td.detailPrototypes;
-                bool dpChanged = false;
-                for (int i = 0; i < dps.Length; i++)
-                {
-                    if (dps[i].prototype != null)
-                    {
-                        string pPath = AssetDatabase.GetAssetPath(dps[i].prototype);
-                        if (pPath.Contains("YughuesFreeBushes") || dps[i].prototype.name.Contains("P_Bush"))
-                        {
-                            dps[i].prototype = lightBushPrefab;
-                            dpChanged = true;
-                        }
-                    }
-                }
-                if (dpChanged) td.detailPrototypes = dps;
-            }
-        }
+        // C. JANGAN OTOMATIS MENGUBAH ATAU MENAMBAH treePrototypes MAUPUN detailPrototypes (User mengatur manual di Inspector)
 
         // 1. Pixel error ditingkatkan ke 16f (mengurangi ribuan draw call vertex tanah tanpa mengurangi detail visual di malam hari)
         targetTerrain.heightmapPixelError = 16.0f;
@@ -343,9 +253,9 @@ public static class KarthuliaTerrainHutanOptimizerOnly
         // 2. Basemap distance: 25m (jarak peralihan ke tekstur basemap ringan)
         targetTerrain.basemapDistance = 25.0f;
 
-        // 3. Detail Object Distance: 14m (detail rumput/semak HANYA dirender di area cone senter flashlight player)
-        targetTerrain.detailObjectDistance = 14.0f;
-        targetTerrain.detailObjectDensity = 0.20f;
+        // 3. Detail Object Distance: 80m & Density 1.0f (agar saat di-brush di Scene View maupun Game View langsung terlihat jelas)
+        targetTerrain.detailObjectDistance = 80.0f;
+        targetTerrain.detailObjectDensity = 1.0f;
 
         // 4. Tree Distance: 45m (pohon di luar 45m di kegelapan malam tidak perlu digambar)
         targetTerrain.treeDistance = 45.0f;

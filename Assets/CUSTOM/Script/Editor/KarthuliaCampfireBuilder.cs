@@ -42,8 +42,8 @@ public static class KarthuliaCampfireBuilder
             "Mantap!");
     }
 
-    [InitializeOnLoadMethod]
-    private static void AutoEnsureCampfire2x()
+    // Dinonaktifkan dari [InitializeOnLoadMethod] agar tidak memodifikasi scene saat build AssetBundle Browser
+    private static void AutoEnsureCampfire2xDisabled()
     {
         EditorApplication.delayCall += () =>
         {

@@ -18,8 +18,8 @@ public static class KarthuliaTerrainDualZoneBuilder
     private const string TerrainDir = "Assets/CUSTOM/Terrain";
     private const string SkyDir = "Assets/CUSTOM/SKY";
 
-    [InitializeOnLoadMethod]
-    private static void AutoEnsureDualTerrains()
+    // Dinonaktifkan dari [InitializeOnLoadMethod] agar tidak memodifikasi scene saat build AssetBundle Browser
+    private static void AutoEnsureDualTerrainsDisabled()
     {
         EditorApplication.delayCall += () =>
         {

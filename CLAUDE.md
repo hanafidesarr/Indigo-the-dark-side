@@ -28,7 +28,8 @@ This project uses **Unity 6 (6000.0.58f2)** with **Universal Render Pipeline (UR
    - Game must maintain stable 60 FPS on mobile (RAM 3GB) and desktop.
    - Use `HorrorGraphicsManager.cs` (Hard shadows 25m, 1 cascade, 2 pixel lights, no MSAA on mobile).
    - Terrains: Standard 50x50m for indoor/enclosed; Dual-Terrain system for Karthulia (Hutan Malam 140x140m & Desa Siang Gambut 180x180m with 13m cliff precipice).
-   - Standard 6 tree models (Tab 'Paint Trees') + 5 vegetation/rock elements (Tab 'Paint Details') in `Assets/CUSTOM/prefab/Nature/` with `GrassWindSway.cs`. Menu: `Horror Tools > Nature > Force Inject Nature Palette into All Terrains`.
+   - Standard 6 tree models (Tab 'Paint Trees') + 5 vegetation/rock elements (Tab 'Paint Details') in `Assets/CUSTOM/prefab/Nature/` with `GrassWindSway.cs`, plus lightweight grass in `Assets/CUSTOM/prefab/TerrainDetails/Detail_Grass_Ringan.prefab` & `Assets/CUSTOM/Texture/TerrainDetails/Tex_Grass_Ringan.png`.
+   - **CRITICAL RULE FOR PAINT TREES & PAINT DETAILS**: **NEVER automatically add, inject, or overwrite `treePrototypes` (Paint Trees) or `detailPrototypes` (Paint Details / Grass) via `[InitializeOnLoad]`, `[InitializeOnLoadMethod]`, or `Selection.selectionChanged`!** Let the user manually add/manage Detail Meshes, Grass Textures, and Tree Prefabs in the Terrain Inspector. Automatic scripts may only ensure `detailResolution >= 512`, `detailObjectDistance >= 150f` (Editor), and `detailObjectDensity = 1.0f` so manual brushing always works immediately.
    - Atmospheric & Weather FX:
      - `KarthuliaCampfireBuilder.cs`: Realistic large campfire with 12 stones, teepee logs, embers, large flames (2-3.2m), sparks, smoke, flickering light, and 3D crackle audio.
      - `CameraRainDropsOverlay.cs`: Immersive camera POV screen raindrops (bead droplets, running drips, condensation shimmer) on Canvas Screen Space Overlay with zero GPU fillrate penalty on 3GB RAM mobile devices.

@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-[InitializeOnLoad]
+// Dinonaktifkan dari [InitializeOnLoad] agar tidak memodifikasi scene saat build AssetBundle Browser
 public static class TargetedNPCMover
 {
     private const string PivotFixSessionKey = "NPC_ReplaceCapsuleWithMabokMan_v6";
@@ -13,7 +13,7 @@ public static class TargetedNPCMover
 
     static TargetedNPCMover()
     {
-        EditorApplication.delayCall += NormalizeNPCChildPivotOnce;
+        // EditorApplication.delayCall += NormalizeNPCChildPivotOnce; // Dinonaktifkan agar tidak bentrok dengan AssetBundle Browser
     }
 
     // Mengganti Capsule/Model_Character kosong pada NPC_Interactive_Character menjadi objek mabok-man yang berjalan lalu lalang & mengaktifkan dialog saat didekati

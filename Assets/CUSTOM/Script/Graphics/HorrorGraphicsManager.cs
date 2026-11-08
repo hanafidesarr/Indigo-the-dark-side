@@ -137,8 +137,8 @@ public class HorrorGraphicsManager : MonoBehaviour
         // Mobile Ultra-Light Terrain Settings (Dijamin 60 FPS di RAM 3GB & Mali/Adreno GPU)
         t.heightmapPixelError = isHutan ? 18f : 14f;
         t.basemapDistance = isHutan ? 25f : 35f;
-        t.detailObjectDistance = isHutan ? 12f : 16f;
-        t.detailObjectDensity = 0.15f;
+        t.detailObjectDistance = 45f;
+        t.detailObjectDensity = 1.0f;
         t.treeDistance = isHutan ? 40f : 50f;
         t.treeBillboardDistance = isHutan ? 12f : 16f;
         t.treeCrossFadeLength = 4f;

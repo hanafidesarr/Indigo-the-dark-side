@@ -21,8 +21,8 @@ public static class KarthuliaLightingSetupEditor
     private const string MatDir = "Assets/CUSTOM/Material";
     private const string TerrainLayerDir = "Assets/CUSTOM/Terrain";
 
-    [InitializeOnLoadMethod]
-    private static void AutoEnsureLighting()
+    // Dinonaktifkan dari [InitializeOnLoadMethod] agar tidak memodifikasi scene saat build AssetBundle Browser
+    private static void AutoEnsureLightingDisabled()
     {
         EditorApplication.delayCall += () =>
         {
