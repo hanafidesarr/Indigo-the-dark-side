@@ -84,8 +84,8 @@ public static class KarthuliaEnvironmentPopulator
         EditorUtility.DisplayDialog("Bersih!", "Terrain Desa telah dibersihkan dari seluruh penambahan props, pagar, dan pohon otomatis.", "OK");
     }
 
-    [InitializeOnLoadMethod]
-    private static void AutoEnsureEnvironmentSetup()
+    // AutoEnsureEnvironmentSetup dinonaktifkan agar tidak men-spawn ulang puluhan batu/pagar otomatis saat Editor reload
+    private static void AutoEnsureEnvironmentSetupDisabled()
     {
         EditorApplication.delayCall += () =>
         {

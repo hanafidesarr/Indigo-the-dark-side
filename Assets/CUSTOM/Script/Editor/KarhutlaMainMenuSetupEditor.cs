@@ -143,6 +143,15 @@ public static class KarhutlaMainMenuSetupEditor
     [MenuItem("Horror Tools/Karhutla/2. Build Karhutla AssetBundle (Android)")]
     public static void BuildKarhutlaAssetBundleAndroid()
     {
+        // Pastikan Terrain_Hutan (1 Layer ForestFloor, 129x129, SplatAlpha 64x64) & Scene Karthulia sudah teroptimasi penuh sebelum di-pack ke AssetBundle
+        TerrainData hutanTd = AssetDatabase.LoadAssetAtPath<TerrainData>("Assets/New Terrain 8.asset");
+        if (hutanTd != null)
+        {
+            KarthuliaTerrainHutanOptimizerOnly.OptimizeTerrainDataHutanAsset(hutanTd);
+        }
+        KarthuliaMobileOptimizer.OptimizeDesaTerrainDataTo4Layers();
+        KarthuliaMobileOptimizer.OptimizeKarthuliaScene(false);
+
         EnsureAssetBundleAssigned();
 
         string outputDir = Path.Combine("AssetBundles", "Android");

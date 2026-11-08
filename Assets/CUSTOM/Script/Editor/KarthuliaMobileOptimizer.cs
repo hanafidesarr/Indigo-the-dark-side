@@ -14,6 +14,7 @@ public static class KarthuliaMobileOptimizer
         EditorApplication.delayCall += () =>
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying) return;
+            OptimizeDesaTerrainDataTo4Layers();
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (string.IsNullOrEmpty(sceneName) || !sceneName.Contains("Karthulia")) return;
 
@@ -45,60 +46,86 @@ public static class KarthuliaMobileOptimizer
         int cameraOptimized = 0;
         int materialsInstanced = 0;
 
-        // 1. Point/Spot Light Shadows dimatikan, Directional Moonlight sangat redup (0.08), Senter Player jadi Spotlight Utama
+        // 1. Matikan SELURUH Shadows (LightShadows.None) & Kurangi Cahaya Berlebih (Horror Gelap & Ringan 3GB RAM)
         Light[] lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var l in lights)
         {
             if (l == null) continue;
             Undo.RecordObject(l, "Optimize Light for Mobile");
 
-            if (l.type == LightType.Point || l.type == LightType.Spot)
-            {
-                if (l.shadows != LightShadows.None)
-                {
-                    l.shadows = LightShadows.None;
-                    lightOptimized++;
-                }
+            l.shadows = LightShadows.None;
 
-                // Senter Player (Spotlight): pastikan terang menembus kegelapan pekat hutan
-                if (l.type == LightType.Spot)
-                {
-                    if (l.range < 20f) l.range = 22f;
-                    if (l.intensity < 1.8f) l.intensity = 2.2f;
-                    lightOptimized++;
-                }
+            string lName = l.gameObject.name;
+            string pName = l.transform.parent != null ? l.transform.parent.name : "";
+
+            // Matikan lampu dekorasi yang tidak perlu (lentera siang desa & lampu bara jurang)
+            if (lName.Contains("Cliff_PeatEmbers") || lName.Contains("Cahaya_Lentera") || pName.Contains("Lentera_"))
+            {
+                l.enabled = false;
+                l.gameObject.SetActive(false);
+                lightOptimized++;
+                EditorUtility.SetDirty(l);
+                continue;
+            }
+
+            if (l.type == LightType.Point)
+            {
+                // Lampu api unggun menggunakan Vertex lighting agar tidak menambah pixel pass pada terrain
+                l.renderMode = LightRenderMode.ForceVertex;
+                if (l.range > 9f) l.range = 9f;
+                if (l.intensity > 1.2f) l.intensity = 1.2f;
+                lightOptimized++;
+            }
+            else if (l.type == LightType.Spot)
+            {
+                // Senter Player (Spotlight): cahaya utama menembus kegelapan tanpa beban shadow map
+                l.range = 20f;
+                l.intensity = 2.0f;
+                l.renderMode = LightRenderMode.ForcePixel;
+                lightOptimized++;
             }
             else if (l.type == LightType.Directional)
             {
-                // Rembulan redup sangat minim: siluet kontur bukit/pohon, senter player jadi cahaya utama
-                l.intensity = 0.08f;
-                l.shadows = LightShadows.Hard; // Hard shadows sangat ringan untuk mobile GPU
-                l.shadowStrength = 0.35f; // Bayangan halus samar di tanah gelap
-                l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
-                l.shadowBias = 0.08f;
-                l.shadowNormalBias = 0.4f;
+                // Rembulan malam redup horror (0.04f) dan tanpa bayangan
+                l.intensity = 0.04f;
+                l.shadows = LightShadows.None;
                 lightOptimized++;
             }
             EditorUtility.SetDirty(l);
         }
 
-        // 2. Optimasi Terrain Hutan Gelap (Detail Rumput 18m sesuai cone senter, Jarak Pohon 50m, Error 12)
+        // 2. Optimasi Terrain Hutan (1 Layer ForestFloor) & Terrain Desa (Maks 4 Layer, Tanpa Shadow)
+        TerrainData directHutanTd = AssetDatabase.LoadAssetAtPath<TerrainData>("Assets/New Terrain 8.asset");
+        if (directHutanTd != null)
+        {
+            KarthuliaTerrainHutanOptimizerOnly.OptimizeTerrainDataHutanAsset(directHutanTd);
+        }
+        OptimizeDesaTerrainDataTo4Layers();
+
         Terrain[] terrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var t in terrains)
         {
             if (t == null) continue;
             Undo.RecordObject(t, "Optimize Terrain for Mobile");
 
-            t.heightmapPixelError = 12f;
-            t.basemapDistance = 35f;
-            t.detailObjectDistance = 18f; // Rumput hanya dihitung dalam radius 18 meter sorotan senter!
-            t.detailObjectDensity = 0.25f;
-            t.treeDistance = 50f; // Pohon di luar 50m tidak perlu diproses di kegelapan
-            t.treeBillboardDistance = 14f;
-            t.treeCrossFadeLength = 5f;
-            t.treeMaximumFullLODCount = 8;
+            bool isHutan = t.name.Contains("Hutan");
+            if (isHutan && t.terrainData != null)
+            {
+                KarthuliaTerrainHutanOptimizerOnly.OptimizeTerrainDataHutanAsset(t.terrainData);
+            }
+
+            t.heightmapPixelError = isHutan ? 16f : 14f;
+            t.basemapDistance = isHutan ? 25f : 35f;
+            t.detailObjectDistance = isHutan ? 14f : 18f;
+            t.detailObjectDensity = 0.20f;
+            t.treeDistance = isHutan ? 45f : 55f;
+            t.treeBillboardDistance = isHutan ? 12f : 16f;
+            t.treeCrossFadeLength = 4f;
+            t.treeMaximumFullLODCount = 4;
             t.drawTreesAndFoliage = true;
+            t.drawInstanced = true;
             t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            t.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             t.bakeLightProbesForTrees = false;
             t.deringLightProbesForTrees = false;
             t.Flush();
@@ -111,20 +138,52 @@ public static class KarthuliaMobileOptimizer
             terrainOptimized++;
         }
 
-        // 3. Optimasi Partikel (Hilangkan Alpha Overdraw di Mobile)
+        // 3. Hapus Seluruh Objek Kabut/Fog & Optimasi Partikel Lainnya
+        string[] fogObjNames = new string[]
+        {
+            "Environment_ForestGroundMist",
+            "Sistem_Kabut_Hutan_Karthulia",
+            "Zone_ForestAreaFog",
+            "Kabut_Basecamp_Dan_Tenda",
+            "Kabut_Jalur_Hutan_Badai",
+            "Kabut_Lembah_Tebing_Jurang",
+            "Kabut_Mengikuti_Player",
+            "Panel_CameraRainDrops"
+        };
+        foreach (var fName in fogObjNames)
+        {
+            GameObject fGo = GameObject.Find(fName);
+            if (fGo != null)
+            {
+                Undo.DestroyObjectImmediate(fGo);
+                particlesOptimized++;
+            }
+        }
+        ForestAreaFogZone[] fZones = Object.FindObjectsByType<ForestAreaFogZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var fz in fZones) { if (fz != null) Undo.DestroyObjectImmediate(fz.gameObject); }
+        PlayerFollowFog[] pFogs = Object.FindObjectsByType<PlayerFollowFog>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var pf in pFogs) { if (pf != null) Undo.DestroyObjectImmediate(pf.gameObject); }
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
+
         ParticleSystem[] particleSystems = Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var ps in particleSystems)
         {
             if (ps == null) continue;
             string name = ps.gameObject.name;
 
-            if (name.Contains("Mist") || name.Contains("GroundMist") || name.Contains("Fog"))
+            if (name.Contains("Mist") || name.Contains("GroundMist") || name.Contains("Fog") || name.Contains("Kabut"))
             {
-                Undo.RecordObject(ps, "Optimize Mist Particles");
+                Undo.DestroyObjectImmediate(ps.gameObject);
+                particlesOptimized++;
+            }
+            else if (name.Contains("Gemericik"))
+            {
+                Undo.RecordObject(ps, "Optimize Water Particles");
                 var main = ps.main;
-                main.maxParticles = 16;
+                main.maxParticles = 10;
                 var emission = ps.emission;
-                emission.rateOverTime = 3;
+                emission.rateOverTime = 2;
                 EditorUtility.SetDirty(ps);
                 particlesOptimized++;
             }
@@ -132,77 +191,73 @@ public static class KarthuliaMobileOptimizer
             {
                 Undo.RecordObject(ps, "Optimize Rain Particles");
                 var main = ps.main;
-                main.maxParticles = 160;
+                main.maxParticles = 120;
                 var emission = ps.emission;
-                emission.rateOverTime = 60;
+                emission.rateOverTime = 45;
                 EditorUtility.SetDirty(ps);
                 particlesOptimized++;
             }
-            else if (name.Contains("Campfire") || name.Contains("Api") || name.Contains("Fire") || name.Contains("Smoke"))
+            else if (name.Contains("Campfire") || name.Contains("Api") || name.Contains("Fire") || name.Contains("Smoke") || name.Contains("Bara"))
             {
                 Undo.RecordObject(ps, "Optimize Fire Particles");
                 var main = ps.main;
-                if (main.maxParticles > 20) main.maxParticles = 20;
+                if (main.maxParticles > 14) main.maxParticles = 14;
                 EditorUtility.SetDirty(ps);
                 particlesOptimized++;
             }
         }
 
-        // 4. Optimasi Karakter (Player, NPC, Ghost/Musuh): Bayangan Lembut ke Tanah, Tanpa Self-Shadowing
+        // 4. Matikan SELURUH Shadow Caster & Receiver pada Karakter & Pastikan Karakter NPC Selalu Aktif
+        NPCWandererDialogue[] allNpcs = Object.FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var npc in allNpcs)
+        {
+            if (npc != null && !npc.gameObject.activeSelf)
+            {
+                Undo.RecordObject(npc.gameObject, "Ensure NPC Active");
+                npc.gameObject.SetActive(true);
+                EditorUtility.SetDirty(npc.gameObject);
+            }
+        }
+
         SkinnedMeshRenderer[] skinnedRenderers = Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var smr in skinnedRenderers)
         {
             if (smr == null) continue;
-            Undo.RecordObject(smr, "Optimize Character Skinned Shadows");
-            smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; // Melempar bayangan lembut ke tanah
-            smr.receiveShadows = false; // Matikan self-shadow agar bebas artefak hitam & hemat 1 pass GPU
+            Undo.RecordObject(smr, "Disable Skinned Shadows for Mobile");
+            smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            smr.receiveShadows = false;
+            smr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            smr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            smr.skinnedMotionVectors = false;
             EditorUtility.SetDirty(smr);
             charactersOptimized++;
         }
 
-        // 5. Matikan Shadow Caster & Receiver pada SELURUH objek bebatuan, pohon, pagar, air, dan props dekorasi
+        // 5. Matikan SELURUH Shadow Caster & Receiver pada SELURUH MeshRenderer di Scene
         MeshRenderer[] renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var r in renderers)
         {
             if (r == null) continue;
-            string rName = r.gameObject.name.ToLower();
-            Transform parent = r.transform.parent;
-            string pName = parent != null ? parent.name.ToLower() : "";
-
-            // Karakter (Player, NPC, Ghost, Monster)
-            bool isCharacter = rName.Contains("player") || rName.Contains("character") || rName.Contains("npc") ||
-                               rName.Contains("ghost") || rName.Contains("monster") || rName.Contains("enemy") ||
-                               rName.Contains("pocong") || rName.Contains("kunti") || rName.Contains("genderwo") ||
-                               pName.Contains("player") || pName.Contains("npc") || pName.Contains("ghost");
-
-            // Bangunan utama (dinding/atap/lantai panggung rumah)
-            bool isMainBuilding = rName.Contains("dinding_") || rName.Contains("atap_") || rName.Contains("lantai_kayu_panggung");
-
-            if (isCharacter)
+            if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off || r.receiveShadows)
             {
-                if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.On || r.receiveShadows)
-                {
-                    Undo.RecordObject(r, "Optimize Character Mesh Shadow");
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                    r.receiveShadows = false;
-                    EditorUtility.SetDirty(r);
-                    charactersOptimized++;
-                }
-            }
-            else if (!isMainBuilding)
-            {
-                if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off || r.receiveShadows)
-                {
-                    Undo.RecordObject(r, "Disable Shadow for Environment Props");
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                    EditorUtility.SetDirty(r);
-                    meshShadowsDisabled++;
-                }
+                Undo.RecordObject(r, "Disable Shadow for All Meshes");
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+                EditorUtility.SetDirty(r);
+                meshShadowsDisabled++;
             }
         }
 
-        // 6. Optimasi Camera Far Clip Plane (Pangkas ke 50m! Di luar sorotan senter sudah hitam kelam)
+        // 5b. Lepas referensi LightingData.asset warisan Sleep_Paralysis (187 KB) yang tidak perlu
+        if (Lightmapping.lightingDataAsset != null)
+        {
+            Lightmapping.lightingDataAsset = null;
+        }
+
+        // 6. Optimasi Camera Far Clip Plane
         Camera[] cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var cam in cameras)
         {
@@ -234,11 +289,10 @@ public static class KarthuliaMobileOptimizer
             }
         }
 
-        // 8. QualitySettings untuk Karakter: Soft Shadow 16m (radius senter), 1 Cascade
-        QualitySettings.shadowDistance = 16f; // Jarak dekat optimal di sekitar sorotan senter
-        QualitySettings.shadows = ShadowQuality.All; // Mengaktifkan soft shadow lembut
-        QualitySettings.shadowResolution = ShadowResolution.Low; // Low resolution pada soft shadow menghasilkan efek blur lembut & sangat ringan
-        QualitySettings.shadowCascades = 1;
+        // 8. QualitySettings: Matikan Shadows Total (0 Shadow Pass di GPU Mobile 3GB RAM)
+        QualitySettings.shadows = ShadowQuality.Disable;
+        QualitySettings.shadowDistance = 0f;
+        QualitySettings.pixelLightCount = 1;
 
         // Simpan perubahan ke scene & aset
         var scene = EditorSceneManager.GetActiveScene();
@@ -247,27 +301,119 @@ public static class KarthuliaMobileOptimizer
         AssetDatabase.SaveAssets();
 
         Debug.Log($"[KarthuliaMobileOptimizer] Selesai Mengoptimasi Scene Karthulia:\n" +
-                  $"• Lights Dioptimalkan: {lightOptimized} (Directional Light Soft Shadows lembut, Point Light off)\n" +
-                  $"• Karakter Dioptimalkan: {charactersOptimized} (Player, NPC, Musuh bayangan lembut menapak tanah, tanpa self-shadow acne)\n" +
-                  $"• Terrains Dioptimalkan: {terrainOptimized} (Detail Dist: 30m, Tree Dist: 75m, Density: 0.30, Pixel Error: 10)\n" +
+                  $"• Lights Dioptimalkan: {lightOptimized} (0 Shadow Pass total, lampu berlebih dimatikan)\n" +
+                  $"• Karakter Dioptimalkan: {charactersOptimized} (Shadow dimatikan untuk performa 3GB RAM)\n" +
+                  $"• Terrains Dioptimalkan: {terrainOptimized} (Terrain_Hutan 1 Layer ForestFloor, Terrain_Desa 4 Layer)\n" +
                   $"• Particles Dirampingkan: {particlesOptimized} (Overdraw kabut & hujan dieliminasi total)\n" +
-                  $"• Mesh Shadow Caster Dimatikan: {meshShadowsDisabled} (Semua pohon, batu, pagar, vegetasi & props bebas beban shadow map)\n" +
-                  $"• Kamera Dioptimalkan: {cameraOptimized} (Far clip plane dipangkas ke 80m sesuai jarak pandang kabut)\n" +
+                  $"• Mesh Shadow Caster Dimatikan: {meshShadowsDisabled} (Semua objek bebas beban shadow map)\n" +
+                  $"• Kamera Dioptimalkan: {cameraOptimized} (Far clip plane dipangkas ke 50m)\n" +
                   $"• Material GPU Instancing: {materialsInstanced} material telah diaktifkan instancing-nya");
 
         if (showDialog)
         {
             EditorUtility.DisplayDialog(
                 "Optimasi Karthulia Selesai!",
-                $"Scene Karthulia berhasil dioptimasi untuk Mobile 60 FPS:\n\n" +
-                $"1. Bayangan Pohon & Alam: Dimatikan total ({meshShadowsDisabled} objek batu, pohon, pagar & tanaman bebas beban shadow map).\n" +
-                $"2. Bayangan Karakter: {charactersOptimized} karakter (Player, NPC, Musuh) kini memiliki bayangan lembut (soft shadow) menapak tanah tanpa acne.\n" +
-                $"3. Pencahayaan: Directional Moonlight Soft Shadow (Strength 0.55, Range 20m), Point Light tanpa bayangan.\n" +
-                $"4. Terrain: 2 Terrain diatur (Jarak rumput 30m, pohon 75m, densitas 0.30, error 10).\n" +
-                $"5. Partikel: Kabut & hujan dirampingkan agar bebas overdraw.\n" +
-                $"6. Kamera: Far clip plane dipangkas ke 80m.\n\n" +
-                $"Sekarang scene sangat ringan, visual karakter halus natural, dan lancar 60 FPS di HP!",
+                $"Scene Karthulia berhasil dioptimasi untuk Mobile 3GB RAM (60 FPS):\n\n" +
+                $"1. Bayangan Dimatikan Total: 0 Shadow Pass di seluruh lampu, terrain, karakter, dan {meshShadowsDisabled} objek mesh.\n" +
+                $"2. Terrain_Hutan: Dirampingkan ke 1 Layer (ForestFloor), Heightmap 129x129, SplatAlpha 64x64, bebas aset Yughues >16 MB.\n" +
+                $"3. Terrain_Desa: Dirampingkan ke 4 Layer (tanpa AddPass).\n" +
+                $"4. Cahaya Berlebih: Lampu lentera siang & bara jurang dimatikan, hanya tersisa cahaya utama horror.\n" +
+                $"5. Kamera & Partikel: Far clip plane 50m dan overdraw partikel dipangkas.",
                 "Mantap!");
+        }
+    }
+
+    public static void OptimizeDesaTerrainDataTo4Layers()
+    {
+        TerrainData td = AssetDatabase.LoadAssetAtPath<TerrainData>("Assets/CUSTOM/Terrain/Karthulia_Desa_TerrainData.asset");
+        if (td == null) return;
+
+        bool changed = false;
+
+        // 1. Jika jumlah layer > 4 (memicu AddPass kedua di GPU), gabungkan layer ke-5 (BurnedAsh_Layer) ke layer ke-3 (Mud_Layer) karena keduanya memakai ground.jpg
+        TerrainLayer[] layers = td.terrainLayers;
+        if (layers != null && layers.Length > 4)
+        {
+            int aw = td.alphamapWidth;
+            int ah = td.alphamapHeight;
+            float[,,] oldAlpha = td.GetAlphamaps(0, 0, aw, ah);
+            float[,,] newAlpha = new float[ah, aw, 4];
+
+            for (int y = 0; y < ah; y++)
+            {
+                for (int x = 0; x < aw; x++)
+                {
+                    float w0 = oldAlpha[y, x, 0];
+                    float w1 = oldAlpha[y, x, 1];
+                    float w2 = oldAlpha[y, x, 2];
+                    float w3 = oldAlpha[y, x, 3];
+                    for (int l = 4; l < layers.Length; l++)
+                    {
+                        w2 += oldAlpha[y, x, l];
+                    }
+                    float sum = w0 + w1 + w2 + w3;
+                    if (sum > 0.0001f)
+                    {
+                        newAlpha[y, x, 0] = w0 / sum;
+                        newAlpha[y, x, 1] = w1 / sum;
+                        newAlpha[y, x, 2] = w2 / sum;
+                        newAlpha[y, x, 3] = w3 / sum;
+                    }
+                    else
+                    {
+                        newAlpha[y, x, 0] = 1f;
+                    }
+                }
+            }
+
+            TerrainLayer[] fourLayers = new TerrainLayer[4];
+            for (int i = 0; i < 4; i++) fourLayers[i] = layers[i];
+            td.terrainLayers = fourLayers;
+            td.SetAlphamaps(0, 0, newAlpha);
+            changed = true;
+        }
+
+        // 2. Kecilkan resolusi Alphamap & Basemap Desa agar hemat RAM
+        if (td.alphamapResolution > 64)
+        {
+            td.alphamapResolution = 64;
+            changed = true;
+        }
+        if (td.baseMapResolution > 64)
+        {
+            td.baseMapResolution = 64;
+            changed = true;
+        }
+
+        // 3. Ganti referensi semak Yughues berat jika ada pada Terrain_Desa
+        GameObject lightBush = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Scenes/Karthulia/Nature/Details/Semak_1_Rimbun.prefab");
+        if (lightBush != null)
+        {
+            TreePrototype[] trees = td.treePrototypes;
+            bool treeMod = false;
+            if (trees != null)
+            {
+                for (int i = 0; i < trees.Length; i++)
+                {
+                    if (trees[i].prefab != null && (trees[i].prefab.name.Contains("P_Bush") || AssetDatabase.GetAssetPath(trees[i].prefab).Contains("Yughues")))
+                    {
+                        trees[i].prefab = lightBush;
+                        treeMod = true;
+                    }
+                }
+                if (treeMod)
+                {
+                    td.treePrototypes = trees;
+                    changed = true;
+                }
+            }
+        }
+
+        if (changed)
+        {
+            EditorUtility.SetDirty(td);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[KarthuliaMobileOptimizer] Karthulia_Desa_TerrainData.asset dioptimasi menjadi 4 TerrainLayer (tanpa AddPass) & Alphamap 64x64!");
         }
     }
 }

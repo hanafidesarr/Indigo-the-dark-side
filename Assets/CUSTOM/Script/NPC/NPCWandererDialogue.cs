@@ -547,14 +547,17 @@ public class NPCWandererDialogue : MonoBehaviour
         }
     }
 
-    // Cek penghalang fisik di depan NPC (abaikan trigger, terrain, diri sendiri & pemain).
+    private readonly RaycastHit[] sphereCastHitsBuffer = new RaycastHit[12];
+
+    // Cek penghalang fisik di depan NPC (abaikan trigger, terrain, diri sendiri & pemain) tanpa alokasi memori GC.
     bool IsBlocked(Vector3 from, Vector3 dir, float distance)
     {
         if (dir.sqrMagnitude < 0.0001f) return false;
         Vector3 origin = from + Vector3.up * 0.8f;
-        RaycastHit[] hits = Physics.SphereCastAll(origin, 0.25f, dir, distance, ~0, QueryTriggerInteraction.Ignore);
-        foreach (var h in hits)
+        int hitCount = Physics.SphereCastNonAlloc(origin, 0.25f, dir, sphereCastHitsBuffer, distance, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hitCount; i++)
         {
+            var h = sphereCastHitsBuffer[i];
             if (h.collider == null) continue;
             if (h.collider is TerrainCollider) continue;
             if (IsOwnCollider(h.collider)) continue;

@@ -53,12 +53,24 @@ public class RainFollowPlayer : MonoBehaviour
         }
 
         var main = rainParticleSystem.main;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.014f, 0.024f); // Partikel rintik tipis halus & realistis
+        main.startLifetime = 0.65f;
+        main.startSize = new ParticleSystem.MinMaxCurve(0.015f, 0.025f); // Partikel rintik tipis halus & realistis
         main.startColor = new Color(0.78f, 0.86f, 0.98f, 0.38f); // Transparan lembut tidak tebal
         main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 65;
+
+        var shape = rainParticleSystem.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(14f, 1f, 14f); // Fokus tepat di sekitar pandangan kamera player (hemat 90% partikel terbuang)
 
         var emission = rainParticleSystem.emission;
-        emission.rateOverTime = 280; // Ringan untuk HP mobile (menghemat 80% overdraw GPU) namun tetap terlihat rintik jarum deras
+        emission.rateOverTime = 55f; // Padat di depan kamera namun super ringan untuk HP RAM 3GB
+
+        var vel = rainParticleSystem.velocityOverLifetime;
+        vel.enabled = true;
+        vel.x = -2.0f;
+        vel.y = -fallSpeed;
+        vel.z = -3.5f;
     }
 
     private void OnEnable()
@@ -91,44 +103,22 @@ public class RainFollowPlayer : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Jangan jalankan perhitungan apapun jika hujan belum aktif/menyala
+        if (rainParticleSystem == null || !rainParticleSystem.isPlaying) return;
+
         if (playerTransform == null)
         {
             EnsureReferences();
             if (playerTransform == null) return;
         }
 
-        // 1. Posisikan sistem hujan selalu berada di atas kepala player
+        // Posisikan emitor hujan di atas dan sedikit di depan arah hadap player
         Vector3 camPos = playerCamera != null ? playerCamera.transform.position : playerTransform.position + Vector3.up * 1.8f;
         Vector3 camFwd = playerCamera != null ? playerCamera.transform.forward : playerTransform.forward;
         camFwd.y = 0f;
+        if (camFwd.sqrMagnitude > 0.001f) camFwd.Normalize();
+        else camFwd = Vector3.forward;
 
-        if (camFwd.sqrMagnitude > 0.001f)
-        {
-            camFwd.Normalize();
-        }
-        else
-        {
-            camFwd = Vector3.forward;
-        }
-
-        // Posisikan emitor hujan di atas dan sedikit di depan arah hadap player
         transform.position = camPos + Vector3.up * heightAbovePlayer + camFwd * forwardOffset;
-
-        // 2. Arahkan rintikan hujan condong ke arah POV kamera player
-        if (rainParticleSystem != null && rainParticleSystem.isPlaying)
-        {
-            var vel = rainParticleSystem.velocityOverLifetime;
-            vel.enabled = true;
-
-            // Hembusan angin menerpa dari depan ke arah kamera
-            Vector3 drivingWind = -camFwd * drivingWindTowardsPOV;
-
-            // Sedikit variasi angin samping alami
-            float crossWind = Mathf.Sin(Time.time * 1.2f) * 1.5f;
-
-            vel.x = drivingWind.x + crossWind * camFwd.z;
-            vel.y = -fallSpeed;
-            vel.z = drivingWind.z - crossWind * camFwd.x;
-        }
     }
 }

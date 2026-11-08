@@ -25,7 +25,7 @@ public class KarthuliaAtmosphereController : MonoBehaviour
     public Color stormFogColor = new Color(0.030f, 0.038f, 0.050f, 1f);
     public float stormFogDensity = 0.095f; // Sangat pekat saat badai hujan
     public Color moonColor = new Color(0.40f, 0.48f, 0.62f, 1f);
-    public float moonIntensity = 0.06f; // Bulan sangat redup, spotlight senter player jadi cahaya utama!
+    public float moonIntensity = 0.04f; // Bulan sangat redup, spotlight senter player jadi cahaya utama!
     public Vector3 moonRotation = new Vector3(42f, -45f, 0f);
 
     [Header("=== DAY SETTINGS (DESA) ===")]
@@ -70,14 +70,8 @@ public class KarthuliaAtmosphereController : MonoBehaviour
     /// </summary>
     public void SetStormFog(bool isStorm, float duration = 2.5f)
     {
-        if (currentMode != AtmosphereMode.Night_Hutan) return;
-
-        if (fogRoutine != null) StopCoroutine(fogRoutine);
-        fogRoutine = StartCoroutine(TransitionFogRoutine(
-            isStorm ? stormFogDensity : nightFogDensity,
-            isStorm ? stormFogColor : nightFogColor,
-            duration
-        ));
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
     }
 
     private System.Collections.IEnumerator TransitionFogRoutine(float targetDensity, Color targetColor, float duration)
@@ -152,27 +146,42 @@ public class KarthuliaAtmosphereController : MonoBehaviour
         RenderSettings.fog = false;
         RenderSettings.fogDensity = 0f;
 
-        // 4. Directional Light (Moonlight - Redup Minim) & Senter Player Nyala
+        // 4. Directional Light (Moonlight - Redup Minim, Tanpa Shadow) & Senter Player Nyala
+        QualitySettings.shadows = ShadowQuality.Disable;
         EnsureMainLight();
         if (mainLight != null)
         {
             mainLight.transform.rotation = Quaternion.Euler(moonRotation);
             mainLight.color = moonColor;
-            mainLight.intensity = moonIntensity;
-            mainLight.shadows = LightShadows.Soft;
-            mainLight.shadowStrength = 0.30f;
+            mainLight.intensity = 0.04f;
+            mainLight.shadows = LightShadows.None;
             RenderSettings.sun = mainLight;
         }
 
         Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var l in allLights)
         {
-            if (l != null && l.type == LightType.Spot)
+            if (l == null) continue;
+            l.shadows = LightShadows.None;
+            string lName = l.gameObject.name;
+            string pName = l.transform.parent != null ? l.transform.parent.name : "";
+            if (lName.Contains("Cliff_PeatEmbers") || lName.Contains("Cahaya_Lentera") || pName.Contains("Lentera_"))
+            {
+                l.enabled = false;
+                continue;
+            }
+            if (l.type == LightType.Spot)
             {
                 l.enabled = true;
-                l.range = 22f;
-                l.intensity = 2.4f;
-                l.shadows = LightShadows.None;
+                l.range = 20f;
+                l.intensity = 2.0f;
+                l.renderMode = LightRenderMode.ForcePixel;
+            }
+            else if (l.type == LightType.Point)
+            {
+                l.renderMode = LightRenderMode.ForceVertex;
+                if (l.range > 9f) l.range = 9f;
+                if (l.intensity > 1.2f) l.intensity = 1.2f;
             }
         }
 
@@ -180,7 +189,7 @@ public class KarthuliaAtmosphereController : MonoBehaviour
         foreach (var cam in cameras)
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
-            cam.farClipPlane = 65f;
+            cam.farClipPlane = 50f;
         }
 
         DynamicGI.UpdateEnvironment();
@@ -238,33 +247,36 @@ public class KarthuliaAtmosphereController : MonoBehaviour
         RenderSettings.fog = false;
         RenderSettings.fogDensity = 0f;
 
-        // 4. Directional Light (Sunlight Terik Siang) & Matikan Senter Malam
+        // 4. Directional Light (Sunlight Terik Siang Tanpa Shadow) & Matikan Senter Malam
+        QualitySettings.shadows = ShadowQuality.Disable;
         EnsureMainLight();
         if (mainLight != null)
         {
             mainLight.transform.rotation = Quaternion.Euler(sunRotation);
             mainLight.color = sunColor;
             mainLight.intensity = sunIntensity;
-            mainLight.shadows = LightShadows.Soft;
-            mainLight.shadowStrength = 0.80f;
+            mainLight.shadows = LightShadows.None;
             RenderSettings.sun = mainLight;
         }
 
         Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var l in allLights)
         {
-            if (l != null && l.type == LightType.Spot)
+            if (l == null) continue;
+            l.shadows = LightShadows.None;
+            if (l.type == LightType.Spot || l.type == LightType.Point)
             {
                 l.intensity = 0f;
+                l.enabled = false;
             }
         }
 
-        // 5. Pulihkan jarak pandang kamera untuk area Desa Siang (250m)
+        // 5. Jarak pandang kamera untuk area Desa Siang (120m sudah mencakup seluruh lembah desa)
         Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var cam in cameras)
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
-            cam.farClipPlane = 250f;
+            cam.farClipPlane = 120f;
         }
 
         DynamicGI.UpdateEnvironment();

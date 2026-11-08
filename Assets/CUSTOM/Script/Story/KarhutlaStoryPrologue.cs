@@ -157,7 +157,6 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         string[] hutanNames = new string[]
         {
-            "Environment_ForestGroundMist",
             "Perimeter_Gunung_Tinggi",
             "Cube_Shelter_Placeholder",
             "Floor_Shelter_Platform",
@@ -166,7 +165,6 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Pagar_Jalan_Hutan",
             "Campfire",
             "Campfire_ApiUnggun_Besar",
-            "Zone_ForestAreaFog",
             "Zona1_Basecamp_Shelter",
             "Zona2_Tong_Pembakar_Hutan",
             "Zona3_Puncak_Jurang_Amblas",
@@ -184,6 +182,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Fitur_Air_Desa",
             "Sawah_Berundak_Karthulia",
             "Kolam_Ikan_Warga",
+            "Gubuk_Sawah_Petani",
+            "NPC_Interactive_Character",
+            "Warga Desa",
+            "Lentera_Gubuk",
+            "Lentera_Jalan",
+            "Lentera_Kamar_Warga",
             "Locked_Door_To_Exit",
             "Door",
             "Interact_Cupboard",
@@ -195,6 +199,189 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             GameObject go = GameObject.Find(n);
             if (go != null && !cachedDesaObjects.Contains(go)) cachedDesaObjects.Add(go);
+        }
+
+        // Pastikan seluruh karakter NPC masuk ke cachedDesaObjects (aktif saat di Terrain_Desa, nonaktif saat di Terrain_Hutan)
+        NPCWandererDialogue[] npcs = FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var npc in npcs)
+        {
+            if (npc != null && !cachedDesaObjects.Contains(npc.gameObject))
+            {
+                cachedDesaObjects.Add(npc.gameObject);
+            }
+        }
+
+        OptimizeSceneRuntimeOnce();
+    }
+
+    private bool hasOptimizedRuntimeOnce = false;
+
+    private void OptimizeSceneRuntimeOnce()
+    {
+        if (hasOptimizedRuntimeOnce) return;
+        hasOptimizedRuntimeOnce = true;
+
+        // Hapus seluruh objek & komponen Fog / Kabut dari scene
+        ForestAreaFogZone.DestroyAllFogObjects();
+        ForestAreaFogZone[] fogZones = FindObjectsByType<ForestAreaFogZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var fz in fogZones) { if (fz != null) Destroy(fz.gameObject); }
+        PlayerFollowFog[] followFogs = FindObjectsByType<PlayerFollowFog>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var pf in followFogs) { if (pf != null) Destroy(pf.gameObject); }
+
+        QualitySettings.shadows = ShadowQuality.Disable;
+        QualitySettings.shadowDistance = 0f;
+        QualitySettings.pixelLightCount = 1;
+
+        // 1. Matikan seluruh Shadow Casting & Receive Shadows pada semua Renderer di scene
+        Renderer[] allRenderers = FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var r in allRenderers)
+        {
+            if (r == null) continue;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        // 2. Gabungkan (CombineMesh) 159 objek Rumpun Padi di Sawah_Berundak_Karthulia menjadi 1 Mesh per Petak Sawah (tanpa membuat low-poly)
+        GameObject sawahRoot = GameObject.Find("Sawah_Berundak_Karthulia");
+        if (sawahRoot != null)
+        {
+            string[] petakNames = new string[] { "Petak_1_Atas", "Petak_2_Tengah", "Petak_3_Bawah" };
+            foreach (var pName in petakNames)
+            {
+                Transform petak = sawahRoot.transform.Find(pName);
+                if (petak != null) CombineChildMeshesByPrefix(petak, "Rumpun_");
+            }
+        }
+
+        // 3. Gabungkan mesh objek statis dekorasi hutan (Batu_Alam_Hutan, Pagar_Jalan_Hutan, Props_Hutan_Karthulia, Perimeter_Gunung_Tinggi) agar hemat ratusan Draw Calls
+        string[] staticGroupsToCombine = new string[]
+        {
+            "Batu_Alam_Hutan",
+            "Pagar_Jalan_Hutan",
+            "Perimeter_Gunung_Tinggi"
+        };
+        foreach (var groupName in staticGroupsToCombine)
+        {
+            GameObject groupObj = GameObject.Find(groupName);
+            if (groupObj != null)
+            {
+                // Hapus MeshCollider berat pada batu dekorasi pinggiran/hutan
+                if (groupName == "Batu_Alam_Hutan" || groupName == "Perimeter_Gunung_Tinggi")
+                {
+                    MeshCollider[] mcs = groupObj.GetComponentsInChildren<MeshCollider>(true);
+                    foreach (var mc in mcs)
+                    {
+                        if (mc != null) Destroy(mc);
+                    }
+                }
+                CombineStaticGroupByMaterial(groupObj.transform);
+            }
+        }
+    }
+
+    private void CombineChildMeshesByPrefix(Transform parent, string prefix)
+    {
+        List<MeshFilter> filters = new List<MeshFilter>();
+        Material sharedMat = null;
+        foreach (Transform child in parent)
+        {
+            if (child != null && child.name.StartsWith(prefix))
+            {
+                MeshFilter mf = child.GetComponent<MeshFilter>();
+                MeshRenderer mr = child.GetComponent<MeshRenderer>();
+                if (mf != null && mf.sharedMesh != null && mr != null)
+                {
+                    filters.Add(mf);
+                    if (sharedMat == null) sharedMat = mr.sharedMaterial;
+                }
+            }
+        }
+
+        if (filters.Count > 1 && sharedMat != null)
+        {
+            CombineInstance[] combine = new CombineInstance[filters.Count];
+            Matrix4x4 parentWorldToLocal = parent.worldToLocalMatrix;
+            for (int i = 0; i < filters.Count; i++)
+            {
+                combine[i].mesh = filters[i].sharedMesh;
+                combine[i].transform = parentWorldToLocal * filters[i].transform.localToWorldMatrix;
+                filters[i].gameObject.SetActive(false);
+            }
+
+            GameObject combinedGo = new GameObject(parent.name + "_Combined");
+            combinedGo.transform.SetParent(parent, false);
+            combinedGo.transform.localPosition = Vector3.zero;
+            combinedGo.transform.localRotation = Quaternion.identity;
+            combinedGo.transform.localScale = Vector3.one;
+
+            Mesh combinedMesh = new Mesh();
+            combinedMesh.name = parent.name + "_CombinedMesh";
+            combinedMesh.indexFormat = IndexFormat.UInt32;
+            combinedMesh.CombineMeshes(combine, true, true);
+
+            MeshFilter cmf = combinedGo.AddComponent<MeshFilter>();
+            cmf.sharedMesh = combinedMesh;
+            MeshRenderer cmr = combinedGo.AddComponent<MeshRenderer>();
+            cmr.sharedMaterial = sharedMat;
+            cmr.shadowCastingMode = ShadowCastingMode.Off;
+            cmr.receiveShadows = false;
+        }
+    }
+
+    private void CombineStaticGroupByMaterial(Transform groupRoot)
+    {
+        if (groupRoot == null) return;
+        MeshRenderer[] renderers = groupRoot.GetComponentsInChildren<MeshRenderer>(false);
+        if (renderers == null || renderers.Length <= 2) return;
+
+        Dictionary<Material, List<MeshFilter>> byMat = new Dictionary<Material, List<MeshFilter>>();
+        foreach (var mr in renderers)
+        {
+            if (mr == null || mr.sharedMaterial == null || mr.sharedMaterials.Length > 1) continue;
+            MeshFilter mf = mr.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+            if (!byMat.TryGetValue(mr.sharedMaterial, out var list))
+            {
+                list = new List<MeshFilter>();
+                byMat[mr.sharedMaterial] = list;
+            }
+            list.Add(mf);
+        }
+
+        Matrix4x4 rootWorldToLocal = groupRoot.worldToLocalMatrix;
+        foreach (var kvp in byMat)
+        {
+            var list = kvp.Value;
+            if (list.Count <= 1) continue;
+
+            CombineInstance[] combine = new CombineInstance[list.Count];
+            for (int i = 0; i < list.Count; i++)
+            {
+                combine[i].mesh = list[i].sharedMesh;
+                combine[i].transform = rootWorldToLocal * list[i].transform.localToWorldMatrix;
+                MeshRenderer mr = list[i].GetComponent<MeshRenderer>();
+                if (mr != null) mr.enabled = false;
+            }
+
+            GameObject combinedGo = new GameObject(groupRoot.name + "_Batch_" + kvp.Key.name);
+            combinedGo.transform.SetParent(groupRoot, false);
+            combinedGo.transform.localPosition = Vector3.zero;
+            combinedGo.transform.localRotation = Quaternion.identity;
+            combinedGo.transform.localScale = Vector3.one;
+
+            Mesh combinedMesh = new Mesh();
+            combinedMesh.name = combinedGo.name;
+            combinedMesh.indexFormat = IndexFormat.UInt32;
+            combinedMesh.CombineMeshes(combine, true, true);
+
+            MeshFilter cmf = combinedGo.AddComponent<MeshFilter>();
+            cmf.sharedMesh = combinedMesh;
+            MeshRenderer cmr = combinedGo.AddComponent<MeshRenderer>();
+            cmr.sharedMaterial = kvp.Key;
+            cmr.shadowCastingMode = ShadowCastingMode.Off;
+            cmr.receiveShadows = false;
         }
     }
 
@@ -288,49 +475,76 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             followFog.gameObject.SetActive(false);
         }
 
-        // 4. Directional Light (Moonlight) Redup Sangat Minim & Spotlight Senter Terang
+        // 4. Directional Light (Moonlight) Redup Sangat Minim (0.04f), Tanpa Shadow & Spotlight Senter Terang
+        QualitySettings.shadows = ShadowQuality.Disable;
         Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var l in allLights)
         {
             if (l == null) continue;
+            l.shadows = LightShadows.None;
+            string lName = l.gameObject.name;
+            string pName = l.transform.parent != null ? l.transform.parent.name : "";
+            if (lName.Contains("Cliff_PeatEmbers") || lName.Contains("Cahaya_Lentera") || pName.Contains("Lentera_"))
+            {
+                l.enabled = false;
+                continue;
+            }
             if (l.type == LightType.Directional)
             {
                 l.transform.rotation = Quaternion.Euler(42f, -45f, 0f);
-                l.intensity = 0.06f; // Siluet redup samar-samar pada bukit/pohon atas
+                l.intensity = 0.04f; // Siluet redup samar-samar pada bukit/pohon atas
                 l.color = new Color(0.40f, 0.48f, 0.62f, 1f);
-                l.shadows = LightShadows.Soft;
-                l.shadowStrength = 0.30f;
                 RenderSettings.sun = l;
             }
             else if (l.type == LightType.Spot)
             {
                 // Senter Player: Sumber cahaya utama yang menembus kegelapan malam hutan
                 l.enabled = true;
-                l.range = 22f;
-                l.intensity = 2.4f;
-                l.shadows = LightShadows.None;
+                l.range = 20f;
+                l.intensity = 2.0f;
+                l.renderMode = LightRenderMode.ForcePixel;
+            }
+            else if (l.type == LightType.Point)
+            {
+                l.renderMode = LightRenderMode.ForceVertex;
+                if (l.range > 9f) l.range = 9f;
+                if (l.intensity > 1.2f) l.intensity = 1.2f;
             }
         }
 
-        // 5. Kamera: Far clip plane di hutan malam
+        // 5. Kamera: Far clip plane di hutan malam (50m sudah sangat jauh untuk jangkauan senter 20m)
         Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var cam in cameras)
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
-            cam.farClipPlane = 65f;
+            cam.farClipPlane = 50f;
         }
 
-        // 6. Terrain Hutan: Detail rumput sesuai radius senter
+        // 6. Terrain Hutan: 1 TerrainLayer (ForestFloor) & detail rumput ringan sesuai radius senter
         Terrain[] terrains = FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var t in terrains)
         {
-            if (t != null && t.name.Contains("Hutan"))
+            if (t == null) continue;
+            t.shadowCastingMode = ShadowCastingMode.Off;
+            t.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            t.drawInstanced = true;
+            if (t.name.Contains("Hutan"))
             {
-                t.detailObjectDistance = 18f;
-                t.treeDistance = 50f;
-                t.treeBillboardDistance = 14f;
-                t.heightmapPixelError = 12f;
-                t.basemapDistance = 35f;
+                t.detailObjectDistance = 14f;
+                t.detailObjectDensity = 0.20f;
+                t.treeDistance = 45f;
+                t.treeBillboardDistance = 12f;
+                t.treeMaximumFullLODCount = 4;
+                t.heightmapPixelError = 16f;
+                t.basemapDistance = 25f;
+                if (t.terrainData != null && t.terrainData.terrainLayers != null && t.terrainData.terrainLayers.Length > 1)
+                {
+                    TerrainLayer firstLayer = t.terrainData.terrainLayers[0];
+                    if (firstLayer != null)
+                    {
+                        t.terrainData.terrainLayers = new TerrainLayer[] { firstLayer };
+                    }
+                }
             }
         }
 
@@ -399,33 +613,34 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         RenderSettings.fog = false;
         RenderSettings.fogDensity = 0f;
 
-        // 4. Directional Light (Sunlight Siang Terik) & Matikan Senter Malam
+        // 4. Directional Light (Sunlight Siang Terik Tanpa Shadow) & Matikan Senter Malam
+        QualitySettings.shadows = ShadowQuality.Disable;
         Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var l in allLights)
         {
             if (l == null) continue;
+            l.shadows = LightShadows.None;
             if (l.type == LightType.Directional)
             {
                 l.transform.rotation = Quaternion.Euler(52f, -30f, 0f);
                 l.intensity = 1.05f;
                 l.color = new Color(1.0f, 0.95f, 0.85f, 1f);
-                l.shadows = LightShadows.Soft;
-                l.shadowStrength = 0.80f;
                 RenderSettings.sun = l;
             }
-            else if (l.type == LightType.Spot)
+            else if (l.type == LightType.Spot || l.type == LightType.Point)
             {
-                // Siang hari di desa tidak memerlukan senter malam
+                // Siang hari di desa tidak memerlukan senter malam maupun lampu lentera
                 l.intensity = 0f;
+                l.enabled = false;
             }
         }
 
-        // 5. Kamera: Pulihkan farClipPlane ke 250m untuk pemandangan desa siang
+        // 5. Kamera: FarClipPlane 120m untuk pemandangan desa siang
         Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var cam in cameras)
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
-            cam.farClipPlane = 250f;
+            cam.farClipPlane = 120f;
         }
 
         DynamicGI.UpdateEnvironment();
@@ -583,14 +798,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 var main = ps.main;
                 main.loop = true;
                 main.playOnAwake = false;
-                main.startLifetime = 1.0f;
+                main.startLifetime = 0.8f;
                 main.startSpeed = 28f;
                 main.startSize = 0.08f;
-                main.startColor = new Color(0.75f, 0.85f, 0.95f, 0.6f);
+                main.startColor = new Color(0.75f, 0.85f, 0.95f, 0.55f);
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.maxParticles = 60;
 
                 var emission = ps.emission;
-                emission.rateOverTime = 1200;
+                emission.rateOverTime = 45;
 
                 var shape = ps.shape;
                 shape.shapeType = ParticleSystemShapeType.Box;
@@ -609,6 +825,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             rainParticleSystem = rainObj.GetComponent<ParticleSystem>();
             rainAudioSource = rainObj.GetComponent<AudioSource>();
+        }
+
+        // Pastikan partikel hujan yang sudah ada di scene dirampingkan agar tidak memicu 1200 partikel/detik di mobile
+        if (rainParticleSystem != null)
+        {
+            var rMain = rainParticleSystem.main;
+            if (rMain.maxParticles > 60) rMain.maxParticles = 60;
+            var rEm = rainParticleSystem.emission;
+            rEm.rateOverTime = 45f;
         }
 
         // Pastikan sistem hujan mengikuti player & rintikan mengarah ke POV kamera
@@ -635,16 +860,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             rainAudioSource.Stop();
         }
 
-        // Pastikan Sistem Kabut Khusus Hutan & Ground Mist Aktif
-        ForestAreaFogZone fogZone = FindFirstObjectByType<ForestAreaFogZone>();
-        if (fogZone == null)
-        {
-            GameObject fogObj = GameObject.Find("Zone_ForestAreaFog");
-            if (fogObj == null) fogObj = new GameObject("Zone_ForestAreaFog");
-            fogZone = fogObj.AddComponent<ForestAreaFogZone>();
-        }
-        fogZone.EnsureReferences();
-        fogZone.EnsureGroundMist();
+        // Hapus seluruh sistem kabut/fog sesuai permintaan user
+        ForestAreaFogZone.DestroyAllFogObjects();
     }
 
     private void EnsureUIReferences()
@@ -773,20 +990,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // 5. Panel Efek Tetesan Air Hujan di POV Kamera (Camera Rain Drops)
-        if (cameraRainDrops == null)
+        // 5. Hapus Panel Efek Tetesan Air Hujan di POV Kamera (Camera Rain Drops) jika ada
+        cameraRainDrops = null;
+        Transform dropsTrans = storyCanvas.transform.Find("Panel_CameraRainDrops");
+        if (dropsTrans != null)
         {
-            Transform dropsTrans = storyCanvas.transform.Find("Panel_CameraRainDrops");
-            if (dropsTrans == null)
-            {
-                GameObject dropsObj = new GameObject("Panel_CameraRainDrops");
-                dropsObj.transform.SetParent(storyCanvas.transform, false);
-                cameraRainDrops = dropsObj.AddComponent<CameraRainDropsOverlay>();
-            }
-            else
-            {
-                cameraRainDrops = dropsTrans.GetComponent<CameraRainDropsOverlay>();
-            }
+            Destroy(dropsTrans.gameObject);
         }
     }
 
@@ -844,21 +1053,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             StartCoroutine(FadeAudio(rainAudioSource, 0f, 0.85f, 1.2f));
         }
 
-        // Tetesan air hujan di POV layar/kamera pemain
-        if (cameraRainDrops != null)
-        {
-            cameraRainDrops.SetRainActive(true, 1.2f);
-        }
-
-        // Tebalkan kabut area secara dinamis saat badai hujan deras tiba-tiba mengguyur
-        if (ForestAreaFogZone.Instance != null)
-        {
-            ForestAreaFogZone.Instance.SetStormActive(true, 3.0f);
-        }
-        else if (KarthuliaAtmosphereController.Instance != null)
-        {
-            KarthuliaAtmosphereController.Instance.SetStormFog(true, 3.0f);
-        }
+        // Fog tetap dimatikan total
+        RenderSettings.fog = false;
+        RenderSettings.fogDensity = 0f;
 
         // 4. Monolog Batin Cuaca Buruk
         ShowMonologueAuto(monologueStorm, 4.5f);
@@ -1017,10 +1214,6 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         if (rainAudioSource != null)
         {
             rainAudioSource.Stop();
-        }
-        if (cameraRainDrops != null)
-        {
-            cameraRainDrops.SetRainActive(false, 0.1f);
         }
 
         // Jeda hening dalam kegelapan total (1.8 detik)
@@ -1243,8 +1436,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     #region Procedural Audio Generators
     private AudioClip CreateProceduralThunderClip()
     {
-        int sampleRate = 22050;
-        int lengthSamples = sampleRate * 3; // 3 seconds
+        int sampleRate = 8000;
+        int lengthSamples = sampleRate * 2; // 2 seconds @ 8kHz (ringan & instan di CPU mobile)
         float[] samples = new float[lengthSamples];
 
         System.Random rnd = new System.Random(42);
@@ -1256,7 +1449,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
 
             // Filter frekuensi rendah (gemuruh guntur)
-            lowPass = Mathf.Lerp(lowPass, white, 0.08f);
+            lowPass = Mathf.Lerp(lowPass, white, 0.14f);
 
             // Envelope: Ledakan tajam awal lalu meluruh bergelombang
             float env = 0f;
@@ -1266,7 +1459,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             else
             {
-                float decay = Mathf.Exp(-(t - 0.15f) * 1.2f);
+                float decay = Mathf.Exp(-(t - 0.15f) * 1.4f);
                 float rumble = 0.7f + 0.3f * Mathf.Sin(t * 14f);
                 env = decay * rumble;
             }
@@ -1281,8 +1474,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private AudioClip CreateProceduralRainClip()
     {
-        int sampleRate = 22050;
-        int lengthSamples = sampleRate * 3; // 3 seconds loop
+        int sampleRate = 8000;
+        int lengthSamples = sampleRate * 2; // 2 seconds loop @ 8kHz
         float[] samples = new float[lengthSamples];
 
         System.Random rnd = new System.Random(101);
@@ -1291,9 +1484,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         for (int i = 0; i < lengthSamples; i++)
         {
             float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
-            filter = Mathf.Lerp(filter, white, 0.22f);
+            filter = Mathf.Lerp(filter, white, 0.30f);
 
-            // Suara rintik hujan deras deras
+            // Suara rintik hujan deras
             float rainWave = 0.85f + 0.15f * Mathf.Sin((float)i / sampleRate * 4f);
             samples[i] = filter * 0.35f * rainWave;
         }
@@ -1305,8 +1498,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private AudioClip CreateProceduralLandslideClip()
     {
-        int sampleRate = 22050;
-        int lengthSamples = sampleRate * 2; // 2 seconds
+        int sampleRate = 8000;
+        int lengthSamples = (int)(sampleRate * 1.5f); // 1.5 seconds @ 8kHz
         float[] samples = new float[lengthSamples];
 
         System.Random rnd = new System.Random(999);
@@ -1316,9 +1509,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             float t = (float)i / sampleRate;
             float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
-            filter = Mathf.Lerp(filter, white, 0.06f);
+            filter = Mathf.Lerp(filter, white, 0.10f);
 
-            float env = Mathf.Sin(t / 2f * Mathf.PI);
+            float env = Mathf.Sin(t / 1.5f * Mathf.PI);
             samples[i] = filter * env * 0.8f;
         }
 

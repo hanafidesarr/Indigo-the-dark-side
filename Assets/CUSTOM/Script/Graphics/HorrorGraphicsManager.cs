@@ -80,25 +80,22 @@ public class HorrorGraphicsManager : MonoBehaviour
         }
 
         // 4. Fine-tune Horror Specifics:
-        // Flashlight MUST cast shadows so light does not leak through walls/doors.
-        // But shadow distance must be capped at 25-30m so indoor corridor rendering is ultra-fast.
+        // Matikan seluruh shadows (0 Shadow Pass) untuk performa maksimal di smartphone 3GB RAM
 #if UNITY_ANDROID || UNITY_IOS
-        QualitySettings.shadows = ShadowQuality.All; // Soft shadows aktif untuk karakter
-        QualitySettings.shadowResolution = ShadowResolution.Low;
-        QualitySettings.shadowDistance = 20f; // Fokus jarak dekat (20m) di sekitar karakter
+        QualitySettings.shadows = ShadowQuality.Disable;
+        QualitySettings.shadowDistance = 0f;
         QualitySettings.shadowCascades = 1;
         QualitySettings.pixelLightCount = 1; // Flashlight (1) utama saja di mobile
         QualitySettings.antiAliasing = 0;   // Disable MSAA on high-DPI screens (huge fillrate boost)
         QualitySettings.realtimeReflectionProbes = false;
         QualitySettings.billboardsFaceCameraPosition = true;
 #else
-        QualitySettings.shadows = ShadowQuality.All; // Soft shadows on Desktop
-        QualitySettings.shadowResolution = ShadowResolution.Medium;
-        QualitySettings.shadowDistance = 45f;
-        QualitySettings.shadowCascades = 2;
-        QualitySettings.pixelLightCount = 4;
-        QualitySettings.antiAliasing = 2; // 2x MSAA for crisp desktop view
-        QualitySettings.realtimeReflectionProbes = true;
+        QualitySettings.shadows = ShadowQuality.Disable;
+        QualitySettings.shadowDistance = 0f;
+        QualitySettings.shadowCascades = 1;
+        QualitySettings.pixelLightCount = 1;
+        QualitySettings.antiAliasing = 0;
+        QualitySettings.realtimeReflectionProbes = false;
 #endif
 
         // 5. Enable Texture Streaming to reduce RAM/VRAM footprint and prevent mobile crashes
@@ -136,33 +133,23 @@ public class HorrorGraphicsManager : MonoBehaviour
     {
         if (t == null) return;
 
-#if UNITY_ANDROID || UNITY_IOS
+        bool isHutan = t.name.Contains("Hutan");
         // Mobile Ultra-Light Terrain Settings (Dijamin 60 FPS di RAM 3GB & Mali/Adreno GPU)
-        t.heightmapPixelError = 8f;          // Higher pixel error = significantly fewer polygons rendered
-        t.basemapDistance = 60f;             // Switch to lightweight basemap texture quickly
-        t.detailObjectDistance = 35f;        // Visible grass/bushes distance (hemat ribuan draw calls)
-        t.detailObjectDensity = 0.35f;       // Hemat fillrate mobile
-        t.treeDistance = 85f;                // Don't render trees too far into the darkness
-        t.treeBillboardDistance = 25f;       // Transition trees to 2D billboards very early
-        t.treeCrossFadeLength = 8f;
-        t.treeMaximumFullLODCount = 15;      // Cap maximum full 3D mesh trees
+        t.heightmapPixelError = isHutan ? 18f : 14f;
+        t.basemapDistance = isHutan ? 25f : 35f;
+        t.detailObjectDistance = isHutan ? 12f : 16f;
+        t.detailObjectDensity = 0.15f;
+        t.treeDistance = isHutan ? 40f : 50f;
+        t.treeBillboardDistance = isHutan ? 12f : 16f;
+        t.treeCrossFadeLength = 4f;
+        t.treeMaximumFullLODCount = 3;
         t.drawTreesAndFoliage = true;
-        t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // Matikan self-shadow terrain
+        t.drawInstanced = true;
+        t.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        t.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
 #if UNITY_EDITOR
         t.bakeLightProbesForTrees = false;
         t.deringLightProbesForTrees = false;
-#endif
-#else
-        // Desktop Balanced Smooth Settings
-        t.heightmapPixelError = 3f;
-        t.basemapDistance = 180f;
-        t.detailObjectDistance = 140f;
-        t.detailObjectDensity = 1.0f;
-        t.treeDistance = 220f;
-        t.treeBillboardDistance = 50f;
-        t.treeCrossFadeLength = 15f;
-        t.treeMaximumFullLODCount = 60;
-        t.drawTreesAndFoliage = true;
 #endif
     }
 
