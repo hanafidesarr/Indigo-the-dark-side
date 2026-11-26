@@ -92684,7 +92684,7 @@ MonoBehaviour:
   snapToTerrain: 1
   fenceHeightOffset: 0.55
   autoHideFenceOnHighGround: 1
-  highGroundThreshold: 0.5
+  highGroundThreshold: 0.25
   wallColliderHeight: 4
   colliderThickness: 0.6
   branches:
