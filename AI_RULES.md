@@ -32,9 +32,12 @@
    - Acuan pembuatan scene baru adalah:  
      `Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`  
      Jika user meminta penambahan fitur global yang harus ada di semua scene baru, pasang fitur tersebut di `Base_Horror_Template.unity`.
-6. **Mandat Eksekusi Otonom & Fokus Scope (Autonomous Execution Mandate):**
-   - User telah memberikan instruksi eksplisit: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*.
-   - AI **DILARANG** melempar pertanyaan konfirmasi berulang atau kuis panjang untuk perbaikan bug, optimasi partikel/terrain/kode, atau perapian scene.
+6. **Protokol Diskusi & Pengambilan Keputusan (Consultative & Quick-Choice Execution Protocol):**
+   - User menginstruksikan mode kerja kolaboratif permanen: *"anda wajib bertanya dengan quatation jika ada yang bingung atau tidak sesuai dengan requirement atau ide baru, dan berikan saya pilihan agar bisa langsung saya enter dan anda eksekusi"*.
+   - **Aturan Komunikasi:**
+     1. Jika ada keputusan desain, ide baru, koordinat, atau hal yang perlu diklarifikasi, AI WAJIB menyajikan pertanyaan di dalam tanda kutip (*quotations*) disertai opsi pilihan terstruktur.
+     2. Opsi pertama selalu diberi tanda **(Rekomendasi)** agar user bisa langsung menekan Enter / memilih opsi tersebut dengan cepat.
+     3. Begitu user memilih/menekan Enter, AI LANGSUNG mengeksekusi implementasi ke scene/kode secara otonom tanpa bertele-tele atau konfirmasi berulang.
    - Perubahan dikerjakan **secara terfokus hanya pada scene/objek/skrip yang diminta user**. Jangan merombak scene lain tanpa instruksi eksplisit.
    - Selesai eksekusi, AI langsung melaporkan apa yang telah diubah secara ringkas, tepat sasaran, dan transparan.
 

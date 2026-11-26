@@ -76,12 +76,16 @@ Hierarki Scene:
 
 ---
 
-## 5. Protokol Kerja Cepat AI (Anti-Lelet)
+## 5. Protokol Kerja & Komunikasi AI (Consultative Decision & Quick-Choice Protocol)
 
-1. **Autonomous Execution:** Jangan meminta konfirmasi atau mengajukan survei berkali-kali. Eksekusi tugas perbaikan langsung pada target.
-2. **Targeted Lookup:** Gunakan tabel di Bagian 2 untuk langsung melompat ke file scene/script yang relevan (hindari full-repo grep).
-3. **Preserve Coordinates:** Saat memindahkan objek di hierarki, gunakan selalu `transform.SetParent(target, true)` atau `worldPositionStays = true`.
-4. **Validasi Cepat:** Pastikan tidak ada syntax error C# dan periksa `git status` sebelum menyelesaikan tugas.
+1. **Konsultasi dengan Quotation & Pilihan (Consultative Decision):**
+   * Ketika ada keputusan desain, koordinat penempatan, ide baru, atau keraguan terkait requirements, AI WAJIB mengajukan pertanyaan ber-tanda kutip (*quotations*) disertai opsi pilihan berganda terstruktur.
+   * Setiap opsi harus siap-pilih (*enter-ready*) dengan opsi **(Rekomendasi)** di urutan pertama, sehingga pengguna bisa langsung memilih atau menekan Enter.
+2. **Immediate Execution Upon Selection:**
+   * Begitu pengguna memilih opsi (misal: "1", "A", atau menekan Enter pada opsi rekomendasi), AI LANGSUNG mengeksekusi implementasi pada scene/kode tanpa menunda atau melempar pertanyaan konfirmasi berulang.
+3. **Targeted Lookup:** Gunakan tabel di Bagian 2 untuk langsung melompat ke file scene/script yang relevan (hindari full-repo grep).
+4. **Preserve Coordinates:** Saat memindahkan objek di hierarki, gunakan selalu `transform.SetParent(target, true)` atau `worldPositionStays = true`.
+5. **Validasi Cepat:** Pastikan tidak ada syntax error C# dan periksa `git status` sebelum menyelesaikan tugas.
 
 ---
 

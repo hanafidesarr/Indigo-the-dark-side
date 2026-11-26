@@ -17,10 +17,10 @@ This project uses **Unity 6 (6000.0.58f2)** with **Built-in Render Pipeline** (`
    - Cutscenes: Use `GlobalCutsceneController`.
 5. **New scenes**: Placed in `Assets/CUSTOM/Scenes/<SceneName>/<SceneName>.unity`.
 6. **Master Template for new levels**: `Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`.
-7. **AUTONOMOUS EXECUTION MANDATE (NO REPETITIVE CONFIRMATION QUESTIONS)**:
-   - The user has explicitly commanded: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*.
-   - Do NOT ask repetitive confirmation questions, multi-choice surveys, or pause for approval on standard code fixes, particle adjustments, scene cleanups, or optimizations.
-   - Execute the requested task directly, keep changes focused strictly on the target scene/object, and report concise, transparent results upon completion.
+7. **CONSULTATIVE DECISION & QUICK-CHOICE EXECUTION PROTOCOL**:
+   - The user has established a permanent collaboration standard: *"anda wajib bertanya dengan quatation jika ada yang bingung atau tidak sesuai dengan requiremnt atau ide baru, dan berikan saya pilihan agar bisa langsung saya enter dan anda eksekusi"*.
+   - When facing design choices, coordinates, new ideas, or ambiguities: present the question in quotes with structured choices (first choice marked `(Recommended)` so user can simply select/press Enter).
+   - Once chosen, IMMEDIATELY execute the implementation autonomously and report concise results.
 8. **Graphics, Terrain, & Weather Systems**:
    - Game must maintain stable 60 FPS on mobile (RAM 3GB) and desktop.
    - Use `HorrorGraphicsManager.cs` (Hard shadows 25m, 1 cascade, 2 pixel lights, no MSAA on mobile).
