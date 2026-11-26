@@ -58,7 +58,7 @@ public class TrailWaypointPath : MonoBehaviour
 
     [Tooltip("Ambang batas perbedaan tinggi tanah bukit samping terhadap jalan (meter). Jika tanah samping >= nilai ini, model pagar dihilangkan dan digantikan BoxCollider tak terlihat.")]
     [Range(0.1f, 3.0f)]
-    public float highGroundThreshold = 0.25f;
+    public float highGroundThreshold = 0.5f;
 
     [Tooltip("Tinggi BoxCollider penahan ke atas agar pemain tidak bisa melompati bukit yang lebih tinggi (meter).")]
     [Range(2.0f, 8.0f)]
