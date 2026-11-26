@@ -82,3 +82,24 @@ Hierarki Scene:
 2. **Targeted Lookup:** Gunakan tabel di Bagian 2 untuk langsung melompat ke file scene/script yang relevan (hindari full-repo grep).
 3. **Preserve Coordinates:** Saat memindahkan objek di hierarki, gunakan selalu `transform.SetParent(target, true)` atau `worldPositionStays = true`.
 4. **Validasi Cepat:** Pastikan tidak ada syntax error C# dan periksa `git status` sebelum menyelesaikan tugas.
+
+---
+
+## 6. Standar Desain Pembatas Jalur & Tabrakan (Boundary & Collision Standard)
+
+Untuk memastikan pengalaman eksplorasi horor yang imersif, rapi, dan bebas bug di seluruh scene (terutama Karthulia/outdoor level):
+1. **Natural Barrier First (Hemat Draw Call & Realistis):**
+   * Gunakan kontur lereng bukit/tebing alami yang curam (>45 derajat) sebagai pembatas alami.
+   * DILARANG memasang pagar di lereng tinggi/terjal yang sudah mustahil dipanjat oleh *PlayerController*. Pagar hanya dipasang di area jalan terbuka/landai di mana pemain rentan menyimpang atau keluar batas (*out-of-bounds*).
+2. **Desain Pagar Modular Seragam (`Pagar_TrailA`):**
+   * Seluruh pagar di scene outdoor hutan/jalur setapak harus menggunakan modul seragam yang identik dengan `Pagar_TrailA_Kiri_1` (2 tiang silinder, 2 palang horizontal kayu kubus).
+   * Spasi antar palang/tiang dibuat agak renggang secara visual (nuansa alami hutan), tetapi collider dasarnya saling bersambung.
+3. **Anti-Stuck Collider (Continuous Sliding):**
+   * `BoxCollider` induk pagar dibuat saling bertumpuk (*overlap*) $10 - 20\text{ cm}$ di setiap belokan dan sambungan, membentuk dinding tak terlihat yang rata dan licin tanpa celah tajam.
+   * Ujung akhir pagar (sebelum tebing/bukit) WAJIB ditanam masuk (*embedded*) minimal $0.5 - 1.0\text{ meter}$ ke dalam dinding tebing batu atau lereng tanah. DILARANG menyisakan celah sempit berjarak $30 - 50\text{ cm}$ antara ujung pagar dan tebing agar kapsul pemain tidak terjepit (*stuck*).
+   * Lebar jalur jalan setapak antara pagar kiri dan kanan dijaga lapang minimal $3.5 - 4.5\text{ meter}$.
+4. **Anti-Softlock Jurang (Funnel Pagar & Dual-Safety Fall Trigger):**
+   * Pagar memandu dan menyempitkan jalur pemain (*funneling*) menuju celah bibir jurang tepat sebelum `Cube_Jurang_Trigger`.
+   * Pagar berakhir tepat $1.5 - 2.5\text{ meter}$ sebelum bibir jurang.
+   * Collider `Cube_Jurang_Trigger` harus diperlebar mencakup seluruh bentang bibir tebing ($40 - 50\text{ meter}$) sehingga pemain dijamin pasti memicu transisi cutscene desa dan tidak pernah jatuh ke ruang kosong (*void/softlock*).
+

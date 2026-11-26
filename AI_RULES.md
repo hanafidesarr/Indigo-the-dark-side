@@ -172,6 +172,23 @@ Seluruh model alam menggunakan mesh low-poly gabungan yang ultra-ringan dengan b
   4. **Bunga Hutan Liar:** Tanaman bunga liar tropis warna-warni di antara dedaunan (dual submesh).
   5. **Batu Kecil Hutan:** Batu alam pipih/pebble alami di tanah.
 
+### E. Standar Desain Pembatas Jalur, Pagar & Kolisi Anti-Stuck (Level Design Rules):
+Untuk mencegah bug pemain tersangkut, out-of-bounds, atau jatuh ke jurang tanpa memicu trigger:
+1. **Prioritas Pembatas Alami (Natural Boundary First):**
+   - Area lereng terjal (>45 derajat) atau tebing tinggi yang mustahil dipanjat character controller TIDAK PERLU dipasangi pagar buatan. Ini menghemat draw call dan menjaga nuansa alami lingkungan.
+   - Pagar hanya dipasang di sisi jalur setapak yang landai/terbuka di mana pemain rentan menyimpang keluar batas arena.
+2. **Model Pagar Modular Seragam:**
+   - Gunakan prefab/komposisi modular yang seragam di sepanjang scene (seperti `Pagar_TrailA` dengan 2 tiang silinder dan 2 palang horizontal kubus).
+   - Jarak visual antar palang dibuat agak renggang sesuai nuansa pagar kayu hutan, namun fungsi fisika collidertetap rapat.
+3. **Continuous Sliding Collider & Tanam Ujung Pagar (Anti-Stuck):**
+   - BoxCollider induk pagar dibuat saling bertumpuk (*overlap*) $10 - 20\text{ cm}$ di setiap sambungan/belokan agar tidak timbul celah tajam yang membuat kapsul pemain tersendat (*hitching*).
+   - Ujung pagar akhir WAJIB ditanam tembus (*embedded*) minimal $0.5 - 1.0\text{ meter}$ masuk ke dalam tebing/bukit tanah. DILARANG menyisakan celah sempit $30 - 50\text{ cm}$ antara ujung pagar dan tebing agar pemain tidak terjepit (*stuck* di celah V).
+   - Lebar jalan setapak antara pagar kiri dan kanan dijaga lapang minimal $3.5 - 4.5\text{ meter}$.
+4. **Anti-Softlock Jurang (Funnel Pagar & Dual-Safety Trigger):**
+   - Pagar memandu dan menyempitkan jalur pemain (*funneling*) menuju celah bibir jurang tepat sebelum trigger jurang.
+   - Pagar berakhir $1.5 - 2.5\text{ meter}$ sebelum bibir jurang.
+   - BoxCollider trigger jurang (`Cube_Jurang_Trigger`) WAJIB diperlebar mencakup seluruh bentang bibir tebing ($40 - 50\text{ meter}$) agar pemain tidak pernah jatuh ke ruang hampa tanpa memicu transisi cutscene.
+
 ---
 
 ## 7. Tooling & Editor Automation yang Tersedia
