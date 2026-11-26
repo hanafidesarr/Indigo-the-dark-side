@@ -1,52 +1,62 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Sistem Pembuat Jalur & Batas Collider Waypoint (Racing-style Path & Boundary Generator):
+/// Sistem Pembuat Jalur & Batas Pagar Waypoint (Racing-style Path & Modular Boundary Generator):
 /// - Menentukan alur jalan pemain melalui titik-titik Waypoint yang bisa digeser bebas di Scene View.
-/// - Menghasilkan Collider solid dan Pagar di sisi KIRI dan KANAN jalan secara otomatis.
+/// - Menghasilkan Pagar modular rapat (tiled) bersambung di sisi KIRI dan KANAN jalan secara otomatis.
+/// - Collider solid bersumber langsung dari prefab pagar itu sendiri (BoxCollider bawaan pagar).
+/// - Mendukung fitur Pertigaan Jalan (Branch Path) dengan otomatis membuka celah (gap) pada pagar di titik cabang.
 /// - Jarak lebar jalan (pathWidth) dapat diatur fleksibel di Inspector.
-/// - Objek pagar / prefab modular dapat di-assign secara kustom.
 /// </summary>
 [ExecuteAlways]
 [SelectionBase]
 public class TrailWaypointPath : MonoBehaviour
 {
+    public enum BranchSide { Kanan, Kiri }
+
+    [System.Serializable]
+    public class PathBranch
+    {
+        public string branchName = "Cabang_Baru";
+        [Tooltip("Indeks titik waypoint utama tempat pertigaan bermula")]
+        public int atWaypointIndex = 1;
+        [Tooltip("Sisi pagar yang dibuka sebagai pintu masuk pertigaan")]
+        public BranchSide side = BranchSide.Kanan;
+        [Tooltip("Lebar celah bukaan pagar untuk pertigaan (meter)")]
+        [Range(2.0f, 10.0f)]
+        public float openingWidth = 4.2f;
+        [Tooltip("Komponen TrailWaypointPath untuk jalur cabang ini")]
+        public TrailWaypointPath branchPath;
+    }
+
     [Header("=== PENGATURAN LEBAR JALUR ===")]
-    [Tooltip("Total lebar jalan setapak antara batas kiri dan batas kanan (meter)")]
+    [Tooltip("Total lebar jalan setapak antara pagar kiri dan pagar kanan (meter)")]
     [Range(2.0f, 15.0f)]
     public float pathWidth = 4.2f;
 
-    [Header("=== PREFAB & PEMBATAS ===")]
-    [Tooltip("Prefab pagar kustom (opsional). Jika kosong, akan otomatis membangun pagar modular kayu mahoni Pagar_TrailA.")]
+    [Header("=== MODULAR FENCE & COLLIDER ===")]
+    [Tooltip("Prefab pagar modular. Collider solid bersumber langsung dari BoxCollider prefab ini.")]
     public GameObject fencePrefab;
 
-    [Tooltip("Apakah memunculkan model visual pagar di kiri dan kanan jalur?")]
-    public bool spawnFences = true;
-
-    [Tooltip("Apakah membuat BoxCollider solid di sisi kiri dan kanan jalan?")]
-    public bool generateColliders = true;
-
-    [Tooltip("Tinggi collider dinding pembatas (meter)")]
+    [Tooltip("Panjang dasar 1 unit modul pagar (meter). Default 3.0m untuk Pagar_TrailA.")]
     [Range(1.0f, 6.0f)]
-    public float colliderHeight = 2.0f;
+    public float fenceUnitLength = 3.0f;
 
-    [Tooltip("Ketebalan collider pembatas (meter)")]
-    [Range(0.2f, 1.5f)]
-    public float colliderThickness = 0.4f;
-
-    [Header("=== TERRAIN & COLLISION SAFETY ===")]
-    [Tooltip("Otomatis menempelkan ketinggian waypoint & pagar ke permukaan Terrain")]
+    [Tooltip("Otomatis menempelkan ketinggian waypoint & kaki pagar ke permukaan Terrain")]
     public bool snapToTerrain = true;
 
-    [Tooltip("Collider saling bertumpuk (overlap) di setiap belokan agar pemain meluncur halus tanpa tersangkut (Anti-Stuck)")]
-    public bool continuousSlidingColliders = true;
+    [Header("=== SISTEM PERTIGAAN / CABANG JALUR ===")]
+    [Tooltip("Daftar cabang pertigaan yang bermula dari jalur ini")]
+    public List<PathBranch> branches = new List<PathBranch>();
 
     [Header("=== VISUAL GIZMO SCENE VIEW ===")]
     public bool showGizmos = true;
     public Color pathCenterColor = new Color(1.0f, 0.85f, 0.2f, 0.95f); // Kuning
     public Color leftBoundaryColor = new Color(0.2f, 0.8f, 1.0f, 0.9f);  // Biru Muda
     public Color rightBoundaryColor = new Color(1.0f, 0.3f, 0.3f, 0.9f); // Merah Muda
+    public Color branchOpeningColor = new Color(0.2f, 1.0f, 0.3f, 0.95f); // Hijau Neon
     public float waypointNodeRadius = 0.5f;
 
     [Header("=== KONTAINER HASIL GENERATE ===")]
@@ -57,7 +67,7 @@ public class TrailWaypointPath : MonoBehaviour
     public Transform rightBoundaryContainer;
 
     /// <summary>
-    /// Mendapatkan daftar Transform Waypoint (seluruh child langsung selain container hasil generate).
+    /// Mendapatkan daftar Transform Waypoint utama (anak langsung yang bukan container atau cabang).
     /// </summary>
     public List<Transform> GetWaypoints()
     {
@@ -67,8 +77,10 @@ public class TrailWaypointPath : MonoBehaviour
             Transform child = transform.GetChild(i);
             if (child == leftBoundaryContainer || child == rightBoundaryContainer)
                 continue;
-            if (child.name.StartsWith("Batas_") || child.name.StartsWith("Pagar_Hasil_"))
+            if (child.name.StartsWith("Batas_") || child.name.StartsWith("Pagar_") || child.name.StartsWith("Cabang_"))
                 continue;
+            if (child.GetComponent<TrailWaypointPath>() != null)
+                continue; // Jangan masukkan child path cabang
 
             list.Add(child);
         }
@@ -133,7 +145,72 @@ public class TrailWaypointPath : MonoBehaviour
     }
 
     /// <summary>
-    /// Menghasilkan dinding pembatas & pagar di sisi Kiri dan Kanan jalur.
+    /// Membuat jalur cabang baru (pertigaan jalan) di titik waypoint tertentu.
+    /// </summary>
+    public PathBranch CreateBranchAtWaypoint(int waypointIndex, BranchSide side, string branchName, Vector3 targetDirection)
+    {
+        List<Transform> points = GetWaypoints();
+        if (points.Count == 0) return null;
+
+        waypointIndex = Mathf.Clamp(waypointIndex, 0, points.Count - 1);
+        Transform forkPoint = points[waypointIndex];
+
+        // Buat GameObject Cabang baru
+        GameObject branchGO = new GameObject($"Cabang_{branchName}");
+        branchGO.transform.SetParent(transform, true);
+        branchGO.transform.position = forkPoint.position;
+
+        TrailWaypointPath branchComp = branchGO.AddComponent<TrailWaypointPath>();
+        branchComp.pathWidth = pathWidth;
+        branchComp.fencePrefab = fencePrefab;
+        branchComp.fenceUnitLength = fenceUnitLength;
+        branchComp.snapToTerrain = snapToTerrain;
+
+        // Buat titik awal cabang di mulut pertigaan
+        Vector3 forward = (waypointIndex < points.Count - 1) ? 
+            (points[waypointIndex + 1].position - forkPoint.position).normalized : 
+            (forkPoint.position - points[Mathf.Max(0, waypointIndex - 1)].position).normalized;
+        forward.y = 0;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+
+        Vector3 sideDir = (side == BranchSide.Kanan) ? new Vector3(forward.z, 0, -forward.x) : new Vector3(-forward.z, 0, forward.x);
+        Vector3 startBranchPos = forkPoint.position + sideDir * (pathWidth * 0.5f);
+        if (snapToTerrain) startBranchPos.y = GetGroundY(startBranchPos);
+
+        // WP 1 Cabang (Mulut pertigaan)
+        GameObject wp1 = new GameObject("Waypoint_1");
+        wp1.transform.SetParent(branchGO.transform, true);
+        wp1.transform.position = startBranchPos;
+
+        // WP 2 Cabang (Arah target, misal ke kotak-kotak/cutter)
+        Vector3 branchDir = targetDirection != Vector3.zero ? targetDirection.normalized : sideDir;
+        Vector3 wp2Pos = startBranchPos + branchDir * 6f;
+        if (snapToTerrain) wp2Pos.y = GetGroundY(wp2Pos);
+
+        GameObject wp2 = new GameObject("Waypoint_2");
+        wp2.transform.SetParent(branchGO.transform, true);
+        wp2.transform.position = wp2Pos;
+
+        PathBranch newBranch = new PathBranch
+        {
+            branchName = branchName,
+            atWaypointIndex = waypointIndex,
+            side = side,
+            openingWidth = pathWidth,
+            branchPath = branchComp
+        };
+
+        branches.Add(newBranch);
+
+#if UNITY_EDITOR
+        UnityEditor.Undo.RegisterCreatedObjectUndo(branchGO, "Create Branch Path");
+#endif
+        return newBranch;
+    }
+
+    /// <summary>
+    /// Menghasilkan pagar modular rapat bersambung di sisi Kiri dan Kanan jalur.
+    /// Membuka celah otomatis di titik cabang pertigaan.
     /// </summary>
     public void GenerateBoundaries()
     {
@@ -152,7 +229,7 @@ public class TrailWaypointPath : MonoBehaviour
         List<Vector3> leftLine = new List<Vector3>();
         List<Vector3> rightLine = new List<Vector3>();
 
-        // 1. Hitung titik batas kiri & kanan untuk setiap node
+        // 1. Hitung garis batas kiri & kanan untuk setiap node
         for (int i = 0; i < points.Count; i++)
         {
             Vector3 forwardDir;
@@ -191,100 +268,177 @@ public class TrailWaypointPath : MonoBehaviour
             rightLine.Add(pRight);
         }
 
-        // 2. Bangun ruas batas kiri
-        BuildBoundarySegments(leftLine, leftBoundaryContainer, "Batas_Kiri");
+        // 2. Bangun pagar modular bersambung sisi kiri (dengan filter celah pertigaan)
+        BuildTiledFenceLine(leftLine, leftBoundaryContainer, "Pagar_Kiri", BranchSide.Kiri);
 
-        // 3. Bangun ruas batas kanan
-        BuildBoundarySegments(rightLine, rightBoundaryContainer, "Batas_Kanan");
+        // 3. Bangun pagar modular bersambung sisi kanan (dengan filter celah pertigaan)
+        BuildTiledFenceLine(rightLine, rightBoundaryContainer, "Pagar_Kanan", BranchSide.Kanan);
 
-        Debug.Log($"[TrailWaypointPath] Sukses membangun pembatas jalur ({points.Count} waypoints, lebar jalan: {pathWidth}m)!");
+        Debug.Log($"[TrailWaypointPath] Sukses membangun pagar rapat bersambung ({points.Count} waypoints, lebar: {pathWidth}m)!");
     }
 
-    private void BuildBoundarySegments(List<Vector3> nodes, Transform container, string prefix)
+    /// <summary>
+    /// Menghasilkan pagar untuk jalur ini DAN seluruh cabang pertigaannya sekaligus.
+    /// </summary>
+    public void GenerateAllPathsAndBranches()
     {
-        for (int i = 0; i < nodes.Count - 1; i++)
+        GenerateBoundaries();
+        foreach (var b in branches)
         {
-            Vector3 p1 = nodes[i];
-            Vector3 p2 = nodes[i + 1];
-
-            Vector3 dir = p2 - p1;
-            float dist = dir.magnitude;
-            if (dist < 0.1f) continue;
-
-            Vector3 mid = (p1 + p2) * 0.5f;
-            Quaternion rot = Quaternion.LookRotation(dir);
-
-            GameObject seg = new GameObject($"{prefix}_{i + 1}");
-            seg.transform.SetParent(container, true);
-            seg.transform.position = mid + new Vector3(0, colliderHeight * 0.5f, 0);
-            seg.transform.rotation = rot;
-
-            // BoxCollider anti-stuck dengan overlap
-            if (generateColliders)
+            if (b != null && b.branchPath != null)
             {
-                BoxCollider bc = seg.AddComponent<BoxCollider>();
-                float lengthOverlap = continuousSlidingColliders ? (dist + 0.25f) : dist;
-                bc.size = new Vector3(colliderThickness, colliderHeight, lengthOverlap);
-                bc.center = Vector3.zero;
-            }
-
-            // Spawn Visual Pagar
-            if (spawnFences)
-            {
-                if (fencePrefab != null)
-                {
-                    GameObject fObj = Instantiate(fencePrefab, mid, rot, seg.transform);
-                    fObj.name = "Pagar_Model";
-                }
-                else
-                {
-                    CreateDefaultWoodenFence(seg.transform, dist);
-                }
+                b.branchPath.GenerateBoundaries();
             }
         }
     }
 
-    private void CreateDefaultWoodenFence(Transform parent, float length)
+    private void BuildTiledFenceLine(List<Vector3> nodes, Transform container, string prefix, BranchSide side)
     {
+        GameObject resolvedPrefab = fencePrefab != null ? fencePrefab : GetDefaultFencePrefab();
+        float unitLength = Mathf.Max(1.0f, fenceUnitLength);
+
+        int segIndex = 1;
+        for (int i = 0; i < nodes.Count - 1; i++)
+        {
+            // Periksa apakah segmen ini adalah celah pertigaan (gap)
+            if (IsBranchGapSegment(i, side))
+            {
+                // Lewati pemasangan pagar pada ruas ini agar menjadi celah bukaan pertigaan!
+                continue;
+            }
+
+            Vector3 p1 = nodes[i];
+            Vector3 p2 = nodes[i + 1];
+
+            Vector3 delta = p2 - p1;
+            float totalDist = delta.magnitude;
+            if (totalDist < 0.2f) continue;
+
+            Vector3 dir = delta.normalized;
+            Quaternion rot = Quaternion.LookRotation(dir);
+
+            // Hitung jumlah modul pagar agar rapat bersambung
+            int numUnits = Mathf.Max(1, Mathf.RoundToInt(totalDist / unitLength));
+            float actualStep = totalDist / numUnits;
+
+            for (int k = 0; k < numUnits; k++)
+            {
+                float tMid = (k + 0.5f) / numUnits;
+                Vector3 midPos = Vector3.Lerp(p1, p2, tMid);
+                if (snapToTerrain)
+                {
+                    midPos.y = GetGroundY(midPos);
+                }
+
+                GameObject fenceInstance;
+                if (resolvedPrefab != null)
+                {
+#if UNITY_EDITOR
+                    fenceInstance = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(resolvedPrefab, container);
+                    if (fenceInstance != null)
+                    {
+                        fenceInstance.transform.position = midPos;
+                        fenceInstance.transform.rotation = rot;
+                    }
+                    else
+                    {
+                        fenceInstance = Instantiate(resolvedPrefab, midPos, rot, container);
+                    }
+#else
+                    fenceInstance = Instantiate(resolvedPrefab, midPos, rot, container);
+#endif
+                }
+                else
+                {
+                    fenceInstance = BuildProceduralWoodenFence(midPos, rot, container, actualStep);
+                }
+
+                fenceInstance.name = $"{prefix}_{segIndex}";
+
+                // Sesuaikan skala panjang modul jika perlu agar menyambung presisi
+                Vector3 scale = fenceInstance.transform.localScale;
+                scale.z = actualStep / unitLength;
+                fenceInstance.transform.localScale = scale;
+
+                // Pastikan collider pagar aktif dan rapat
+                BoxCollider bc = fenceInstance.GetComponent<BoxCollider>();
+                if (bc == null) bc = fenceInstance.AddComponent<BoxCollider>();
+                bc.isTrigger = false;
+
+                segIndex++;
+            }
+        }
+    }
+
+    private bool IsBranchGapSegment(int nodeIndex, BranchSide side)
+    {
+        if (branches == null) return false;
+        foreach (var b in branches)
+        {
+            if (b == null) continue;
+            if (b.side == side && (b.atWaypointIndex == nodeIndex || b.atWaypointIndex == nodeIndex + 1))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private GameObject BuildProceduralWoodenFence(Vector3 pos, Quaternion rot, Transform parent, float length)
+    {
+        GameObject root = new GameObject("Pagar_Modular");
+        root.transform.SetParent(parent, false);
+        root.transform.position = pos;
+        root.transform.rotation = rot;
+
+        BoxCollider bc = root.AddComponent<BoxCollider>();
+        bc.size = new Vector3(0.35f, 1.1f, length + 0.15f);
+        bc.center = new Vector3(0, 0.55f, 0);
+
         Material barkMat = GetDefaultBarkMaterial();
 
         // 2 Tiang Silinder
-        CreateCylinderPost(parent, "Tiang_1", new Vector3(0, -colliderHeight * 0.5f + 0.55f, -length * 0.48f), barkMat);
-        CreateCylinderPost(parent, "Tiang_2", new Vector3(0, -colliderHeight * 0.5f + 0.55f, length * 0.48f), barkMat);
+        CreateChildCylinder(root.transform, "Tiang_1", new Vector3(0, 0.55f, -length * 0.48f), barkMat);
+        CreateChildCylinder(root.transform, "Tiang_2", new Vector3(0, 0.55f, length * 0.48f), barkMat);
 
         // 2 Palang Kayu Horizontal
-        CreateCubeRail(parent, "Palang_Atas", new Vector3(0, -colliderHeight * 0.5f + 0.80f, 0), length, barkMat);
-        CreateCubeRail(parent, "Palang_Bawah", new Vector3(0, -colliderHeight * 0.5f + 0.40f, 0), length, barkMat);
+        CreateChildCube(root.transform, "Palang_Atas", new Vector3(0, 0.77f, 0), length, barkMat);
+        CreateChildCube(root.transform, "Palang_Bawah", new Vector3(0, 0.40f, 0), length, barkMat);
+
+        return root;
     }
 
-    private void CreateCylinderPost(Transform parent, string name, Vector3 localPos, Material mat)
+    private void CreateChildCylinder(Transform parent, string name, Vector3 localPos, Material mat)
     {
         GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         post.name = name;
         post.transform.SetParent(parent, false);
         post.transform.localPosition = localPos;
-        post.transform.localScale = new Vector3(0.13f, 0.55f, 0.13f);
-        post.transform.localRotation = Quaternion.identity;
-
+        post.transform.localScale = new Vector3(0.12f, 0.55f, 0.12f);
         Collider c = post.GetComponent<Collider>();
         if (c != null) DestroyImmediate(c);
-
         if (mat != null) post.GetComponent<Renderer>().sharedMaterial = mat;
     }
 
-    private void CreateCubeRail(Transform parent, string name, Vector3 localPos, float length, Material mat)
+    private void CreateChildCube(Transform parent, string name, Vector3 localPos, float length, Material mat)
     {
         GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
         rail.name = name;
         rail.transform.SetParent(parent, false);
         rail.transform.localPosition = localPos;
         rail.transform.localScale = new Vector3(0.08f, 0.12f, length);
-        rail.transform.localRotation = Quaternion.identity;
-
         Collider c = rail.GetComponent<Collider>();
         if (c != null) DestroyImmediate(c);
-
         if (mat != null) rail.GetComponent<Renderer>().sharedMaterial = mat;
+    }
+
+    private GameObject GetDefaultFencePrefab()
+    {
+#if UNITY_EDITOR
+        GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/prefab/Pagar_TrailA.prefab");
+        if (prefab != null) return prefab;
+#endif
+        return null;
     }
 
     private Material GetDefaultBarkMaterial()
@@ -299,10 +453,12 @@ public class TrailWaypointPath : MonoBehaviour
     }
 
     /// <summary>
-    /// Menghapus seluruh pagar & collider yang telah di-generate sebelumnya.
+    /// Menghapus seluruh pagar yang telah di-generate sebelumnya.
     /// </summary>
     public void ClearGeneratedBoundaries()
     {
+        EnsureContainers();
+
         if (leftBoundaryContainer != null)
         {
             List<GameObject> children = new List<GameObject>();
@@ -366,7 +522,7 @@ public class TrailWaypointPath : MonoBehaviour
 
         float halfWidth = pathWidth * 0.5f;
 
-        // Gambar titik-titik Waypoint & garis tengah
+        // 1. Gambar titik-titik Waypoint & garis tengah
         Gizmos.color = pathCenterColor;
         for (int i = 0; i < points.Count; i++)
         {
@@ -380,7 +536,7 @@ public class TrailWaypointPath : MonoBehaviour
             }
         }
 
-        // Gambar garis batas Kiri & Kanan realtime
+        // 2. Gambar garis batas Kiri & Kanan realtime
         if (points.Count >= 2)
         {
             for (int i = 0; i < points.Count - 1; i++)
@@ -402,16 +558,18 @@ public class TrailWaypointPath : MonoBehaviour
                 Vector3 p1R = p1 + right;
                 Vector3 p2R = p2 + right;
 
-                // Garis Kiri (Biru)
-                Gizmos.color = leftBoundaryColor;
+                // Garis Kiri (Biru / Hijau jika cabang)
+                bool isLeftGap = IsBranchGapSegment(i, BranchSide.Kiri);
+                Gizmos.color = isLeftGap ? branchOpeningColor : leftBoundaryColor;
                 Gizmos.DrawLine(p1L, p2L);
 
-                // Garis Kanan (Merah)
-                Gizmos.color = rightBoundaryColor;
+                // Garis Kanan (Merah / Hijau jika cabang)
+                bool isRightGap = IsBranchGapSegment(i, BranchSide.Kanan);
+                Gizmos.color = isRightGap ? branchOpeningColor : rightBoundaryColor;
                 Gizmos.DrawLine(p1R, p2R);
 
-                // Garis Palang Lebar Jalan
-                Gizmos.color = new Color(1, 1, 1, 0.35f);
+                // Palang koridor jalan
+                Gizmos.color = new Color(1, 1, 1, 0.25f);
                 Gizmos.DrawLine(p1L, p1R);
                 if (i == points.Count - 2)
                 {

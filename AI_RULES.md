@@ -191,6 +191,9 @@ Untuk mencegah bug pemain tersangkut, out-of-bounds, atau jatuh ke jurang tanpa 
    - Pagar memandu dan menyempitkan jalur pemain (*funneling*) menuju celah bibir jurang tepat sebelum trigger jurang.
    - Pagar berakhir $1.5 - 2.5\text{ meter}$ sebelum bibir jurang.
    - BoxCollider trigger jurang (`Cube_Jurang_Trigger`) WAJIB diperlebar mencakup seluruh bentang bibir tebing ($40 - 50\text{ meter}$) agar pemain tidak pernah jatuh ke ruang hampa tanpa memicu transisi cutscene.
+5. **Sistem Waypoint Tiled & Pertigaan Jalan (`TrailWaypointPath`):**
+   - Menghasilkan pagar berulang (*tiled*) setiap 3 meter (`fenceUnitLength = 3.0f`) menyusuri titik-titik waypoint dengan collider murni dari prefab pagar.
+   - Pertigaan jalan ditangani oleh sistem **Branch Path**: Titik cabang otomatis membuka celah bukaan pagar (*gap*) pada jalur utama dan menghasilkan sub-jalur terhubung.
 
 ---
 

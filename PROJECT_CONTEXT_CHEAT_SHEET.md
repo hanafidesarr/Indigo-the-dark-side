@@ -107,4 +107,7 @@ Untuk memastikan pengalaman eksplorasi horor yang imersif, rapi, dan bebas bug d
    * Pagar memandu dan menyempitkan jalur pemain (*funneling*) menuju celah bibir jurang tepat sebelum `Cube_Jurang_Trigger`.
    * Pagar berakhir tepat $1.5 - 2.5\text{ meter}$ sebelum bibir jurang.
    * Collider `Cube_Jurang_Trigger` harus diperlebar mencakup seluruh bentang bibir tebing ($40 - 50\text{ meter}$) sehingga pemain dijamin pasti memicu transisi cutscene desa dan tidak pernah jatuh ke ruang kosong (*void/softlock*).
+5. **Sistem Waypoint Tiled & Pertigaan Jalan (`TrailWaypointPath`):**
+   * Menggunakan pengulangan modul pagar rapat (*tiled*) setiap 3 meter (`fenceUnitLength = 3.0f`) menyusuri titik-titik waypoint. Collider bersumber langsung dari `BoxCollider` prefab pagar itu sendiri tanpa collider terpisah.
+   * Untuk pertigaan jalan (seperti cabang ke area box cutter perkemahan), gunakan sistem **Branch Path**: Titik cabang otomatis membuka celah (*gap*) pada pagar utama di sisi yang dipilih dan menumbuhkan sub-jalur cabang baru tanpa tabrakan collider.
 

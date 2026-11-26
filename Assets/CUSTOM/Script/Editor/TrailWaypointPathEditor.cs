@@ -22,9 +22,11 @@ public class TrailWaypointPathEditor : Editor
         // Banner Status
         EditorGUILayout.Space(5);
         EditorGUILayout.HelpBox(
-            $"=== WAYPOINT TRAIL PATH GENERATOR ===\n" +
-            $"• Jumlah Waypoints: {waypoints.Count} titik\n" +
-            $"• Lebar Jalan: {path.pathWidth} meter\n" +
+            $"=== WAYPOINT TRAIL & BRANCH GENERATOR ===\n" +
+            $"• Waypoints Utama: {waypoints.Count} titik\n" +
+            $"• Cabang Pertigaan: {path.branches.Count} cabang\n" +
+            $"• Lebar Jalur: {path.pathWidth} meter\n" +
+            $"• Panjang Modul: {path.fenceUnitLength}m (Pagar Rapat Tiled)\n" +
             $"• Status: {(waypoints.Count >= 2 ? "Siap Di-generate!" : "Tambahkan minimal 2 titik waypoint")}",
             waypoints.Count >= 2 ? MessageType.Info : MessageType.Warning);
 
@@ -35,30 +37,51 @@ public class TrailWaypointPathEditor : Editor
 
         EditorGUILayout.Space(10);
 
-        // Tombol Tambah Waypoint
+        // Section Waypoints
+        EditorGUILayout.LabelField("KONTROL WAYPOINT", EditorStyles.boldLabel);
+        EditorGUILayout.BeginHorizontal();
         GUI.backgroundColor = new Color(0.3f, 0.7f, 1.0f);
-        if (GUILayout.Button("+ Tambah Titik Waypoint Baru (Di Scene View)", GUILayout.Height(32)))
+        if (GUILayout.Button("+ Tambah Titik Waypoint", GUILayout.Height(30)))
         {
             Transform newWp = path.AddWaypoint();
             Selection.activeGameObject = newWp.gameObject;
             SceneView.RepaintAll();
         }
 
-        // Tombol Snap Ground
         GUI.backgroundColor = new Color(1.0f, 0.9f, 0.4f);
-        if (GUILayout.Button("Snap Semua Titik Waypoint ke Permukaan Tanah", GUILayout.Height(26)))
+        if (GUILayout.Button("Snap ke Tanah", GUILayout.Height(30)))
         {
             path.SnapAllWaypointsToTerrain();
             SceneView.RepaintAll();
         }
+        EditorGUILayout.EndHorizontal();
 
         EditorGUILayout.Space(10);
 
+        // Section Pertigaan Jalan
+        EditorGUILayout.LabelField("SISTEM PERTIGAAN (BRANCH PATH)", EditorStyles.boldLabel);
+        GUI.backgroundColor = new Color(1.0f, 0.65f, 0.2f);
+        if (GUILayout.Button("+ Buat Jalur Cabang / Pertigaan dari Waypoint Terdekat", GUILayout.Height(32)))
+        {
+            int selectedIndex = 1;
+            if (Selection.activeTransform != null)
+            {
+                int idx = waypoints.IndexOf(Selection.activeTransform);
+                if (idx >= 0) selectedIndex = idx;
+            }
+
+            path.CreateBranchAtWaypoint(selectedIndex, TrailWaypointPath.BranchSide.Kanan, $"Cutter_Box_Kemah_{path.branches.Count + 1}", Vector3.zero);
+            EditorUtility.SetDirty(path);
+            SceneView.RepaintAll();
+        }
+
+        EditorGUILayout.Space(12);
+
         // Tombol Eksekusi Utama (Generate)
         GUI.backgroundColor = new Color(0.2f, 0.9f, 0.35f);
-        if (GUILayout.Button("★ BANGUN PAGAR & COLLIDER KIRI-KANAN ★", GUILayout.Height(40)))
+        if (GUILayout.Button("★ BANGUN SEMUA PAGAR (JALUR UTAMA & CABANG) ★", GUILayout.Height(44)))
         {
-            path.GenerateBoundaries();
+            path.GenerateAllPathsAndBranches();
             EditorUtility.SetDirty(path);
             SceneView.RepaintAll();
         }
@@ -67,9 +90,9 @@ public class TrailWaypointPathEditor : Editor
 
         // Tombol Clear
         GUI.backgroundColor = new Color(1.0f, 0.35f, 0.35f);
-        if (GUILayout.Button("Bersihkan Pagar & Collider Hasil Generate", GUILayout.Height(28)))
+        if (GUILayout.Button("Bersihkan Pagar Hasil Generate", GUILayout.Height(28)))
         {
-            if (EditorUtility.DisplayDialog("Konfirmasi", "Apakah Anda yakin ingin menghapus seluruh pagar dan collider hasil generate pada jalur ini?", "Ya, Hapus", "Batal"))
+            if (EditorUtility.DisplayDialog("Konfirmasi", "Apakah Anda yakin ingin menghapus seluruh pagar hasil generate pada jalur ini?", "Ya, Hapus", "Batal"))
             {
                 path.ClearGeneratedBoundaries();
                 EditorUtility.SetDirty(path);
