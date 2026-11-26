@@ -110,4 +110,7 @@ Untuk memastikan pengalaman eksplorasi horor yang imersif, rapi, dan bebas bug d
 5. **Sistem Waypoint Tiled & Pertigaan Jalan (`TrailWaypointPath`):**
    * Menggunakan pengulangan modul pagar rapat (*tiled*) setiap 3 meter (`fenceUnitLength = 3.0f`) menyusuri titik-titik waypoint. Collider bersumber langsung dari `BoxCollider` prefab pagar itu sendiri tanpa collider terpisah.
    * Untuk pertigaan jalan (seperti cabang ke area box cutter perkemahan), gunakan sistem **Branch Path**: Titik cabang otomatis membuka celah (*gap*) pada pagar utama di sisi yang dipilih dan menumbuhkan sub-jalur cabang baru tanpa tabrakan collider.
+6. **Perlindungan Bukit Tinggi (Tertimbun Natural & Wall Collider):**
+   * Ketika jalur pagar menabrak lereng bukit yang lebih tinggi dari jalan setapak, posisi visual model pagar DILARANG ikut melonjak ke atas bukit; ketinggian visual pagar tetap dikunci pada level elevasi jalan setapak sehingga menembus/tertimbun alami ke dalam dinding bukit.
+   * BoxCollider pada bagian tersebut otomatis ditinggikan ke atas ($3.5 - 4.5\text{m}$) sebagai dinding pembatas vertikal tak terlihat (*invisible wall*) agar pemain tidak bisa melompati bukit yang lebih tinggi.
 

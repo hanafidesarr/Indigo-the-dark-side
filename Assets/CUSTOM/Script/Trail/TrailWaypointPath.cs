@@ -52,6 +52,14 @@ public class TrailWaypointPath : MonoBehaviour
     [Range(-1.0f, 2.0f)]
     public float fenceHeightOffset = 0.55f;
 
+    [Header("=== PERLINDUNGAN BUKIT TINGGI (TERTIMBUN & WALL COLLIDER) ===")]
+    [Tooltip("Jika tanah di samping lebih tinggi dari jalan, visual pagar tetap di ketinggian jalan (tertimbun/menembus bukit) dan collider dinaikkan.")]
+    public bool lockVisualToPathLevel = true;
+
+    [Tooltip("Tinggi BoxCollider penahan ke atas agar pemain tidak bisa melompati bukit yang lebih tinggi (meter).")]
+    [Range(2.0f, 8.0f)]
+    public float wallColliderHeight = 4.0f;
+
     [Header("=== SISTEM PERTIGAAN / CABANG JALUR ===")]
     [Tooltip("Daftar cabang pertigaan yang bermula dari jalur ini")]
     public List<PathBranch> branches = new List<PathBranch>();
@@ -233,10 +241,13 @@ public class TrailWaypointPath : MonoBehaviour
 
         List<Vector3> leftLine = new List<Vector3>();
         List<Vector3> rightLine = new List<Vector3>();
+        List<Vector3> centerLine = new List<Vector3>();
 
         // 1. Hitung garis batas kiri & kanan untuk setiap node
         for (int i = 0; i < points.Count; i++)
         {
+            centerLine.Add(points[i].position);
+
             Vector3 forwardDir;
             if (i == 0)
             {
@@ -273,11 +284,11 @@ public class TrailWaypointPath : MonoBehaviour
             rightLine.Add(pRight);
         }
 
-        // 2. Bangun pagar modular bersambung sisi kiri (dengan filter celah pertigaan)
-        BuildTiledFenceLine(leftLine, leftBoundaryContainer, "Pagar_Kiri", BranchSide.Kiri);
+        // 2. Bangun pagar modular bersambung sisi kiri (dengan filter celah pertigaan & pelindung bukit)
+        BuildTiledFenceLine(leftLine, centerLine, leftBoundaryContainer, "Pagar_Kiri", BranchSide.Kiri);
 
-        // 3. Bangun pagar modular bersambung sisi kanan (dengan filter celah pertigaan)
-        BuildTiledFenceLine(rightLine, rightBoundaryContainer, "Pagar_Kanan", BranchSide.Kanan);
+        // 3. Bangun pagar modular bersambung sisi kanan (dengan filter celah pertigaan & pelindung bukit)
+        BuildTiledFenceLine(rightLine, centerLine, rightBoundaryContainer, "Pagar_Kanan", BranchSide.Kanan);
 
         Debug.Log($"[TrailWaypointPath] Sukses membangun pagar rapat bersambung ({points.Count} waypoints, lebar: {pathWidth}m)!");
     }
@@ -297,7 +308,7 @@ public class TrailWaypointPath : MonoBehaviour
         }
     }
 
-    private void BuildTiledFenceLine(List<Vector3> nodes, Transform container, string prefix, BranchSide side)
+    private void BuildTiledFenceLine(List<Vector3> nodes, List<Vector3> centerNodes, Transform container, string prefix, BranchSide side)
     {
         GameObject resolvedPrefab = fencePrefab != null ? fencePrefab : GetDefaultFencePrefab();
         float unitLength = Mathf.Max(1.0f, fenceUnitLength);
@@ -315,6 +326,9 @@ public class TrailWaypointPath : MonoBehaviour
             Vector3 p1 = nodes[i];
             Vector3 p2 = nodes[i + 1];
 
+            Vector3 c1 = (centerNodes != null && i < centerNodes.Count) ? centerNodes[i] : p1;
+            Vector3 c2 = (centerNodes != null && i + 1 < centerNodes.Count) ? centerNodes[i + 1] : p2;
+
             Vector3 delta = p2 - p1;
             float totalDist = delta.magnitude;
             if (totalDist < 0.2f) continue;
@@ -330,10 +344,26 @@ public class TrailWaypointPath : MonoBehaviour
             {
                 float tMid = (k + 0.5f) / numUnits;
                 Vector3 midPos = Vector3.Lerp(p1, p2, tMid);
-                if (snapToTerrain)
+                Vector3 centerPos = Vector3.Lerp(c1, c2, tMid);
+
+                float sideGroundY = snapToTerrain ? GetGroundY(midPos) : midPos.y;
+                float pathGroundY = snapToTerrain ? GetGroundY(centerPos) : centerPos.y;
+
+                float finalFenceY;
+                float heightDiff = Mathf.Max(0f, sideGroundY - pathGroundY);
+
+                if (lockVisualToPathLevel && sideGroundY > pathGroundY)
                 {
-                    midPos.y = GetGroundY(midPos) + fenceHeightOffset;
+                    // Menabrak bukit lebih tinggi: visual pagar tetap di ketinggian jalan (tertimbun natural)
+                    finalFenceY = pathGroundY + fenceHeightOffset;
                 }
+                else
+                {
+                    // Tanah datar atau menurun: ikuti kontur tanah
+                    finalFenceY = sideGroundY + fenceHeightOffset;
+                }
+
+                midPos.y = finalFenceY;
 
                 GameObject fenceInstance;
                 if (resolvedPrefab != null)
@@ -365,10 +395,14 @@ public class TrailWaypointPath : MonoBehaviour
                 scale.z = actualStep / unitLength;
                 fenceInstance.transform.localScale = scale;
 
-                // Pastikan collider pagar aktif dan rapat
+                // Atur BoxCollider tinggi (Wall Collider) agar pemain tidak bisa melompati bukit
                 BoxCollider bc = fenceInstance.GetComponent<BoxCollider>();
                 if (bc == null) bc = fenceInstance.AddComponent<BoxCollider>();
                 bc.isTrigger = false;
+
+                float effectiveHeight = wallColliderHeight + heightDiff;
+                bc.size = new Vector3(0.40f, effectiveHeight, actualStep + 0.20f);
+                bc.center = new Vector3(0f, (effectiveHeight * 0.5f) - fenceHeightOffset, 0f);
 
                 segIndex++;
             }
