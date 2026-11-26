@@ -44,8 +44,13 @@ public class TrailWaypointPath : MonoBehaviour
     [Range(1.0f, 6.0f)]
     public float fenceUnitLength = 3.0f;
 
+    [Header("=== KETINGGIAN & OFFSET TANAH ===")]
     [Tooltip("Otomatis menempelkan ketinggian waypoint & kaki pagar ke permukaan Terrain")]
     public bool snapToTerrain = true;
+
+    [Tooltip("Kompensasi ketinggian telapak kaki pagar di atas tanah (meter). Default +0.55m agar kaki tiang pas menapak sempurna di permukaan tanah tanpa melayang atau amblas.")]
+    [Range(-1.0f, 2.0f)]
+    public float fenceHeightOffset = 0.55f;
 
     [Header("=== SISTEM PERTIGAAN / CABANG JALUR ===")]
     [Tooltip("Daftar cabang pertigaan yang bermula dari jalur ini")]
@@ -327,7 +332,7 @@ public class TrailWaypointPath : MonoBehaviour
                 Vector3 midPos = Vector3.Lerp(p1, p2, tMid);
                 if (snapToTerrain)
                 {
-                    midPos.y = GetGroundY(midPos);
+                    midPos.y = GetGroundY(midPos) + fenceHeightOffset;
                 }
 
                 GameObject fenceInstance;
@@ -503,13 +508,57 @@ public class TrailWaypointPath : MonoBehaviour
         }
     }
 
-    private float GetGroundY(Vector3 worldPos)
+    public float GetGroundY(Vector3 worldPos)
     {
-        Terrain t = Terrain.activeTerrain;
-        if (t != null)
+        // 1. Prioritas: Physics.Raycast langsung menembus ke Terrain di bawah titik
+        Ray ray = new Ray(new Vector3(worldPos.x, worldPos.y + 80f, worldPos.z), Vector3.down);
+        RaycastHit[] hits = Physics.RaycastAll(ray, 160f);
+        foreach (var hit in hits)
         {
-            return t.SampleHeight(worldPos) + t.transform.position.y;
+            if (hit.collider is TerrainCollider || hit.collider.gameObject.name.Contains("Terrain"))
+            {
+                return hit.point.y;
+            }
         }
+        if (hits.Length > 0)
+        {
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (!hits[i].collider.isTrigger && !hits[i].collider.transform.IsChildOf(transform))
+                {
+                    return hits[i].point.y;
+                }
+            }
+        }
+
+        // 2. Fallback: Cari Terrain lokal yang membawahi koordinat XZ (Multi/Dual-Terrain Aware)
+        Terrain[] terrains = Terrain.activeTerrains;
+        if (terrains == null || terrains.Length == 0)
+        {
+            terrains = UnityEngine.Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        }
+
+        if (terrains != null)
+        {
+            foreach (var ter in terrains)
+            {
+                if (ter == null || ter.terrainData == null) continue;
+                Vector3 tPos = ter.transform.position;
+                Vector3 tSize = ter.terrainData.size;
+                if (worldPos.x >= tPos.x && worldPos.x <= tPos.x + tSize.x &&
+                    worldPos.z >= tPos.z && worldPos.z <= tPos.z + tSize.z)
+                {
+                    return ter.SampleHeight(worldPos) + tPos.y;
+                }
+            }
+        }
+
+        Terrain active = Terrain.activeTerrain;
+        if (active != null)
+        {
+            return active.SampleHeight(worldPos) + active.transform.position.y;
+        }
+
         return worldPos.y;
     }
 

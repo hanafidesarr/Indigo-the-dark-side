@@ -38,7 +38,7 @@ public class TrailWaypointPathEditor : Editor
         EditorGUILayout.Space(10);
 
         // Section Waypoints
-        EditorGUILayout.LabelField("KONTROL WAYPOINT", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("KONTROL WAYPOINT & KETINGGIAN TANAH", EditorStyles.boldLabel);
         EditorGUILayout.BeginHorizontal();
         GUI.backgroundColor = new Color(0.3f, 0.7f, 1.0f);
         if (GUILayout.Button("+ Tambah Titik Waypoint", GUILayout.Height(30)))
@@ -49,12 +49,20 @@ public class TrailWaypointPathEditor : Editor
         }
 
         GUI.backgroundColor = new Color(1.0f, 0.9f, 0.4f);
-        if (GUILayout.Button("Snap ke Tanah", GUILayout.Height(30)))
+        if (GUILayout.Button("Snap Waypoint ke Tanah", GUILayout.Height(30)))
         {
             path.SnapAllWaypointsToTerrain();
             SceneView.RepaintAll();
         }
         EditorGUILayout.EndHorizontal();
+
+        GUI.backgroundColor = new Color(0.6f, 0.95f, 0.7f);
+        if (GUILayout.Button("Setel Kaki Pagar Pas Menempel Tanah (+0.55m)", GUILayout.Height(24)))
+        {
+            path.fenceHeightOffset = 0.55f;
+            path.snapToTerrain = true;
+            EditorUtility.SetDirty(path);
+        }
 
         EditorGUILayout.Space(10);
 
