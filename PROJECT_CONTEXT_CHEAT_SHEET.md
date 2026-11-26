@@ -55,6 +55,7 @@ Sebelum menulis skrip baru, gunakan sistem yang telah teruji berikut:
 | **Efek Tetesan Hujan di Layar**| `CameraRainDropsOverlay` | `Assets/CUSTOM/Script/Environment/` | Efek tetes air & kondensasi pada Canvas Overlay tanpa membebani GPU di HP RAM 3GB. |
 | **Hujan Mengikuti Pemain** | `RainFollowPlayer` | `Assets/CUSTOM/Script/Environment/` | Partikel jarum hujan tipis yang melayang mengikuti posisi player. |
 | **Cahaya Api Unggun Berkedip** | `FireLightFlicker` | `Assets/CUSTOM/Script/Environment/` | Variasi intensitas lembut acak pada `Point Light` api unggun. |
+| **Generator Jalur & Pembatas Pagar** | `TrailWaypointPath`<br>`TrailWaypointPathEditor` | `Assets/CUSTOM/Script/Trail/`<br>`Assets/CUSTOM/Script/Editor/` | Sistem Waypoint balap untuk jalur jalan setapak. Menghasilkan pagar & continuous collider di kiri & kanan jalur. Mendukung gizmo visual realtime, drag point di Scene View, dan tombol 1-klik generate. |
 | **Iklan Interstitial & Reward** | `InterstitialAds`<br>`RewardedAds` | `Assets/CUSTOM/Script/Ads/` | Interstitial saat Game Over / Win. Rewarded video untuk pil mata / stamina. |
 
 ---

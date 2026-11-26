@@ -61,8 +61,10 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
 1. **Prioritas Batas Alami (Natural Boundary First):**
    * Lereng bukit terjal (>45 derajat) di sekeliling area perkemahan dan hutan berfungsi sebagai pembatas alami tanpa perlu ditambahkan pagar buatan.
    * Pagar kayu buatan hanya dipasang di sepanjang koridor jalan tanah coklat yang relatif datar/landai, memandu pemain dari campsite menuju gerbang besi hingga bibir jurang.
-2. **Struktur Pagar Modular Seragam (`Pagar_TrailA`):**
-   * Seluruh pagar di scene Karthulia menggunakan modul seragam berbasis `Pagar_TrailA` (2 tiang silinder, 2 palang kayu kubus, material `M_Bark_Mahoni`).
+2. **Struktur Pagar Modular Seragam & Tool Waypoint (`TrailWaypointPath`):**
+   * Seluruh jalur jalan setapak dipandu menggunakan sistem Waypoint interaktif (`TrailWaypointPath.cs` & `TrailWaypointPathEditor.cs`).
+   * Titik-titik waypoint dapat digeser bebas di Scene View dengan garis gizmo tengah (kuning) serta garis batas kiri (biru) dan kanan (merah).
+   * Lebar jalan (`pathWidth`) dapat disesuaikan fleksibel, dan dengan 1-klik tombol di Inspector akan otomatis men-spawn modular pagar `Pagar_TrailA` (material `M_Bark_Mahoni`) beserta continuous sliding colliders di kiri & kanan.
    * Palang pagar visual dibuat sedikit renggang untuk estetika hutan alami, namun memiliki `BoxCollider` induk yang kokoh.
 3. **Pencegahan Bug Kapsul Karakter Terjebak (Anti-Stuck):**
    * `BoxCollider` antar ruas pagar dibuat saling bertumpuk (*overlap*) $10 - 20\text{ cm}$ di setiap belokan jalan untuk menjamin dinding kolisi rata tanpa celah sudut lancip (*anti-hitching*).
