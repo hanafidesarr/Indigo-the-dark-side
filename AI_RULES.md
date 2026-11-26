@@ -194,9 +194,9 @@ Untuk mencegah bug pemain tersangkut, out-of-bounds, atau jatuh ke jurang tanpa 
 5. **Sistem Waypoint Tiled & Pertigaan Jalan (`TrailWaypointPath`):**
    - Menghasilkan pagar berulang (*tiled*) setiap 3 meter (`fenceUnitLength = 3.0f`) menyusuri titik-titik waypoint dengan collider murni dari prefab pagar.
    - Pertigaan jalan ditangani oleh sistem **Branch Path**: Titik cabang otomatis membuka celah bukaan pagar (*gap*) pada jalur utama dan menghasilkan sub-jalur terhubung.
-6. **Perlindungan Bukit Tinggi (Tertimbun Natural & Wall Collider):**
-   - Saat menyusuri bukit lebih tinggi dari jalan, visual pagar tetap dikunci pada level jalan (tertimbun/menembus bukit secara natural).
-   - BoxCollider ditinggikan ke atas ($3.5 - 4.5\text{m}$) sebagai dinding tak terlihat agar pemain tidak bisa melompati bukit.
+6. **Auto-Hide Pagar pada Tebing/Daratan Tinggi (Invisible Wall Collider):**
+   - Jika sisi jalur bersinggungan dengan bukit $\ge 1.0\text{m}$ dibanding jalan (`highGroundThreshold = 1.0f`), objek pagar otomatis ditiadakan (tebing menjadi visual alami).
+   - BoxCollider tetap dipasang dan ditinggikan ke atas ($3.5 - 4.5\text{m}$) sebagai dinding tak terlihat agar pemain tidak bisa melompati bukit.
 
 ---
 

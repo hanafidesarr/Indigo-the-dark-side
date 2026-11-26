@@ -26,6 +26,7 @@ public class TrailWaypointPathEditor : Editor
             $"• Waypoints Utama: {waypoints.Count} titik\n" +
             $"• Cabang Pertigaan: {path.branches.Count} cabang\n" +
             $"• Lebar Jalur: {path.pathWidth} meter\n" +
+            $"• Auto-Hide di Tebing: {(path.autoHideFenceOnHighGround ? $"Aktif (≥ {path.highGroundThreshold:F1}m, pagar hilang & collider tetap)" : "Nonaktif")}\n" +
             $"• Panjang Modul: {path.fenceUnitLength}m (Pagar Rapat Tiled)\n" +
             $"• Status: {(waypoints.Count >= 2 ? "Siap Di-generate!" : "Tambahkan minimal 2 titik waypoint")}",
             waypoints.Count >= 2 ? MessageType.Info : MessageType.Warning);

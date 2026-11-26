@@ -52,9 +52,13 @@ public class TrailWaypointPath : MonoBehaviour
     [Range(-1.0f, 2.0f)]
     public float fenceHeightOffset = 0.55f;
 
-    [Header("=== PERLINDUNGAN BUKIT TINGGI (TERTIMBUN & WALL COLLIDER) ===")]
-    [Tooltip("Jika tanah di samping lebih tinggi dari jalan, visual pagar tetap di ketinggian jalan (tertimbun/menembus bukit) dan collider dinaikkan.")]
-    public bool lockVisualToPathLevel = true;
+    [Header("=== PERLINDUNGAN BUKIT TINGGI (AUTO-HIDE PAGAR & WALL COLLIDER) ===")]
+    [Tooltip("Otomatis hilangkan model visual pagar jika bersinggungan dengan bukit/tebing tinggi, tetapi collider tetap ada membentang tinggi.")]
+    public bool autoHideFenceOnHighGround = true;
+
+    [Tooltip("Ambang batas perbedaan tinggi tanah bukit samping terhadap jalan (meter). Jika tanah samping >= nilai ini, model pagar dihilangkan dan digantikan BoxCollider tak terlihat.")]
+    [Range(0.4f, 3.0f)]
+    public float highGroundThreshold = 1.0f;
 
     [Tooltip("Tinggi BoxCollider penahan ke atas agar pemain tidak bisa melompati bukit yang lebih tinggi (meter).")]
     [Range(2.0f, 8.0f)]
@@ -348,22 +352,31 @@ public class TrailWaypointPath : MonoBehaviour
 
                 float sideGroundY = snapToTerrain ? GetGroundY(midPos) : midPos.y;
                 float pathGroundY = snapToTerrain ? GetGroundY(centerPos) : centerPos.y;
-
-                float finalFenceY;
                 float heightDiff = Mathf.Max(0f, sideGroundY - pathGroundY);
 
-                if (lockVisualToPathLevel && sideGroundY > pathGroundY)
+                bool isHighGround = autoHideFenceOnHighGround && (heightDiff >= highGroundThreshold);
+
+                if (isHighGround)
                 {
-                    // Menabrak bukit lebih tinggi: visual pagar tetap di ketinggian jalan (tertimbun natural)
-                    finalFenceY = pathGroundY + fenceHeightOffset;
-                }
-                else
-                {
-                    // Tanah datar atau menurun: ikuti kontur tanah
-                    finalFenceY = sideGroundY + fenceHeightOffset;
+                    // Bersinggungan dengan bukit tinggi (>= threshold):
+                    // HILANGKAN object visual pagar, HANYA pasang BoxCollider tinggi (Invisible Wall)!
+                    GameObject wallInstance = new GameObject($"{prefix}_Tebing_Collider_{segIndex}");
+                    wallInstance.transform.SetParent(container, false);
+                    wallInstance.transform.position = new Vector3(midPos.x, pathGroundY, midPos.z);
+                    wallInstance.transform.rotation = rot;
+
+                    BoxCollider wbc = wallInstance.AddComponent<BoxCollider>();
+                    wbc.isTrigger = false;
+                    float effectiveHeight = wallColliderHeight + heightDiff;
+                    wbc.size = new Vector3(colliderThickness, effectiveHeight, actualStep + 0.20f);
+                    wbc.center = new Vector3(0f, effectiveHeight * 0.5f, 0f);
+
+                    segIndex++;
+                    continue;
                 }
 
-                midPos.y = finalFenceY;
+                // Jika tanah datar atau landai: munculkan model visual pagar
+                midPos.y = sideGroundY + fenceHeightOffset;
 
                 GameObject fenceInstance;
                 if (resolvedPrefab != null)
@@ -395,14 +408,12 @@ public class TrailWaypointPath : MonoBehaviour
                 scale.z = actualStep / unitLength;
                 fenceInstance.transform.localScale = scale;
 
-                // Atur BoxCollider tinggi (Wall Collider) agar pemain tidak bisa melompati bukit
-                BoxCollider bc = fenceInstance.GetComponent<BoxCollider>();
-                if (bc == null) bc = fenceInstance.AddComponent<BoxCollider>();
-                bc.isTrigger = false;
-
-                float effectiveHeight = wallColliderHeight + heightDiff;
-                bc.size = new Vector3(0.40f, effectiveHeight, actualStep + 0.20f);
-                bc.center = new Vector3(0f, (effectiveHeight * 0.5f) - fenceHeightOffset, 0f);
+                // BoxCollider pada pagar di tanah datar
+                BoxCollider fbc = fenceInstance.GetComponent<BoxCollider>();
+                if (fbc == null) fbc = fenceInstance.AddComponent<BoxCollider>();
+                fbc.isTrigger = false;
+                fbc.size = new Vector3(colliderThickness, 1.2f, actualStep + 0.20f);
+                fbc.center = new Vector3(0f, 0.55f - fenceHeightOffset, 0f);
 
                 segIndex++;
             }
@@ -641,14 +652,27 @@ public class TrailWaypointPath : MonoBehaviour
                 Vector3 p1R = p1 + right;
                 Vector3 p2R = p2 + right;
 
-                // Garis Kiri (Biru / Hijau jika cabang)
+                // Garis Kiri (Biru / Hijau jika cabang / Ungu jika tebing tinggi)
                 bool isLeftGap = IsBranchGapSegment(i, BranchSide.Kiri);
-                Gizmos.color = isLeftGap ? branchOpeningColor : leftBoundaryColor;
+                float p1L_ground = snapToTerrain ? GetGroundY(p1L) : p1L.y;
+                float p1_ground = snapToTerrain ? GetGroundY(p1) : p1.y;
+                bool isLeftHigh = autoHideFenceOnHighGround && (p1L_ground - p1_ground >= highGroundThreshold);
+
+                if (isLeftGap) Gizmos.color = branchOpeningColor;
+                else if (isLeftHigh) Gizmos.color = new Color(0.7f, 0.35f, 1.0f, 0.9f); // Ungu = Tebing Tinggi (Pagar otomatis hilang)
+                else Gizmos.color = leftBoundaryColor;
+
                 Gizmos.DrawLine(p1L, p2L);
 
-                // Garis Kanan (Merah / Hijau jika cabang)
+                // Garis Kanan (Merah / Hijau jika cabang / Ungu jika tebing tinggi)
                 bool isRightGap = IsBranchGapSegment(i, BranchSide.Kanan);
-                Gizmos.color = isRightGap ? branchOpeningColor : rightBoundaryColor;
+                float p1R_ground = snapToTerrain ? GetGroundY(p1R) : p1R.y;
+                bool isRightHigh = autoHideFenceOnHighGround && (p1R_ground - p1_ground >= highGroundThreshold);
+
+                if (isRightGap) Gizmos.color = branchOpeningColor;
+                else if (isRightHigh) Gizmos.color = new Color(0.7f, 0.35f, 1.0f, 0.9f); // Ungu = Tebing Tinggi (Pagar otomatis hilang)
+                else Gizmos.color = rightBoundaryColor;
+
                 Gizmos.DrawLine(p1R, p2R);
 
                 // Palang koridor jalan
