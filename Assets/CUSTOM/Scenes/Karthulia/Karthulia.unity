@@ -93730,12 +93730,7 @@ MonoBehaviour:
   fenceUnitLength: 3
   snapToTerrain: 1
   fenceHeightOffset: 0.55
-  branches:
-  - branchName: Cutter_Box_Kemah_1
-    atWaypointIndex: 1
-    side: 0
-    openingWidth: 4.2
-    branchPath: {fileID: 0}
+  branches: []
   showGizmos: 1
   pathCenterColor: {r: 1, g: 0.85, b: 0.2, a: 0.95}
   leftBoundaryColor: {r: 0.2, g: 0.8, b: 1, a: 0.9}
