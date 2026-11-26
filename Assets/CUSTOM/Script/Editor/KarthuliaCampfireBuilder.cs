@@ -190,7 +190,7 @@ public static class KarthuliaCampfireBuilder
         if (coreCol != null) Object.DestroyImmediate(coreCol);
         if (burntMat != null) emberCore.GetComponent<Renderer>().sharedMaterial = burntMat;
 
-        // 5. Partikel Kobaran Api (Flames) - 2x Lebih Besar (Setinggi 1.0m - 1.3m)
+        // 5. Partikel Kobaran Api (Flames) - 2x Lebih Besar, Tebal di Dasar, dan Realistis
         GameObject flamesGO = new GameObject("Flames_Api_Besar");
         flamesGO.transform.SetParent(campfireRoot.transform, false);
         flamesGO.transform.localPosition = new Vector3(0f, 0.18f, 0f);
@@ -201,37 +201,40 @@ public static class KarthuliaCampfireBuilder
 
         var main = ps.main;
         main.loop = true;
+        main.prewarm = true; // Langsung menyala berkobar tanpa jeda saat scene dimuat
         main.playOnAwake = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.70f, 1.10f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.9f, 1.7f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.70f, 1.25f); // 2x ukuran api membumbung tinggi
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.75f, 1.15f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.55f, 1.15f); // Partikel lahir lebih lambat di pangkal agar padat bertumpuk
+        main.startSize = new ParticleSystem.MinMaxCurve(0.85f, 1.35f); // Api bervolume tebal
         main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        main.startColor = new Color(1.0f, 0.92f, 0.5f, 0.92f);
-        main.gravityModifier = -0.12f;
+        main.startColor = new Color(1.0f, 0.95f, 0.60f, 0.96f);
+        main.gravityModifier = -0.18f; // Daya apung termal (thermal buoyancy) mengangkat api ke atas secara dinamis
 
         var emission = ps.emission;
-        emission.rateOverTime = 26; // Emisi lebih rapat & berkobar
+        emission.rateOverTime = 26; // Tetap ringan & teroptimasi (~28 partikel aktif maksimal)
 
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Cone;
-        shape.angle = 9f;
-        shape.radius = 0.36f; // 2x radius pancaran api
+        shape.angle = 7.5f; // Kerucut lebih terfokus ke atas
+        shape.radius = 0.38f; // Menyelimuti tumpukan kayu bakar dengan tebal
+        shape.radiusThickness = 0.9f;
 
         var colOverLife = ps.colorOverLifetime;
         colOverLife.enabled = true;
         Gradient grad = new Gradient();
         grad.SetKeys(
             new GradientColorKey[] {
-                new GradientColorKey(new Color(1.0f, 0.95f, 0.4f), 0.0f),
-                new GradientColorKey(new Color(1.0f, 0.45f, 0.08f), 0.45f),
-                new GradientColorKey(new Color(0.85f, 0.15f, 0.02f), 0.75f),
-                new GradientColorKey(new Color(0.15f, 0.08f, 0.05f), 1.0f)
+                new GradientColorKey(new Color(1.0f, 0.98f, 0.70f), 0.0f),  // Inti pijar putih keemasan di dasar
+                new GradientColorKey(new Color(1.0f, 0.65f, 0.12f), 0.25f), // Oranye keemasan menyala
+                new GradientColorKey(new Color(0.95f, 0.28f, 0.04f), 0.60f), // Merah jingga api berkobar
+                new GradientColorKey(new Color(0.50f, 0.08f, 0.02f), 0.85f), // Ujung bara redup
+                new GradientColorKey(new Color(0.12f, 0.05f, 0.03f), 1.0f)   // Asap jelaga padam
             },
             new GradientAlphaKey[] {
-                new GradientAlphaKey(0.88f, 0.0f),
-                new GradientAlphaKey(0.95f, 0.35f),
-                new GradientAlphaKey(0.45f, 0.75f),
-                new GradientAlphaKey(0.0f, 1.0f)
+                new GradientAlphaKey(0.98f, 0.0f),  // Dasar api sangat padat & tebal
+                new GradientAlphaKey(0.95f, 0.30f), // Tubuh api solid berkobar
+                new GradientAlphaKey(0.65f, 0.70f), // Lidah api mulai memudar
+                new GradientAlphaKey(0.0f, 1.0f)    // Ujung lidah api menghilang halus
             }
         );
         colOverLife.color = grad;
@@ -239,16 +242,27 @@ public static class KarthuliaCampfireBuilder
         var sizeOverLife = ps.sizeOverLifetime;
         sizeOverLife.enabled = true;
         AnimationCurve sizeCurve = new AnimationCurve();
-        sizeCurve.AddKey(0f, 0.45f);
-        sizeCurve.AddKey(0.35f, 1.0f);
-        sizeCurve.AddKey(1f, 0.20f);
+        sizeCurve.AddKey(new Keyframe(0f, 0.92f, 0f, 1.2f));        // Dasar tebal & bervolume (tidak kuncup kecil)
+        sizeCurve.AddKey(new Keyframe(0.25f, 1.20f, 0.4f, -0.4f));  // Mengembang alami di pusat pembakaran
+        sizeCurve.AddKey(new Keyframe(0.65f, 0.75f, -1.0f, -1.0f)); // Meramping di leher lidah api
+        sizeCurve.AddKey(new Keyframe(1f, 0.08f, -0.8f, 0f));       // Meruncing tajam realistis di pucuk
         sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+
+        // Putaran dinamis organik lidah api saat membumbung
+        var rotOverLife = ps.rotationOverLifetime;
+        rotOverLife.enabled = true;
+        rotOverLife.z = new ParticleSystem.MinMaxCurve(-45f * Mathf.Deg2Rad, 45f * Mathf.Deg2Rad);
 
         var noise = ps.noise;
         noise.enabled = true;
-        noise.strength = 0.40f;
-        noise.frequency = 1.0f;
-        noise.scrollSpeed = 1.6f;
+        noise.quality = ParticleSystemNoiseQuality.Medium;
+        noise.octaveCount = 2; // 2 lapisan turbulensi: jilatan besar + getaran halus
+        noise.octaveMultiplier = 0.5f;
+        noise.octaveScale = 2.0f;
+        noise.strength = 0.38f;
+        noise.frequency = 0.95f;
+        noise.scrollSpeed = 2.1f;
+        noise.damping = true;
 
         // 6. Percikan Bara Api Terbang (Sparks) - 2x Jangkauan
         GameObject sparksGO = new GameObject("Percikan_Bara_Terbang");

@@ -6,7 +6,7 @@
 
 ## 1. Identitas & Informasi Proyek
 - **Nama Game:** Nightmare Side Nusantara
-- **Game Engine:** Unity 6 (`6000.0.58f2`), Universal Render Pipeline (URP)
+- **Game Engine:** Unity 6 (`6000.0.58f2`), **Built-in Render Pipeline** (`m_CustomRenderPipeline: {fileID: 0}`). *(PENTING: Jangan gunakan shader/material URP seperti Universal Render Pipeline/Terrain/Lit atau URP Particles Unlit karena akan menyebabkan material pink / shader compile freeze)*
 - **Target Platform:** Mobile (Android / iOS) & Desktop
 - **Bahasa Utama Proyek:** C# (`.cs`), Teks Dialog/UI Bahasa Indonesia (dengan dukungan lokalisasi multibahasa)
 - **Core Gameplay Loop:** Survival horor orang pertama (First-Person), mengumpulkan kertas gambar (`m_needPicturesCount`, default 5), mencari kunci untuk membuka pintu keluar, meminum obat mata (Eye Pills) untuk melihat dari sudut pandang hantu (POV Ghost), menghindari patroli monster/hantu, dan kabur menuju `WinTrigger`.
@@ -32,12 +32,11 @@
    - Acuan pembuatan scene baru adalah:  
      `Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`  
      Jika user meminta penambahan fitur global yang harus ada di semua scene baru, pasang fitur tersebut di `Base_Horror_Template.unity`.
-6. **Protokol Wajib Konfirmasi Cakupan Perubahan Scene (WAJIB BERTANYA KE USER):**
-   - Setiap kali AI membuat, memodifikasi, atau memperbaiki fitur/mekanik/script di scene manapun (baik di base template maupun di scene tertentu), AI **WAJIB SECARA PROAKTIF BERTANYA DAN MEMINTA KONFIRMASI** kepada user:
-     > *"Apakah perubahan/fitur ini perlu diperbarui juga ke Base Scene (`Base_Horror_Template.unity`) agar otomatis diwarisi semua scene baru di masa depan?"*  
-     > *"Apakah perubahan ini perlu di-sync/di-deploy juga ke seluruh scene gameplay lainnya (Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan, Sleep Paralysis)?"*  
-     > *"Atau apakah perubahan ini HANYA khusus untuk scene yang sedang dikerjakan saat ini?"*  
-   - AI **DILARANG KERAS** berasumsi sendiri tanpa konfirmasi user.
+6. **Mandat Eksekusi Otonom & Fokus Scope (Autonomous Execution Mandate):**
+   - User telah memberikan instruksi eksplisit: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*.
+   - AI **DILARANG** melempar pertanyaan konfirmasi berulang atau kuis panjang untuk perbaikan bug, optimasi partikel/terrain/kode, atau perapian scene.
+   - Perubahan dikerjakan **secara terfokus hanya pada scene/objek/skrip yang diminta user**. Jangan merombak scene lain tanpa instruksi eksplisit.
+   - Selesai eksekusi, AI langsung melaporkan apa yang telah diubah secara ringkas, tepat sasaran, dan transparan.
 
 ---
 
@@ -119,7 +118,7 @@ Hierarki Scene:
 
 ### C. Jika Diminta Menambah Partikel Efek (Misal: Api Besar):
 1. Buat GameObject dengan `ParticleSystem` dan `ParticleSystemRenderer`.
-2. Gunakan material partikel dengan shader `Universal Render Pipeline/Particles/Unlit` mode `Additive`.
+2. Gunakan material partikel dengan shader Built-in seperti `Mobile/Particles/Additive` atau `Legacy Shaders/Particles/Additive` (contoh acuan proyek: `Assets/CUSTOM/Material/Fire_Additive_Mat.mat`).
 3. Tambahkan `Point Light` dengan script `FireLightFlicker.cs` agar cahaya berkedip natural.
 4. Masukkan GameObject ke dalam hierarki `--- [6. LIGHTING & ATMOSPHERE] ---` atau `--- [7. ENVIRONMENT] ---`.
 

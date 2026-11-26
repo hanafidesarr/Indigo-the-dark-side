@@ -1,13 +1,14 @@
-# INDIGO: THE DARK SIDE — AI AGENT DEVELOPMENT CONTRACT
+# NIGHTMARE SIDE NUSANTARA — AI AGENT DEVELOPMENT CONTRACT
 
 ## 1. Project Identity
 
-- **Project:** Indigo: The Dark Side
-- **Engine:** Unity
-- **Genre:** Horror / psychological horror
-- **Primary target:** Mobile
-- **Project origin:** The project is based on the purchased **Eyes of Horror - Mobile Game Template** from the Unity Asset Store.
-- **Important:** Indigo is an existing game project with working template systems plus custom Indigo systems. It is **not** a greenfield Unity project.
+- **Project:** Nightmare Side Nusantara
+- **Engine:** Unity 6 (`6000.0.58f2`), **Built-in Render Pipeline** (`m_CustomRenderPipeline: {fileID: 0}`). Do NOT use URP shaders/materials (`Universal Render Pipeline/*`) as they result in pink materials or multi-billion variant compile freezes.
+- **Genre:** Indonesian urban horror / survival horror
+- **Primary target:** Mobile (Android / iOS) & Desktop (PC / Mac)
+- **Project origin:** The project is based on the purchased **Eyes of Horror - Mobile Game Template** from the Unity Asset Store, extended with custom Indonesian horror systems in `Assets/CUSTOM/`.
+- **Important:** Nightmare Side Nusantara is an existing production game project with working template systems plus custom systems. It is **not** a greenfield Unity project.
+- **Autonomous Execution Mandate:** The user has explicitly commanded: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*. Execute fixes, optimizations, and cleanups autonomously without asking repetitive confirmation questions. Keep changes focused strictly on the requested scene/object.
 
 Before making changes, read the relevant documents in `docs/` and inspect the actual Unity scene/prefab/script references involved in the requested change.
 
@@ -252,29 +253,22 @@ When adding a cutscene:
 
 ---
 
-## 8. Story Rules
+## 8. Story & Scene Architecture Rules
 
-The canonical sleep-paralysis flow currently established for Indigo is:
+Nightmare Side Nusantara is an episodic Indonesian horror anthology. Each episode/level is stored in its isolated folder under `Assets/CUSTOM/Scenes/<SceneName>/`:
+- **Karthulia / Karhutla:** Wildfire peatland mystery, storm prologue, tumbling cliff fall, dual-terrain transition, and traditional wooden village.
+- **Kampung Gajah:** Abandoned theme park ruins, overgrown foliage, and spirit sightings.
+- **School Demo:** Haunted abandoned Indonesian school, dark classrooms, and ghost girl encounters.
+- **Gua Jepang:** Dark historical cave complex, bunker corridors, and military apparition lore.
+- **Morgue:** Clinical horror, autopsy tables, and refrigerated body vaults.
+- **Sleep Paralysis (Legacy Base):** The original indoor nightmare bedroom experience.
 
-```text
-TRAIN ACCIDENT
-    ↓
-LIMINAL HOUSE / TRANSITION
-    ↓
-HOUSE
-    ↓
-HOSPITAL BED
-    ↓
-BLINK
-    ↓
-GHOST
-    ↓
-OTHER WORLD
-```
-
-See `docs/STORY_AND_SLEEP_PARALYSIS_FLOW.md` for the detailed interpretation.
-
-Do not silently alter this canonical sequence when implementing unrelated gameplay/environment work.
+### Canonical 4-Part Level Workflow
+When implementing or modifying levels, adhere to the 4-part structure:
+1. **Bagian 1 (Prologue):** Opening shelter/monologue, environmental trigger event (lightning/blackout), player controls unlock, objective HUD update, and transition trigger (cliff/door).
+2. **Bagian 2 (Entry Area & First Contact):** Entry into main area, atmosphere shift, initial lore clue or NPC contact.
+3. **Bagian 3 (Exploration & Lore Documents):** Collecting 5–10 lore papers, key & cupboard puzzle.
+4. **Bagian 4 (Main Ghost Terror & Exit Door):** Ghost patrol/chase on 50x50 terrain, unlocking exit gate to trigger Win.
 
 ---
 

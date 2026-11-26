@@ -1,5 +1,9 @@
-# STORYLINE & SCENE SCRIPT: KARTHULIA
+# STORYLINE & SCENE SCRIPT: KARTHULIA (KARHUTLA)
 **Nightmare Side Nusantara**
+
+> **Pemberitahuan Sinkronisasi:** Dokumen ini telah disatukan dan diintegrasikan secara penuh ke dalam:  
+> 👉 **[`Assets/CUSTOM/Story/Story_Karhutla.md`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Story/Story_Karhutla.md)**  
+> Silakan gunakan `Story_Karhutla.md` sebagai sumber referensi narasi kanonikal resmi untuk scene `Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity`.
 
 ---
 

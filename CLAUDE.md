@@ -1,10 +1,10 @@
-# Claude Code Project Guidelines - Nightmare Side Nusantara
+# Claude Code & AI Agent Guidelines - Nightmare Side Nusantara
 
-This project uses **Unity 6 (6000.0.58f2)** with **Universal Render Pipeline (URP)**.
+This project uses **Unity 6 (6000.0.58f2)** with **Built-in Render Pipeline** (`m_CustomRenderPipeline: {fileID: 0}`).
 
 > [!IMPORTANT]
-> **MANDATORY INSTRUCTIONS FOR CLAUDE CODE & AI AGENTS:**  
-> Detailed architecture, rules, standard 7-category hierarchy, component catalog, and coding guidelines are fully documented in **[`AI_RULES.md`](./AI_RULES.md)**. You MUST adhere to all rules specified in `AI_RULES.md`.
+> **MANDATORY INSTRUCTIONS FOR AI CODING AGENTS (GEMINI, CLAUDE, CURSOR, ANTIGRAVITY):**  
+> Detailed architecture, rules, standard 7-category hierarchy, component catalog, and coding guidelines are fully documented in **[`AI_RULES.md`](./AI_RULES.md)** and **[`PROJECT_CONTEXT_CHEAT_SHEET.md`](./PROJECT_CONTEXT_CHEAT_SHEET.md)**. You MUST adhere to all rules specified in `AI_RULES.md`.
 
 ## Key Rules Summary:
 1. **Never delete or break the 3 core boot scenes**: `MainMenu.unity`, `LoadScene.unity`, `GameStartScene.unity`. Gameplay level scenes are cleanly located in `Assets/CUSTOM/Scenes/<SceneName>/`.
@@ -17,13 +17,10 @@ This project uses **Unity 6 (6000.0.58f2)** with **Universal Render Pipeline (UR
    - Cutscenes: Use `GlobalCutsceneController`.
 5. **New scenes**: Placed in `Assets/CUSTOM/Scenes/<SceneName>/<SceneName>.unity`.
 6. **Master Template for new levels**: `Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`.
-7. **MANDATORY CONFIRMATION PROTOCOL (ALWAYS ASK USER)**:
-   - When modifying, adding, or fixing ANY feature/mechanic/script in ANY scene:
-   - **PROACTIVELY ASK THE USER**:
-     > *"Apakah perubahan/fitur ini perlu diperbarui juga ke Base Scene (`Base_Horror_Template.unity`) agar otomatis diwarisi semua scene baru di masa depan?"*  
-     > *"Apakah perubahan ini perlu di-sync/di-deploy juga ke seluruh scene gameplay lainnya (Morgue, Kampung Gajah, School Demo, Gua Jepang, Hutan, Sleep Paralysis)?"*  
-     > *"Atau apakah perubahan ini HANYA khusus untuk scene yang sedang dikerjakan saat ini?"*  
-   - Never assume scope or mass-propagate changes without explicit user approval.
+7. **AUTONOMOUS EXECUTION MANDATE (NO REPETITIVE CONFIRMATION QUESTIONS)**:
+   - The user has explicitly commanded: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*.
+   - Do NOT ask repetitive confirmation questions, multi-choice surveys, or pause for approval on standard code fixes, particle adjustments, scene cleanups, or optimizations.
+   - Execute the requested task directly, keep changes focused strictly on the target scene/object, and report concise, transparent results upon completion.
 8. **Graphics, Terrain, & Weather Systems**:
    - Game must maintain stable 60 FPS on mobile (RAM 3GB) and desktop.
    - Use `HorrorGraphicsManager.cs` (Hard shadows 25m, 1 cascade, 2 pixel lights, no MSAA on mobile).
@@ -68,6 +65,5 @@ This project uses **Unity 6 (6000.0.58f2)** with **Universal Render Pipeline (UR
     - **Dual-Zone Atmosphere Rule (Karthulia)**: `Terrain_Hutan` (`X < 250`) MUST always be **Malam (Night)** (`night_sky.mat`, `_Exposure: 0.18`, dark Trilight ambient, dim moonlight `0.06`, player flashlight ON). `Terrain_Desa` (`X >= 250`) MUST always be **Siang (Day)** (`karthulia_day_sky.mat` / `Skybox/Procedural`, `_Exposure: 0.95`, bright Trilight ambient `1.0`, warm sun `1.05`, `farClipPlane: 250m`, player flashlight OFF).
     - **link.xml module preservation**: `UnityEngine.TerrainModule` and `UnityEngine.TerrainPhysicsModule` must always be preserved.
     - **Runtime AssetBundle Shader Binding**: `AssetBundleSkyboxShaderFixer.cs` caches `Default-Terrain-Standard` from `Dummy_Terrain_APK_Fix` and reconnects `Nature/Terrain/Standard` as well as `Skybox/Cubemap` & `Skybox/Procedural` at runtime.
-13. **AUTONOMOUS EXECUTION DIRECTIVE (USER EXPLICIT OVERRIDE)**:
-    - The user has explicitly commanded: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*.
-    - Do not ask repetitive confirmation questions for code fixes, asset cleanups, build fixes, or scene optimizations. Execute tasks autonomously with the highest technical standard.
+13. **FAST CONTEXT & MAPPING CHEAT SHEET**:
+    - For instant scene locations, component mappings, builder scripts, and fast troubleshooting without heavy searching, refer directly to **[`PROJECT_CONTEXT_CHEAT_SHEET.md`](./PROJECT_CONTEXT_CHEAT_SHEET.md)**.

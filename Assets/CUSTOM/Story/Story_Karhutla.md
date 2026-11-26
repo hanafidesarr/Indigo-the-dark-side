@@ -1,5 +1,7 @@
-# STORYLINE & SCENE SCRIPT: KARHUTLA
+# STORYLINE & SCENE SCRIPT: KARHUTLA (SCENE: KARTHULIA)
 **Nightmare Side Nusantara**
+
+> **Catatan Sinkronisasi:** Dokumen ini adalah acuan resmi kanonikal untuk level **Karhutla** yang ada di scene Unity [`Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity).
 
 ---
 
@@ -10,15 +12,16 @@ Dalam kepanikan mencari perlindungan dari hujan badai yang tiba-tiba mengguyur d
 Penduduknya hidup bersahaja namun waktu seolah membeku: tidak ada sinyal seluler, tidak ada alat elektronik modern, dan jalan keluar tertutup kabut tebal berbau abu gambut. 
 
 Tanpa disadari, desa tersebut adalah pemukiman yang telah musnah puluhan tahun silam dalam tragedi kebakaran hutan hebat (Karhutla), dan seluruh penghuni yang ditemuinya adalah arwah para korban yang terjebak dalam lingkaran waktu.
+Sosok gaib utama yang mengintai di balik kabut pekat adalah **Kuntilanak Merah (Arwah Korban Hutan)** yang bersuara tawa dan tangisan lirih di antara pepohonan mati.
 
 ---
 
-## 2. Struktur Episode Karhutla (Multi-Bagian)
+## 2. Struktur Episode Karhutla / Karthulia (Multi-Bagian)
 Alur cerita Karhutla dipecah menjadi beberapa babak modular agar rapi dan mudah diimplementasikan per bagian:
-* **BAGIAN 1: Prologue (Shelter Awal, Api Unggun Besar, Badai Kilat & Hujan Deras POV Screen, Jurang, & Transisi Dual-Terrain)** *(Aktif & Terimplementasi)*
+* **BAGIAN 1: Prologue (Shelter Awal, Api Unggun Besar, Badai Kilat & Hujan Deras POV Screen, Jurang, & Transisi Dual-Terrain)** *(Aktif & Terpasang di Scene)*
 * **BAGIAN 2: Memasuki Desa Tersembunyi (Siang Hari Asap Gambut) & Bertemu Warga Gaib** *(Tahap Selanjutnya)*
 * **BAGIAN 3: Eksplorasi Rumah Panggung & Pengumpulan Sobekan Catatan (Lore 1–5/10)**
-* **BAGIAN 4: Kemunculan Hantu Penjaga Rimba & Pelarian Menuju Gerbang Evakuasi**
+* **BAGIAN 4: Teror Kuntilanak Merah & Pelarian Menuju Gerbang Evakuasi**
 
 ---
 

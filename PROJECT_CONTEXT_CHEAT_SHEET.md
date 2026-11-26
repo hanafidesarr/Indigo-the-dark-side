@@ -1,0 +1,84 @@
+# PROJECT CONTEXT CHEAT SHEET — NIGHTMARE SIDE NUSANTARA
+> **DOKUMEN RUJUKAN CEPAT UNTUK AI AGENT & DEVELOPER**  
+> Gunakan dokumen ini sebagai peta jalan instan untuk menemukan scene, script, prefab, dan aturan performa tanpa perlu melakukan pencarian teks (*grep*) yang berat.
+
+---
+
+## 1. Quick Tech Stack & Performance Profile
+
+* **Game Engine:** Unity 6 (`6000.0.58f2`)
+* **Active Render Pipeline:** **Built-in Render Pipeline** (`m_CustomRenderPipeline: {fileID: 0}`).
+  * ⚠️ **DILARANG:** Memasang shader URP (`Universal Render Pipeline/*`) seperti `Terrain/Lit` atau `Particles/Unlit` karena akan membuat material pink dan APK freeze saat build.
+* **Target FPS:** 60 FPS stabil di Mobile (RAM 3GB) & Desktop.
+* **Lighting & Shadow Rules:**
+  * **Senter Player (`Spot Light`):** WAJIB menyalakan bayangan (`ShadowQuality.HardOnly` di mobile). JANGAN pernah matikan shadow senter agar cahaya tidak tembus dinding/lantai.
+  * **Jarak Bayangan (`shadowDistance`):** Dibatasi maksimal `20m - 25m` (Mobile) dan `40m - 50m` (Desktop).
+  * **Shadow Cascades:** `1 Cascade` di Mobile untuk memangkas overdraw render texture bayangan.
+  * **Pixel Lights:** Maksimal 2 realtime lights (Senter + 1 lampu terdekat).
+  * **MSAA:** Dimatikan total (`antiAliasing = 0`) di Mobile untuk menekan konsumsi fillrate GPU.
+  * **Texture Mipmaps:** `streamingMipmapsActive = true` (Budget 256MB di Mobile / 512MB di Desktop).
+  * **Manager Pengatur:** Ditangani secara otomatis oleh [`HorrorGraphicsManager.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Graphics/HorrorGraphicsManager.cs).
+
+---
+
+## 2. Tabel Pemetaan Cepat Scene (Scene Quick-Lookup)
+
+Gunakan tabel ini untuk langsung mengetahui lokasi file scene, naskah cerita, dan script pembangunnya:
+
+| Nama Scene / Prompt User | File Scene Unity (`.unity`) | Naskah Cerita / Lore | Script Builder / Fitur Kunci | Objek Penting di Scene |
+| :--- | :--- | :--- | :--- | :--- |
+| **Karthulia / Karhutla** | [`Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity) | [`Story_Karhutla.md`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Story/Story_Karhutla.md) | `KarthuliaCampfireBuilder.cs`<br>`KarhutlaStoryPrologue.cs`<br>`KarthuliaAtmosphereController.cs` | `Campfire_ApiUnggun_Besar`<br>`Terrain_Hutan` (Malam)<br>`Terrain_Desa` (Siang)<br>`Flames_Api_Besar`<br>`Cube_Jurang_Trigger` |
+| **Kampung Gajah** | [`Assets/CUSTOM/Scenes/Kampung_Gajah/Kampung_Gajah.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Kampung_Gajah/Kampung_Gajah.unity) | `Assets/CUSTOM/Story/` | `HorrorSceneCreatorWindow.cs` | Bangunan terbengkalai, patung gajah, wahana berhantu. |
+| **School Demo** | [`Assets/CUSTOM/Scenes/School_Demo/School_Demo.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/School_Demo/School_Demo.unity) | `Assets/CUSTOM/Story/` | `HorrorSceneCreatorWindow.cs` | Koridor sekolah tua, ruang kelas, loker, meja guru. |
+| **Gua Jepang** | [`Assets/CUSTOM/Scenes/Gua_Jepang/Gua_Jepang.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Gua_Jepang/Gua_Jepang.unity) | `Assets/CUSTOM/Story/` | `HorrorSceneCreatorWindow.cs` | Lorong bunker tanah berbatu, gerbang terowongan militer. |
+| **Morgue** | [`Assets/CUSTOM/Scenes/Morgue/Morgue.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Morgue/Morgue.unity) | `Assets/CUSTOM/Story/` | `HorrorSceneCreatorWindow.cs` | Ruang otopsi mayat, lemari pendingin jenazah, lampu neon berkedip. |
+| **Sleep Paralysis** | [`Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity) | `docs/STORY_AND_SLEEP_PARALYSIS_FLOW.md` | `CatMeow.cs`<br>`GlobalCutsceneController.cs` | Kamar tidur gelap, kasur player, entitas penindih tidur. |
+| **Base Template** | [`Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Templates/Base_Horror_Template.unity) | `AI_RULES.md` | Blueprint generator | Master 7 kategori untuk membuat level baru. |
+| **Boot: Start Game** | [`Assets/HorrorEyes/HE Project/Scenes/GameStartScene.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/HorrorEyes/HE%20Project/Scenes/GameStartScene.unity) | - | `AssetBundleSkyboxShaderFixer.cs` | `Dummy_Terrain_APK_Fix` (ringan, 0 draw calls). |
+| **Boot: Main Menu** | [`Assets/HorrorEyes/HE Project/Scenes/MainMenu.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/HorrorEyes/HE%20Project/Scenes/MainMenu.unity) | - | Template Core | UI menu pembuka, tombol Play & Pengaturan. |
+| **Boot: Scene Loader**| [`Assets/HorrorEyes/HE Project/Scenes/LoadScene.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/HorrorEyes/HE%20Project/Scenes/LoadScene.unity) | - | Template Core | Layar transisi loading antar level. |
+
+---
+
+## 3. Kamus Komponen & Script Utama (Reuse First)
+
+Sebelum menulis skrip baru, gunakan sistem yang telah teruji berikut:
+
+| Kebutuhan Fitur | Komponen / Script | Lokasi File | Catatan Cara Pakai |
+| :--- | :--- | :--- | :--- |
+| **Dialog / Dokumen Surat** | `InspectableObject`<br>`UIObjectPopup` | `Assets/CUSTOM/Script/` | Beri Tag `"Interact"`. Isi `title`, `description`, `playerDialog`. Otomatis memunculkan popup teks saat ditekan tombol tangan. |
+| **NPC / Monster Jalan Acak** | `RandomWalker` | `Assets/CUSTOM/Script/RandomWalker.cs` | Menggunakan `NavMeshAgent`. Otomatis menggerakkan animasi `anim.SetBool("Walk", true)`. |
+| **Patroli Titik Hantu** | `Enemy.wayPoints` | `Assets/HorrorEyes/HE Project/Scripts/Enemy/` | Menggunakan container tunggal `WayPoints` per scene. Titik patroli dijadikan child transforms. |
+| **Cutscene Teks & Kamera** | `GlobalCutsceneController`<br>`CutsceneTrigger` | `Assets/CUSTOM/Script/Cutscene/` | Terpasang pada `-----CANVAS GLOBAL--------------------`. Mendukung lock kontrol, teks typewriter, kedipan mata, & fade hitam. |
+| **Kamera Hantu (POV Ghost)** | `EnemyEyesCamera` | `Assets/HorrorEyes/HE Project/Scripts/` | Pasang di kepala hantu. Ikon mata di HUD memanggil `GameControll.SetEnemyEyes()`. |
+| **Jumpscare & Kamera Goyang**| `AdvancedGhostJumpScare`<br>`CameraShake` | `Assets/CUSTOM/Script/Ghost Effect/` | Trigger yang memutar hantu menghadap pemain, audio teriak, dan screen shake. |
+| **Efek Tetesan Hujan di Layar**| `CameraRainDropsOverlay` | `Assets/CUSTOM/Script/Environment/` | Efek tetes air & kondensasi pada Canvas Overlay tanpa membebani GPU di HP RAM 3GB. |
+| **Hujan Mengikuti Pemain** | `RainFollowPlayer` | `Assets/CUSTOM/Script/Environment/` | Partikel jarum hujan tipis yang melayang mengikuti posisi player. |
+| **Cahaya Api Unggun Berkedip** | `FireLightFlicker` | `Assets/CUSTOM/Script/Environment/` | Variasi intensitas lembut acak pada `Point Light` api unggun. |
+| **Iklan Interstitial & Reward** | `InterstitialAds`<br>`RewardedAds` | `Assets/CUSTOM/Script/Ads/` | Interstitial saat Game Over / Win. Rewarded video untuk pil mata / stamina. |
+
+---
+
+## 4. Standar Hierarki 7 Kategori Scene (Wajib Konsisten)
+
+Setiap scene gameplay harus disusun ke dalam 7 root folder hierarki berikut:
+
+```
+Hierarki Scene:
+  ├── --- [1. SYSTEMS & MANAGERS] ---      -> GameManager, NavMesh Surface, EventSystem, Ads
+  ├── --- [2. CHARACTERS & ENEMIES] ---    -> Player, Flashlight, Ghost_Main, NPC
+  ├── --- [3. PUZZLES, KEYS & PICTURES] - -> WinTrigger, Locked Doors, Items, Pictures, Spawners
+  ├── --- [4. CUTSCENES & UI POPUP] ---    -> GlobalCutsceneController, UIObjectPopup, Triggers
+  ├── --- [5. JUMPSCARE TRIGGERS] ---      -> GhostFade2D, AdvancedGhostJumpScare
+  ├── --- [6. LIGHTING & ATMOSPHERE] ---   -> Directional Light, Skybox, Fog, Point Lights
+  └── --- [7. ENVIRONMENT (EDIT HERE)] --- -> Dinding, lantai, pohon, jalan, bebatuan, furnitur
+```
+
+---
+
+## 5. Protokol Kerja Cepat AI (Anti-Lelet)
+
+1. **Autonomous Execution:** Jangan meminta konfirmasi atau mengajukan survei berkali-kali. Eksekusi tugas perbaikan langsung pada target.
+2. **Targeted Lookup:** Gunakan tabel di Bagian 2 untuk langsung melompat ke file scene/script yang relevan (hindari full-repo grep).
+3. **Preserve Coordinates:** Saat memindahkan objek di hierarki, gunakan selalu `transform.SetParent(target, true)` atau `worldPositionStays = true`.
+4. **Validasi Cepat:** Pastikan tidak ada syntax error C# dan periksa `git status` sebelum menyelesaikan tugas.
