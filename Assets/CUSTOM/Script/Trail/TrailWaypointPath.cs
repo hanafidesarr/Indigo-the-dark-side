@@ -64,6 +64,10 @@ public class TrailWaypointPath : MonoBehaviour
     [Range(2.0f, 8.0f)]
     public float wallColliderHeight = 4.0f;
 
+    [Tooltip("Ketebalan BoxCollider penahan dinding tebing (meter).")]
+    [Range(0.2f, 2.0f)]
+    public float colliderThickness = 0.6f;
+
     [Header("=== SISTEM PERTIGAAN / CABANG JALUR ===")]
     [Tooltip("Daftar cabang pertigaan yang bermula dari jalur ini")]
     public List<PathBranch> branches = new List<PathBranch>();
