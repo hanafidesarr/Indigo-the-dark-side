@@ -130,5 +130,122 @@ public static class HorrorBuildAutomationEditor
         BuildAssetBundlesAndroid();
         BuildAndroidAPK();
     }
+
+    public static void BuildAndroidAPKBatch()
+    {
+        Debug.Log("[HorrorBuild] Memulai proses Build APK Android (Batchmode)...");
+
+        EditorBuildSettingsScene[] buildScenes = EditorBuildSettings.scenes;
+        System.Collections.Generic.List<string> scenePaths = new System.Collections.Generic.List<string>();
+
+        foreach (var scene in buildScenes)
+        {
+            if (scene.enabled)
+            {
+                scenePaths.Add(scene.path);
+            }
+        }
+
+        if (scenePaths.Count == 0)
+        {
+            Debug.LogError("[HorrorBuild] Tidak ada scene yang di-centang pada File -> Build Settings!");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        bool originalUseCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+        string keystorePass = Environment.GetEnvironmentVariable("UNITY_KEYSTORE_PASS");
+        string keyaliasPass = Environment.GetEnvironmentVariable("UNITY_KEYALIAS_PASS");
+        if (!string.IsNullOrEmpty(keystorePass))
+        {
+            PlayerSettings.Android.keystorePass = keystorePass;
+            PlayerSettings.Android.keyaliasPass = string.IsNullOrEmpty(keyaliasPass) ? keystorePass : keyaliasPass;
+        }
+        else
+        {
+            Debug.Log("[HorrorBuild] UNITY_KEYSTORE_PASS tidak disetel, beralih ke signing default/debug agar build batchmode berhasil tanpa dialog password.");
+            PlayerSettings.Android.useCustomKeystore = false;
+        }
+
+        try
+        {
+            BuildPlayerOptions buildPlayerOptions = new BuildPlayerOptions();
+            buildPlayerOptions.scenes = scenePaths.ToArray();
+            buildPlayerOptions.locationPathName = APK_OUTPUT_PATH;
+            buildPlayerOptions.target = BuildTarget.Android;
+            buildPlayerOptions.options = BuildOptions.None;
+
+            BuildReport report = BuildPipeline.BuildPlayer(buildPlayerOptions);
+            BuildSummary summary = report.summary;
+
+            if (summary.result == BuildResult.Succeeded)
+            {
+                string sizeMb = (summary.totalSize / (1024f * 1024f)).ToString("F2");
+                Debug.Log($"<color=green>[HorrorBuild] Build APK SUKSES!</color> Total Size: {sizeMb} MB di {APK_OUTPUT_PATH}");
+                EditorApplication.Exit(0);
+            }
+            else
+            {
+                Debug.LogError($"[HorrorBuild] Build APK GAGAL dengan {summary.totalErrors} error.");
+                EditorApplication.Exit(1);
+            }
+        }
+        finally
+        {
+            PlayerSettings.Android.useCustomKeystore = originalUseCustomKeystore;
+        }
+    }
+
+    public static void BuildAllBatch()
+    {
+        Debug.Log("[HorrorBuild] === MEMULAI BUILD TOTAL (BATCHMODE): ASSETBUNDLE + APK ===");
+        try
+        {
+            // 1. Optimasi terrain & scene sebelum di-pack
+            TerrainData hutanTd = AssetDatabase.LoadAssetAtPath<TerrainData>("Assets/New Terrain 8.asset");
+            if (hutanTd != null)
+            {
+                KarthuliaTerrainHutanOptimizerOnly.OptimizeTerrainDataHutanAsset(hutanTd);
+            }
+            KarthuliaMobileOptimizer.OptimizeDesaTerrainDataTo4Layers();
+            KarthuliaMobileOptimizer.OptimizeKarthuliaScene(false);
+
+            AssetImporter importer = AssetImporter.GetAtPath(KARTHULIA_SCENE);
+            if (importer != null && importer.assetBundleName != BUNDLE_NAME)
+            {
+                importer.assetBundleName = BUNDLE_NAME;
+                importer.SaveAndReimport();
+            }
+
+            if (!Directory.Exists(BUNDLE_OUTPUT_DIR))
+            {
+                Directory.CreateDirectory(BUNDLE_OUTPUT_DIR);
+            }
+
+            AssetBundleBuild[] builds = new AssetBundleBuild[1];
+            builds[0].assetBundleName = BUNDLE_NAME;
+            builds[0].assetNames = new string[] { KARTHULIA_SCENE };
+
+            var manifest = BuildPipeline.BuildAssetBundles(
+                BUNDLE_OUTPUT_DIR,
+                builds,
+                BuildAssetBundleOptions.None,
+                BuildTarget.Android);
+
+            if (manifest == null)
+            {
+                Debug.LogError("[HorrorBuild] Gagal membuat AssetBundle!");
+                EditorApplication.Exit(1);
+                return;
+            }
+            Debug.Log("[HorrorBuild] AssetBundle sukses dibuat. Melanjutkan build APK...");
+            BuildAndroidAPKBatch();
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[HorrorBuild] Exception during BuildAllBatch: {ex}");
+            EditorApplication.Exit(1);
+        }
+    }
 }
 #endif

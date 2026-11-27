@@ -243,9 +243,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        // 2. Gabungkan (CombineMesh) 159 objek Rumpun Padi di Sawah_Berundak_Karthulia menjadi 1 Mesh per Petak Sawah (tanpa membuat low-poly)
+        // 2. Gabungkan (CombineMesh) objek Rumpun Padi jika belum di-bake permanen di Editor
+        bool alreadyBaked = GameObject.Find("Combined_Rumpun_Petak_1_Atas") != null;
         GameObject sawahRoot = GameObject.Find("Sawah_Berundak_Karthulia");
-        if (sawahRoot != null)
+        if (!alreadyBaked && sawahRoot != null)
         {
             string[] petakNames = new string[] { "Petak_1_Atas", "Petak_2_Tengah", "Petak_3_Bawah" };
             foreach (var pName in petakNames)

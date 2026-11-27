@@ -6527,7 +6527,7 @@ MonoBehaviour:
     m_sceneName: School_Demo
     m_description: 
     m_levelShowGameobject: {fileID: 8724423987122817380}
-    m_lockByDefault: 1
+    m_lockByDefault: 0
     m_lockState: 1
     m_price: 0
     url: https://drive.google.com/uc?export=download&id=1OVhOubh85oQ-J9uW__f1WMqDBT1M50UK
@@ -6535,7 +6535,7 @@ MonoBehaviour:
     m_sceneName: Gua_Jepang
     m_description: 
     m_levelShowGameobject: {fileID: 1446116905}
-    m_lockByDefault: 1
+    m_lockByDefault: 0
     m_lockState: 0
     m_price: 500
     url: https://drive.google.com/uc?export=download&id=1vLqkKx1PtBvSlipYbyX2zGwcc-NTUyRD
@@ -6543,7 +6543,7 @@ MonoBehaviour:
     m_sceneName: Kampung_Gajah
     m_description: COMMING SOON
     m_levelShowGameobject: {fileID: 1467227057}
-    m_lockByDefault: 1
+    m_lockByDefault: 0
     m_lockState: 0
     m_price: 0
     url: https://drive.google.com/uc?export=download&id=104wRZElgPpUkxAz0_RoRCJfEnynrHF2R
