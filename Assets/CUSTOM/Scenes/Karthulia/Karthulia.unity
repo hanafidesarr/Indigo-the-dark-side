@@ -20,10 +20,10 @@ RenderSettings:
   m_FogDensity: 0
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.02, g: 0.024, b: 0.035, a: 1}
-  m_AmbientEquatorColor: {r: 0.01, g: 0.012, b: 0.016, a: 1}
-  m_AmbientGroundColor: {r: 0.003, g: 0.003, b: 0.003, a: 1}
-  m_AmbientIntensity: 0.35
+  m_AmbientSkyColor: {r: 0.12, g: 0.14, b: 0.20, a: 1}
+  m_AmbientEquatorColor: {r: 0.06, g: 0.07, b: 0.09, a: 1}
+  m_AmbientGroundColor: {r: 0.03, g: 0.03, b: 0.035, a: 1}
+  m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.1509434, g: 0.1509434, b: 0.1509434, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: e5198133b9a864faab7974c9a19455ae, type: 2}
@@ -25641,8 +25641,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 1
-  m_Color: {r: 0.4, g: 0.48, b: 0.62, a: 1}
-  m_Intensity: 0.04
+  m_Color: {r: 0.5, g: 0.58, b: 0.72, a: 1}
+  m_Intensity: 0.35
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -40304,7 +40304,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10308, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: c4a83610935d46819eb7b370144a9582, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -70459,7 +70459,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10306, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: c4a83610935d46819eb7b370144a9582, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

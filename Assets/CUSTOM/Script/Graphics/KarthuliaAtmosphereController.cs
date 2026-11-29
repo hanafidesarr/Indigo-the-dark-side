@@ -17,15 +17,15 @@ public class KarthuliaAtmosphereController : MonoBehaviour
 
     [Header("=== NIGHT SETTINGS (HUTAN - DARK HORROR OPTIMIZED) ===")]
     public Material nightSkyboxMaterial;
-    public Color nightSkyAmbient = new Color(0.020f, 0.024f, 0.035f, 1f); // Gelap pekat, fokus ke senter player
-    public Color nightEquatorAmbient = new Color(0.010f, 0.012f, 0.016f, 1f);
-    public Color nightGroundAmbient = new Color(0.003f, 0.003f, 0.003f, 1f); // Tanah gambut hitam pekat
-    public Color nightFogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Kabut malam tebal atmosferik yang terlihat jelas
-    public float nightFogDensity = 0.075f; // Kabut sangat tebal di depan pandangan player
+    public Color nightSkyAmbient = new Color(0.12f, 0.14f, 0.20f, 1f); // Moonlight indigo horor yang terlihat jelas di Editor & Gameplay
+    public Color nightEquatorAmbient = new Color(0.06f, 0.07f, 0.09f, 1f);
+    public Color nightGroundAmbient = new Color(0.03f, 0.03f, 0.035f, 1f); // Tanah gambut malam
+    public Color nightFogColor = new Color(0.040f, 0.048f, 0.062f, 1f); // Kabut malam atmosferik
+    public float nightFogDensity = 0.045f;
     public Color stormFogColor = new Color(0.030f, 0.038f, 0.050f, 1f);
-    public float stormFogDensity = 0.095f; // Sangat pekat saat badai hujan
-    public Color moonColor = new Color(0.40f, 0.48f, 0.62f, 1f);
-    public float moonIntensity = 0.04f; // Bulan sangat redup, spotlight senter player jadi cahaya utama!
+    public float stormFogDensity = 0.065f;
+    public Color moonColor = new Color(0.50f, 0.58f, 0.72f, 1f);
+    public float moonIntensity = 0.35f; // Cahaya bulan perak malam horor, daratan dan pepohonan terlihat jelas
     public Vector3 moonRotation = new Vector3(42f, -45f, 0f);
 
     [Header("=== DAY SETTINGS (DESA) ===")]

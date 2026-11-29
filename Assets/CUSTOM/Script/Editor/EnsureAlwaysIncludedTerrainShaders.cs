@@ -53,11 +53,11 @@ public static class EnsureAlwaysIncludedTerrainShaders
 
     private static readonly string[] RequiredTerrainLayerPaths = new string[]
     {
-        "Assets/CUSTOM/TerrainLayers/ForestFloor_Layer.terrainlayer",
-        "Assets/CUSTOM/TerrainLayers/Rock_Layer.terrainlayer",
-        "Assets/CUSTOM/TerrainLayers/Mud_Layer.terrainlayer",
-        "Assets/CUSTOM/TerrainLayers/TrailRoad_Layer.terrainlayer",
-        "Assets/CUSTOM/TerrainLayers/BurnedAsh_Layer.terrainlayer"
+        "Assets/CUSTOM/Terrain/ForestFloor_Layer.terrainlayer",
+        "Assets/CUSTOM/Terrain/Rock_Layer.terrainlayer",
+        "Assets/CUSTOM/Terrain/Mud_Layer.terrainlayer",
+        "Assets/CUSTOM/Terrain/TrailRoad_Layer.terrainlayer",
+        "Assets/CUSTOM/Terrain/BurnedAsh_Layer.terrainlayer"
     };
 
     static EnsureAlwaysIncludedTerrainShaders()

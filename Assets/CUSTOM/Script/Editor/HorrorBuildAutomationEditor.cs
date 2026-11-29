@@ -17,7 +17,7 @@ public static class HorrorBuildAutomationEditor
     private const string KARTHULIA_SCENE = "Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity";
     private const string BUNDLE_NAME = "karthulia";
 
-    [MenuItem("Horror Tools/Build/1. Build AssetBundle (karthulia - Android)", priority = 100)]
+    [MenuItem("Horror Tools/Build/1. Build AssetBundle (All - Android)", priority = 100)]
     public static void BuildAssetBundlesAndroid()
     {
         Debug.Log("[HorrorBuild] Memulai proses Build AssetBundle Android...");
@@ -44,26 +44,20 @@ public static class HorrorBuildAutomationEditor
             Directory.CreateDirectory(BUNDLE_OUTPUT_DIR);
         }
 
-        // 3. Build AssetBundles
-        AssetBundleBuild[] builds = new AssetBundleBuild[1];
-        builds[0].assetBundleName = BUNDLE_NAME;
-        builds[0].assetNames = new string[] { KARTHULIA_SCENE };
-
+        // 3. Build All AssetBundles (karthulia, mainmenu, dan semua bundle terdaftar)
         var manifest = BuildPipeline.BuildAssetBundles(
             BUNDLE_OUTPUT_DIR,
-            builds,
             BuildAssetBundleOptions.None,
             BuildTarget.Android);
 
         if (manifest != null)
         {
-            string file = Path.Combine(BUNDLE_OUTPUT_DIR, BUNDLE_NAME);
-            long size = File.Exists(file) ? new FileInfo(file).Length : 0;
-            string sizeMb = (size / (1024f * 1024f)).ToString("F2");
-            Debug.Log($"<color=green>[HorrorBuild] AssetBundle BERHASIL dibuat:</color> {file} ({sizeMb} MB)");
+            string[] allBundles = manifest.GetAllAssetBundles();
+            string bundleList = string.Join(", ", allBundles);
+            Debug.Log($"<color=green>[HorrorBuild] AssetBundle BERHASIL dibuat ({allBundles.Length} bundle):</color> {bundleList}");
             EditorUtility.DisplayDialog(
                 "AssetBundle Berhasil Dibuat!",
-                $"AssetBundle '{BUNDLE_NAME}' selesai di-generate!\nLokasi: {file}\nUkuran: {sizeMb} MB",
+                $"AssetBundle selesai di-generate!\nJumlah: {allBundles.Length} bundle ({bundleList})\nLokasi: {BUNDLE_OUTPUT_DIR}",
                 "OK");
         }
         else
@@ -222,13 +216,8 @@ public static class HorrorBuildAutomationEditor
                 Directory.CreateDirectory(BUNDLE_OUTPUT_DIR);
             }
 
-            AssetBundleBuild[] builds = new AssetBundleBuild[1];
-            builds[0].assetBundleName = BUNDLE_NAME;
-            builds[0].assetNames = new string[] { KARTHULIA_SCENE };
-
             var manifest = BuildPipeline.BuildAssetBundles(
                 BUNDLE_OUTPUT_DIR,
-                builds,
                 BuildAssetBundleOptions.None,
                 BuildTarget.Android);
 
@@ -238,7 +227,8 @@ public static class HorrorBuildAutomationEditor
                 EditorApplication.Exit(1);
                 return;
             }
-            Debug.Log("[HorrorBuild] AssetBundle sukses dibuat. Melanjutkan build APK...");
+            string[] allBundles = manifest.GetAllAssetBundles();
+            Debug.Log($"[HorrorBuild] AssetBundle ({allBundles.Length} bundle: {string.Join(", ", allBundles)}) sukses dibuat. Melanjutkan build APK...");
             BuildAndroidAPKBatch();
         }
         catch (Exception ex)

@@ -11,6 +11,7 @@ public class RainFollowPlayer : MonoBehaviour
     public Transform playerTransform;
     public Camera playerCamera;
     public ParticleSystem rainParticleSystem;
+    public Material rainMaterial;
 
     [Header("=== RAIN POSITION & OFFSET ===")]
     [Tooltip("Ketinggian emitor hujan di atas kepala player")]
@@ -50,6 +51,27 @@ public class RainFollowPlayer : MonoBehaviour
             psRenderer.renderMode = ParticleSystemRenderMode.Stretch;
             psRenderer.lengthScale = 2.6f;
             psRenderer.velocityScale = 0.010f;
+
+            if (rainMaterial != null)
+            {
+                psRenderer.sharedMaterial = rainMaterial;
+            }
+            else if (psRenderer.sharedMaterial == null || psRenderer.sharedMaterial.name.StartsWith("Default") || psRenderer.sharedMaterial.shader == null || !psRenderer.sharedMaterial.shader.isSupported || psRenderer.sharedMaterial.shader.name.Contains("Error"))
+            {
+                Shader pShader = Shader.Find("Mobile/Particles/Alpha Blended");
+                if (pShader == null) pShader = Shader.Find("Mobile/Particles/Additive");
+                if (pShader == null) pShader = Shader.Find("Particles/Standard Unlit");
+                if (pShader != null)
+                {
+                    Material safeRainMat = new Material(pShader);
+                    safeRainMat.name = "M_Runtime_Rain_Safe";
+                    if (safeRainMat.HasProperty("_TintColor"))
+                    {
+                        safeRainMat.SetColor("_TintColor", new Color(0.75f, 0.85f, 0.95f, 0.35f));
+                    }
+                    psRenderer.sharedMaterial = safeRainMat;
+                }
+            }
         }
 
         var main = rainParticleSystem.main;

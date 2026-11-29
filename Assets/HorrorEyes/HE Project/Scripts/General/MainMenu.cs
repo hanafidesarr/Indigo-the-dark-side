@@ -434,13 +434,54 @@ public class MainMenu : MonoBehaviour {
             // Set path here before starting coroutine
             assetBundlePath = Path.Combine(Application.persistentDataPath, m_levels[levelID].m_sceneName + ".bundle");
 
-            Debug.Log("Scene sudah ada di Build Settings → langsung load === " + m_levels[levelID].m_sceneName);
+            // 1. Jika di Unity Editor, coba pakai bundle lokal atau langsung load scene via SceneManager
+            if (Application.isEditor)
+            {
+                string editorBundle = Path.Combine("AssetBundles", "Android", m_levels[levelID].m_sceneName.ToLower());
+                if (File.Exists(editorBundle) && IsValidUnityAssetBundle(editorBundle))
+                {
+                    Debug.Log("[MainMenu] Menggunakan AssetBundle lokal Editor: " + editorBundle);
+                    try { File.Copy(editorBundle, assetBundlePath, true); } catch { }
+                    LoadAssetBundle();
+                    return;
+                }
+
+                Debug.Log("[MainMenu Editor] Langsung memuat scene lokal tanpa download: " + m_levels[levelID].m_sceneName);
+                LoadNextScene();
+                return;
+            }
+
+            // 2. Jika scene sudah terdaftar aktif di Build Settings
             if (SceneExistsInBuild(m_levels[levelID].m_sceneName))
             {
-                Debug.Log("Scene sudah ada di Build Settings → langsung load");
+                Debug.Log("Scene sudah ada di Build Settings → langsung load: " + m_levels[levelID].m_sceneName);
                 LoadNextScene();
+                return;
             }
-            else if (IsConnectedToInternet())
+
+            // 3. Cek apakah ada file bundle lokal yang sudah tersimpan
+            if (File.Exists(assetBundlePath) && IsValidUnityAssetBundle(assetBundlePath))
+            {
+                Debug.Log("Bundle lokal sudah ada di persistentDataPath: " + assetBundlePath);
+                LoadAssetBundle();
+                return;
+            }
+
+            // 4. Jika URL kosong atau berupa contoh dummy ("EXAMPLE"), gunakan fallback load
+            string currentUrl = m_levels[levelID].url;
+            if (string.IsNullOrEmpty(currentUrl) || currentUrl.Contains("EXAMPLE"))
+            {
+                Debug.LogWarning("[MainMenu] Level URL kosong atau placeholder dummy. Mencoba TryFallbackLoad()...");
+                if (!TryFallbackLoad())
+                {
+                    labelText.text = "Asset level belum tersedia (Perlu upload AssetBundle)";
+                    SetMenuButtonsInteractable(true);
+                }
+                return;
+            }
+
+            // 5. Download dari remote server
+            if (IsConnectedToInternet())
             {
                 Debug.Log("KONEK TO INTERNET");
                 StartCoroutine(CheckAndUpdateAssetBundle());
@@ -448,16 +489,11 @@ public class MainMenu : MonoBehaviour {
             else
             {
                 Debug.Log("TIDAK KONEK TO INTERNET");
-                labelText.text = LocalizationManager.Get("Failed Connect to server for update");
-                m_playButton.interactable = true;
-                m_backButton.interactable = true;
-                m_prevLevel.interactable = true;
-                m_nextLevel.interactable = true;
-                m_prevEnemy.interactable = true;
-                m_nextEnemy.interactable = true;
-                m_prevDifficulty.interactable = true;
-                m_nextDifficulty.interactable = true;
-                Invoke("LoadAssetBundle", 0f);
+                if (!TryFallbackLoad())
+                {
+                    labelText.text = LocalizationManager.Get("Failed Connect to server for update");
+                    SetMenuButtonsInteractable(true);
+                }
             }
         }
     }
