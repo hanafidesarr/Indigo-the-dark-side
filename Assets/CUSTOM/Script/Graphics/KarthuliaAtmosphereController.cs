@@ -46,6 +46,14 @@ public class KarthuliaAtmosphereController : MonoBehaviour
 
     private void Awake()
     {
+        // Controller ini KHUSUS dan HANYA untuk scene gameplay "Karthulia"!
+        // Jangan jalankan override kamera/lighting jika berada di scene lain (misal MainMenu).
+        if (gameObject.scene.name != "Karthulia")
+        {
+            enabled = false;
+            return;
+        }
+
         Instance = this;
 
         // Simpan referensi skybox malam bawaan scene sebelum diganti (penting untuk AssetBundle Android)

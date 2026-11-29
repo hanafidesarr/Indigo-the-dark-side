@@ -79,6 +79,15 @@ public class HorrorUIThemeManager : MonoBehaviour
         }
     }
 
+    public static bool IsMainMenuScene
+    {
+        get
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            return !string.IsNullOrEmpty(sceneName) && sceneName.IndexOf("mainmenu", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+    }
+
     public static HorrorUIThemeManager Instance
     {
         get
@@ -117,6 +126,14 @@ public class HorrorUIThemeManager : MonoBehaviour
     /// </summary>
     public static void ApplyHorrorThemeToScene()
     {
+        // In MainMenu, UI colors and typography are manually styled in the editor scene.
+        // Do not auto-override MainMenu elements at runtime.
+        if (IsMainMenuScene)
+        {
+            SettingsLayoutController.ApplyLayoutToScene();
+            return;
+        }
+
         // 1. Theme all Panels & Windows
         ApplyPanelsTheme();
 
@@ -150,6 +167,7 @@ public class HorrorUIThemeManager : MonoBehaviour
             // Avoid altering button graphics, slider handles, or icons
             if (img.GetComponent<Button>() != null) continue;
             if (nameLower.Contains("icon") || nameLower.Contains("eye") || nameLower.Contains("handle") || nameLower.Contains("fill")) continue;
+            if (nameLower == "image" || nameLower.Contains("smile") || nameLower.Contains("google") || nameLower.Contains("logo") || nameLower.Contains("preview")) continue;
 
             // Avoid altering mobile gameplay controls/buttons/icons
             if (nameLower.Contains("run") || nameLower.Contains("crouch") || nameLower.Contains("mobile")
@@ -158,11 +176,10 @@ public class HorrorUIThemeManager : MonoBehaviour
                 continue;
             }
 
-            // Target background panels and dialog windows
+            // Target background panels and dialog windows (check own name, not arbitrary children)
             bool isPanel = nameLower.Contains("panel") || nameLower.Contains("window") || nameLower.Contains("menu")
                 || nameLower.Contains("options") || nameLower.Contains("settings") || nameLower.Contains("confirm")
-                || nameLower.Contains("bg") || nameLower.Contains("background") || parentLower.Contains("panel")
-                || parentLower.Contains("window");
+                || nameLower.Contains("bg") || nameLower.Contains("background");
 
             if (isPanel)
             {
@@ -199,13 +216,14 @@ public class HorrorUIThemeManager : MonoBehaviour
             string nameLower = btn.gameObject.name.ToLower();
             string parentLower = btn.transform.parent != null ? btn.transform.parent.name.ToLower() : "";
 
-            // Special handling for Mobile & HUD gameplay control / icon buttons
+            // Special handling for Mobile & HUD gameplay control / icon buttons / store links
             // Keep icons crisp white and responsive
             bool isIconButton = nameLower.Contains("runbutton") || nameLower.Contains("crouchbutton") || nameLower.Contains("runarrows")
                 || nameLower == "run" || nameLower == "crouch" || parentLower.Contains("mobile") || nameLower.Contains("mobile")
                 || nameLower.Contains("camerabutton") || nameLower.Contains("close") || nameLower.Contains("skip")
                 || nameLower.Contains("eyebutton") || nameLower.Contains("interact") || nameLower.Contains("reward")
-                || nameLower.Contains("pill") || nameLower.Contains("stamina");
+                || nameLower.Contains("pill") || nameLower.Contains("stamina")
+                || nameLower.Contains("google") || (nameLower.Contains("play") && nameLower.Contains("link")) || nameLower.Contains("store");
 
             if (isIconButton)
             {
@@ -592,7 +610,7 @@ public class HorrorUIThemeManager : MonoBehaviour
                 continue;
             }
 
-            // Identify icons (hud, mobile buttons, camera controls, inventory, item inspection, indicators)
+            // Identify icons (hud, mobile buttons, camera controls, inventory, item inspection, indicators, illustrations)
             bool isIcon = nameLower.Contains("icon") || nameLower.Contains("eye") || nameLower.Contains("arrow")
                 || nameLower.Contains("camera") || nameLower.Contains("target") || nameLower.Contains("item")
                 || nameLower.Contains("check") || nameLower.Contains("hand") || nameLower.Contains("close")
@@ -600,7 +618,9 @@ public class HorrorUIThemeManager : MonoBehaviour
                 || nameLower.Contains("runarrows") || nameLower.Contains("runbutton") || nameLower.Contains("crouchbutton")
                 || nameLower.Contains("menubutton") || nameLower.Contains("eyebutton") || nameLower.Contains("interact")
                 || nameLower.Contains("joystick") || parentLower.Contains("mobile") || parentLower.Contains("videcam")
-                || parentLower.Contains("target") || parentLower.Contains("picture") || parentLower.Contains("inspect");
+                || parentLower.Contains("target") || parentLower.Contains("picture") || parentLower.Contains("inspect")
+                || nameLower == "image" || nameLower.Contains("smile") || nameLower.Contains("google")
+                || (img.sprite != null && (img.sprite.name.ToLower().Contains("smile") || img.sprite.name.ToLower().Contains("google") || img.sprite.name.ToLower().Contains("icon")));
 
             if (isIcon)
             {
