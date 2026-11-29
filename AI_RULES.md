@@ -93,6 +93,7 @@ Hierarki Scene:
 | **POV Ghost (Kamera Hantu)** | `Enemy.m_enemyHeadCamera` | `Assets/HorrorEyes/HE Project/Scripts/` | Pasang kamera `EnemyEyesCamera` pada kepala hantu. Ikon mata di HUD otomatis memanggil `GameControll.SetEnemyEyes()`. |
 | **Jumpscare Trigger** | `AdvancedGhostJumpScare` | `Assets/CUSTOM/Script/Ghost Effect/` | Trigger collider yang memutar hantu ke kamera, memainkan audio jeritan, dan menggetarkan kamera via `CameraShake`. |
 | **Tema UI & Font Horror** | `HorrorUIThemeManager` | `Assets/CUSTOM/Script/Graphics/` | Panggil `HorrorUIThemeManager.ApplyHorrorThemeToScene()` untuk menyeragamkan font dan tema grafis horror. |
+| **Sistem Terjemahan (Multibahasa)** | `LocalizationManager` | `Assets/CUSTOM/Script/Localization/` | Terjemahan terpisah per file di `Assets/Resources/Localization/{en,id,ja}.json`. Bisa dipanggil sangat ringkas via `"KEY".Localize()`, `"KEY"._()`, `L.Get("KEY")`, atau pasang komponen `LocalizedText`. |
 | **Iklan (LevelPlay / IronSource)** | `InterstitialAds`, `RewardedAds` | `Assets/CUSTOM/Script/Ads/` | Interstitial muncul saat Win/Lose (`GameControll.cs`). Rewarded video memberi reward stamina/pil dengan simulasi instan di Unity Editor (`#if UNITY_EDITOR`). |
 
 ---
