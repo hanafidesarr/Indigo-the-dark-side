@@ -4,6 +4,12 @@ public class BannerAds : MonoBehaviour
 {
     private void Start()
     {
+        if (!IronSourceInit.AreAdsEnabled)
+        {
+            Debug.Log("🛑 [Test Mode] Banner Ads dilewati karena iklan dinonaktifkan.");
+            return;
+        }
+
         if (IronSourceInit.IsInitialized)
         {
             ShowBanner();
@@ -16,6 +22,8 @@ public class BannerAds : MonoBehaviour
 
     private void ShowBanner()
     {
+        if (!IronSourceInit.AreAdsEnabled) return;
+
         Debug.Log("📢 Load Banner");
         IronSource.Agent.loadBanner(IronSourceBannerSize.BANNER, IronSourceBannerPosition.TOP);
         IronSource.Agent.displayBanner();
@@ -23,6 +31,10 @@ public class BannerAds : MonoBehaviour
 
     private void OnDestroy()
     {
-        IronSource.Agent.destroyBanner();
+        try
+        {
+            IronSource.Agent.destroyBanner();
+        }
+        catch { }
     }
 }
