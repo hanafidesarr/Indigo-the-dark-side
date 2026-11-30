@@ -145,10 +145,21 @@
       },
       "downloader": {
         "OFFLINE_LOADING_LOCAL": "オフラインモード。ローカルデータを読み込んでいます...",
+        "PREPARING": "準備中...",
+        "Prepare...": "準備中...",
+        "CONNECTING_SERVER": "サーバーに接続中...",
+        "Connecting to server...": "サーバーに接続中...",
+        "CHECKING_ASSETS": "アセット確認中: ",
+        "Checking Assets: ": "アセット確認中: ",
+        "Checking Assets...": "アセット確認中: ",
+        "DOWNLOADING_ASSETS": "ダウンロード中: ",
         "DOWNLOADING": "ダウンロード中: ",
-        "DOWNLOAD_FAILED": "ダウンロード失敗。",
+        "FAILED_CONNECT_SERVER": "更新サーバーへの接続に失敗しました",
+        "Failed Connect to server for update": "更新サーバーへの接続に失敗しました",
+        "DOWNLOAD_FAILED": "ダウンロードに失敗しました（接続を確認してください）",
         "FAILED_LOAD_SCENE": "シーンの読み込みに失敗しました。",
-        "ASSET_BUNDLE_CORRUPT": "アセットバンドルが破損しています。"
+        "ASSET_BUNDLE_CORRUPT": "アセットバンドルが破損しているか、読み込めません。",
+        "ASSET_NOT_AVAILABLE": "ステージアセットはまだ利用できません"
       }
     },
     "Sleep_Paralysis": {

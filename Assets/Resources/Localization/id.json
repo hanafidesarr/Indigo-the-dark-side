@@ -145,10 +145,21 @@
       },
       "downloader": {
         "OFFLINE_LOADING_LOCAL": "Mode offline. Memuat data lokal...",
+        "PREPARING": "Menyiapkan...",
+        "Prepare...": "Menyiapkan...",
+        "CONNECTING_SERVER": "Menghubungkan ke server...",
+        "Connecting to server...": "Menghubungkan ke server...",
+        "CHECKING_ASSETS": "Memeriksa Aset: ",
+        "Checking Assets: ": "Memeriksa Aset: ",
+        "Checking Assets...": "Memeriksa Aset: ",
+        "DOWNLOADING_ASSETS": "Mengunduh: ",
         "DOWNLOADING": "Mengunduh: ",
-        "DOWNLOAD_FAILED": "Pengunduhan gagal.",
+        "FAILED_CONNECT_SERVER": "Gagal terhubung ke server untuk pembaruan",
+        "Failed Connect to server for update": "Gagal terhubung ke server untuk pembaruan",
+        "DOWNLOAD_FAILED": "Pengunduhan gagal (Periksa koneksi internet)",
         "FAILED_LOAD_SCENE": "Gagal memuat scene.",
-        "ASSET_BUNDLE_CORRUPT": "Asset bundle rusak."
+        "ASSET_BUNDLE_CORRUPT": "Asset bundle rusak / gagal dimuat.",
+        "ASSET_NOT_AVAILABLE": "Asset level belum tersedia"
       }
     },
     "Sleep_Paralysis": {

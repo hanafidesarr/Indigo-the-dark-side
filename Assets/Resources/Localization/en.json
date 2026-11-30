@@ -145,10 +145,21 @@
       },
       "downloader": {
         "OFFLINE_LOADING_LOCAL": "Offline mode. Loading local data...",
+        "PREPARING": "Preparing...",
+        "Prepare...": "Preparing...",
+        "CONNECTING_SERVER": "Connecting to server...",
+        "Connecting to server...": "Connecting to server...",
+        "CHECKING_ASSETS": "Checking Assets: ",
+        "Checking Assets: ": "Checking Assets: ",
+        "Checking Assets...": "Checking Assets: ",
+        "DOWNLOADING_ASSETS": "Downloading: ",
         "DOWNLOADING": "Downloading: ",
-        "DOWNLOAD_FAILED": "Download failed.",
+        "FAILED_CONNECT_SERVER": "Failed to connect to server for update",
+        "Failed Connect to server for update": "Failed to connect to server for update",
+        "DOWNLOAD_FAILED": "Download failed (Please check your internet connection)",
         "FAILED_LOAD_SCENE": "Failed to load scene.",
-        "ASSET_BUNDLE_CORRUPT": "Asset bundle corrupt."
+        "ASSET_BUNDLE_CORRUPT": "Asset bundle corrupt / failed to load.",
+        "ASSET_NOT_AVAILABLE": "Level asset not yet available"
       }
     },
     "Sleep_Paralysis": {

@@ -78,6 +78,18 @@ public class MainMenu : MonoBehaviour {
 
     public Text labelText;
 
+    private void SetDownloadLabel(string text)
+    {
+        if (labelText != null)
+        {
+            if (LocalizationManager.IsJapanese && LocalizationManager.CJKFallbackFont != null)
+            {
+                labelText.font = LocalizationManager.CJKFallbackFont;
+            }
+            labelText.text = text;
+        }
+    }
+
     [Header("Optimization Settings")]
     [Tooltip("Kamera preview CCTV / RenderTexture (Camera_RT)")]
     public Camera m_cameraRT;
@@ -489,7 +501,7 @@ public class MainMenu : MonoBehaviour {
 
     public void StartGame()
     {
-        labelText.text = LocalizationManager.Get("Prepare...");
+        SetDownloadLabel(LocalizationManager.Get("PREPARING", "Menyiapkan..."));
         if (!m_selectedEnemyIsLocked && !m_selectedLevelIsLocked)
         {
 
@@ -508,6 +520,14 @@ public class MainMenu : MonoBehaviour {
 
             // Set path here before starting coroutine
             assetBundlePath = Path.Combine(Application.persistentDataPath, m_levels[levelID].m_sceneName + ".bundle");
+            try
+            {
+                if (!Directory.Exists(Application.persistentDataPath))
+                {
+                    Directory.CreateDirectory(Application.persistentDataPath);
+                }
+            }
+            catch { }
 
             // 1. Jika di Unity Editor, coba pakai bundle lokal atau langsung load scene via SceneManager
             if (Application.isEditor)
@@ -549,7 +569,7 @@ public class MainMenu : MonoBehaviour {
                 Debug.LogWarning("[MainMenu] Level URL kosong atau placeholder dummy. Mencoba TryFallbackLoad()...");
                 if (!TryFallbackLoad())
                 {
-                    labelText.text = "Asset level belum tersedia (Perlu upload AssetBundle)";
+                    SetDownloadLabel(LocalizationManager.Get("ASSET_NOT_AVAILABLE", "Asset level belum tersedia"));
                     SetMenuButtonsInteractable(true);
                 }
                 return;
@@ -566,7 +586,7 @@ public class MainMenu : MonoBehaviour {
                 Debug.Log("TIDAK KONEK TO INTERNET");
                 if (!TryFallbackLoad())
                 {
-                    labelText.text = LocalizationManager.Get("Failed Connect to server for update");
+                    SetDownloadLabel(LocalizationManager.Get("FAILED_CONNECT_SERVER", "Gagal terhubung ke server untuk pembaruan"));
                     SetMenuButtonsInteractable(true);
                 }
             }
@@ -598,7 +618,7 @@ public class MainMenu : MonoBehaviour {
             // Pastikan file lokal valid (minimal > 64 KB dan memiliki header UnityFS)
             if (localFileSize > 65536 && IsValidUnityAssetBundle(assetBundlePath))
             {
-                labelText.text = LocalizationManager.Get("Checking Assets...");
+                SetDownloadLabel(LocalizationManager.Get("CHECKING_ASSETS", "Memeriksa Aset: "));
                 yield return StartCoroutine(GetServerFileSize());
 
                 // Jika ukuran sama, atau Google Drive tidak mengirimkan Content-Length (serverFileSize <= 0), langsung pakai file lokal
@@ -623,51 +643,80 @@ public class MainMenu : MonoBehaviour {
         yield return StartCoroutine(DownloadFiles());
     }
 
+    private long GetKnownLevelSize(string sceneName)
+    {
+        switch (sceneName)
+        {
+            case "Morgue": return 29355620;          // ~28.0 MB
+            case "School_Demo": return 34008682;     // ~32.4 MB
+            case "Gua_Jepang": return 25986753;      // ~24.8 MB
+            case "Kampung_Gajah": return 30168776;   // ~28.8 MB
+            case "Sleep_Paralysis": return 43988105; // ~42.0 MB
+            case "Karthulia": return 10549796;       // ~10.1 MB
+            default: return -1;
+        }
+    }
+
     IEnumerator GetServerFileSize()
     {
-        string url = m_levels[levelID].url;
-        if (string.IsNullOrEmpty(url))
+        string directUrl = GetDirectDownloadUrl(m_levels[levelID].url, true);
+        if (string.IsNullOrEmpty(directUrl))
         {
+            serverFileSize = GetKnownLevelSize(m_levels[levelID].m_sceneName);
             yield break;
         }
 
-        using (UnityWebRequest request = UnityWebRequest.Head(url))
+        using (UnityWebRequest request = UnityWebRequest.Head(directUrl))
         {
             request.timeout = 5; // Maksimal 5 detik agar tidak menggantung di Google Drive
             yield return request.SendWebRequest();
 
-            if (request.result != UnityWebRequest.Result.Success)
+            if (request.result == UnityWebRequest.Result.Success)
             {
-                Debug.LogWarning("Skip check server file size: " + request.error);
-                yield break;
-            }
-
-            string contentLength = request.GetResponseHeader("Content-Length");
-            if (!string.IsNullOrEmpty(contentLength) && long.TryParse(contentLength, out long parsedSize))
-            {
-                serverFileSize = parsedSize;
+                string contentLength = request.GetResponseHeader("Content-Length");
+                if (!string.IsNullOrEmpty(contentLength) && long.TryParse(contentLength, out long parsedSize) && parsedSize > 0)
+                {
+                    serverFileSize = parsedSize;
+                    yield break;
+                }
             }
         }
+
+        serverFileSize = GetKnownLevelSize(m_levels[levelID].m_sceneName);
     }
 
-    private string GetDirectDownloadUrl(string rawUrl, bool forceConfirm)
+    private string GetDirectDownloadUrl(string rawUrl, bool forceConfirm = true)
     {
         if (string.IsNullOrEmpty(rawUrl)) return rawUrl;
 
-        // Jika link Google Drive dan perlu bypass halaman konfirmasi virus scan
-        if (forceConfirm && rawUrl.Contains("drive.google.com"))
+        // Ekstrak ID file Google Drive dan ubah langsung ke link direct usercontent
+        if (rawUrl.Contains("drive.google.com") || rawUrl.Contains("drive.usercontent.google.com"))
         {
+            string fileId = "";
             int idIndex = rawUrl.IndexOf("id=", StringComparison.OrdinalIgnoreCase);
             if (idIndex >= 0)
             {
-                string fileId = rawUrl.Substring(idIndex + 3);
+                fileId = rawUrl.Substring(idIndex + 3);
                 int ampIndex = fileId.IndexOf("&");
                 if (ampIndex >= 0) fileId = fileId.Substring(0, ampIndex);
-                return $"https://drive.usercontent.google.com/download?id={fileId}&export=download&confirm=t";
             }
-            if (!rawUrl.Contains("confirm="))
+            else
             {
-                return rawUrl + (rawUrl.Contains("?") ? "&confirm=t" : "?confirm=t");
+                // Format /file/d/FILE_ID/view
+                int dIndex = rawUrl.IndexOf("/d/", StringComparison.OrdinalIgnoreCase);
+                if (dIndex >= 0)
+                {
+                    fileId = rawUrl.Substring(dIndex + 3);
+                    int slashIndex = fileId.IndexOf("/");
+                    if (slashIndex >= 0) fileId = fileId.Substring(0, slashIndex);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(fileId))
+            {
+                // Selalu arahkan langsung ke drive.usercontent.google.com dengan confirm=t
+                // agar Google Drive langsung mengembalikan HTTP 200 dan Content-Length valid tanpa redirect
+                return $"https://drive.usercontent.google.com/download?id={fileId}&export=download&confirm=t";
             }
         }
         return rawUrl;
@@ -700,42 +749,50 @@ public class MainMenu : MonoBehaviour {
         string tempPath = assetBundlePath + ".tmp";
         if (File.Exists(tempPath)) File.Delete(tempPath);
 
+        long knownTotal = GetKnownLevelSize(m_levels[levelID].m_sceneName);
+
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            bool useConfirmUrl = (attempt == 1);
-            string downloadUrl = GetDirectDownloadUrl(m_levels[levelID].url, useConfirmUrl);
+            string downloadUrl = GetDirectDownloadUrl(m_levels[levelID].url, true);
 
             Debug.Log($"Downloading asset bundle (attempt {attempt + 1}): {downloadUrl}");
-            labelText.text = LocalizationManager.Get("Checking Assets: ") + "0%";
+            SetDownloadLabel(LocalizationManager.Get("DOWNLOADING_ASSETS", "Mengunduh: ") + "0%");
 
             using (UnityWebRequest www = UnityWebRequest.Get(downloadUrl))
             {
                 www.downloadHandler = new DownloadHandlerFile(tempPath);
                 var operation = www.SendWebRequest();
 
+                long totalBytes = serverFileSize > 0 ? serverFileSize : knownTotal;
+
                 while (!operation.isDone)
                 {
                     ulong bytes = www.downloadedBytes;
                     float mb = bytes / (1024f * 1024f);
-                    string contentLengthHeader = www.GetResponseHeader("Content-Length");
-                    long totalBytes = serverFileSize;
-                    if (totalBytes <= 0 && !string.IsNullOrEmpty(contentLengthHeader))
+
+                    if (totalBytes <= 0)
                     {
-                        long.TryParse(contentLengthHeader, out totalBytes);
+                        string contentLengthHeader = www.GetResponseHeader("Content-Length");
+                        if (!string.IsNullOrEmpty(contentLengthHeader))
+                        {
+                            long.TryParse(contentLengthHeader, out totalBytes);
+                        }
                     }
 
+                    string prefix = LocalizationManager.Get("DOWNLOADING_ASSETS", "Mengunduh: ");
                     if (totalBytes > 0)
                     {
+                        float totalMb = totalBytes / (1024f * 1024f);
                         int pct = Mathf.Clamp(Mathf.RoundToInt((float)bytes / totalBytes * 100f), 0, 100);
-                        labelText.text = $"{LocalizationManager.Get("Checking Assets: ")}{pct}% ({mb:F1} MB)";
+                        SetDownloadLabel($"{prefix}{pct}% ({mb:F1} / {totalMb:F1} MB)");
                     }
                     else if (bytes > 0)
                     {
-                        labelText.text = $"{LocalizationManager.Get("Checking Assets: ")}{mb:F1} MB";
+                        SetDownloadLabel($"{prefix}{mb:F1} MB");
                     }
                     else
                     {
-                        labelText.text = LocalizationManager.Get("Connecting to server...");
+                        SetDownloadLabel(LocalizationManager.Get("CONNECTING_SERVER", "Menghubungkan ke server..."));
                     }
 
                     yield return null;
@@ -752,13 +809,13 @@ public class MainMenu : MonoBehaviour {
                         yield break;
                     }
 
-                    labelText.text = LocalizationManager.Get("Failed Connect to server for update");
+                    SetDownloadLabel(LocalizationManager.Get("FAILED_CONNECT_SERVER", "Gagal terhubung ke server untuk pembaruan"));
                     SetMenuButtonsInteractable(true);
                     yield break;
                 }
             }
 
-            // Cek apakah file yang terunduh benar-benar AssetBundle Unity (bukan halaman HTML Google Drive)
+            // Cek apakah file yang terunduh benar-benar AssetBundle Unity
             if (IsValidUnityAssetBundle(tempPath))
             {
                 if (File.Exists(assetBundlePath)) File.Delete(assetBundlePath);
@@ -769,7 +826,7 @@ public class MainMenu : MonoBehaviour {
             }
             else
             {
-                Debug.LogWarning("File yang diunduh bukan AssetBundle valid (kemungkinan halaman konfirmasi Google Drive). Mencoba direct confirm URL...");
+                Debug.LogWarning("File yang diunduh bukan AssetBundle valid. Mencoba ulang...");
                 if (File.Exists(tempPath)) File.Delete(tempPath);
             }
         }
@@ -779,8 +836,8 @@ public class MainMenu : MonoBehaviour {
             yield break;
         }
 
-        Debug.LogError("Gagal mengunduh AssetBundle yang valid dari Google Drive. Pastikan akses file Google Drive diset ke 'Anyone with the link'.");
-        labelText.text = "Download gagal (Cek akses link Google Drive)";
+        Debug.LogError("Gagal mengunduh AssetBundle yang valid dari Google Drive.");
+        SetDownloadLabel(LocalizationManager.Get("DOWNLOAD_FAILED", "Pengunduhan gagal (Periksa koneksi internet)"));
         SetMenuButtonsInteractable(true);
     }
 
@@ -829,7 +886,7 @@ public class MainMenu : MonoBehaviour {
         if (!File.Exists(assetBundlePath))
         {
             Debug.LogError("File AssetBundle tidak ditemukan di: " + assetBundlePath);
-            labelText.text = LocalizationManager.Get("Failed Connect to server for update");
+            SetDownloadLabel(LocalizationManager.Get("FAILED_CONNECT_SERVER", "Gagal terhubung ke server untuk pembaruan"));
             SetMenuButtonsInteractable(true);
             return;
         }
@@ -847,7 +904,7 @@ public class MainMenu : MonoBehaviour {
         if (assetBundle == null)
         {
             Debug.LogError("Gagal memuat AssetBundle dari: " + assetBundlePath);
-            labelText.text = "AssetBundle korup / gagal dimuat";
+            SetDownloadLabel(LocalizationManager.Get("ASSET_BUNDLE_CORRUPT", "AssetBundle rusak / gagal dimuat"));
             SetMenuButtonsInteractable(true);
             return;
         }
