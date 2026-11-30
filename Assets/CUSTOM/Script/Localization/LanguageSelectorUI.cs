@@ -21,6 +21,16 @@ public class LanguageSelectorUI : MonoBehaviour
     public Text modalTitleText;
     public Button modalCloseButton;
 
+    [Header("Modal Item Styling")]
+    [Tooltip("Warna background item opsi bahasa saat sedang aktif/terpilih")]
+    public Color selectedItemBgColor = new Color(0.83f, 0.83f, 0.83f, 1f);
+    [Tooltip("Warna background item opsi bahasa saat biasa / tidak terpilih")]
+    public Color normalItemBgColor = new Color(0.18f, 0.18f, 0.2f, 1f);
+    [Tooltip("Warna teks opsi bahasa saat sedang aktif/terpilih")]
+    public Color selectedTextColor = Color.black;
+    [Tooltip("Warna teks opsi bahasa saat biasa / tidak terpilih")]
+    public Color normalTextColor = Color.white;
+
     [Header("Styling")]
     public Color activeGoldColor = new Color(1f, 0.85f, 0.2f, 1f);
     public Color normalWhiteColor = Color.white;
@@ -188,7 +198,8 @@ public class LanguageSelectorUI : MonoBehaviour
 
         // 1. Language Title
         Transform titleParent = settingsTrans.Find("Title");
-        if (titleParent != null && languageTitleText == null)
+        bool isStartGameMenu = settingsTrans.parent != null && settingsTrans.parent.parent != null && settingsTrans.parent.parent.name == "StartGameMenu";
+        if (titleParent != null && languageTitleText == null && !isStartGameMenu)
         {
             Transform existingLangTitle = titleParent.Find("LanguageTitle");
             if (existingLangTitle == null)
@@ -264,7 +275,10 @@ public class LanguageSelectorUI : MonoBehaviour
 
         if (settingsTrans.parent != null)
         {
-            SettingsLayoutController.ApplyLayoutToOptionsPanel(settingsTrans.parent.gameObject);
+            if (settingsTrans.parent.parent == null || settingsTrans.parent.parent.name != "StartGameMenu")
+            {
+                SettingsLayoutController.ApplyLayoutToOptionsPanel(settingsTrans.parent.gameObject);
+            }
         }
         else
         {
@@ -290,8 +304,25 @@ public class LanguageSelectorUI : MonoBehaviour
             modalBackdropObj = existingModal.gameObject;
             modalOptionsContainer = existingModal.Find("DialogBox/ScrollContent");
             if (modalOptionsContainer == null) modalOptionsContainer = existingModal.Find("DialogBox/Items");
+            Transform titleTrans = existingModal.Find("DialogBox/Title");
+            if (titleTrans != null) modalTitleText = titleTrans.GetComponent<Text>();
             Transform closeBtn = existingModal.Find("DialogBox/CloseButton");
-            if (closeBtn != null) modalCloseButton = closeBtn.GetComponent<Button>();
+            if (closeBtn != null)
+            {
+                modalCloseButton = closeBtn.GetComponent<Button>();
+                if (modalCloseButton != null)
+                {
+                    modalCloseButton.onClick.RemoveAllListeners();
+                    modalCloseButton.onClick.AddListener(CloseModal);
+                }
+            }
+            Button existingBackdropBtn = existingModal.GetComponent<Button>();
+            if (existingBackdropBtn != null)
+            {
+                existingBackdropBtn.onClick.RemoveAllListeners();
+                existingBackdropBtn.onClick.AddListener(CloseModal);
+            }
+            modalBackdropObj.SetActive(false);
             return;
         }
 
@@ -404,15 +435,9 @@ public class LanguageSelectorUI : MonoBehaviour
         modalObj.SetActive(false);
     }
 
-    private void PopulateModalLanguageItems()
+    public void PopulateModalLanguageItems()
     {
         if (modalOptionsContainer == null) return;
-
-        // Clear existing items
-        for (int i = modalOptionsContainer.childCount - 1; i >= 0; i--)
-        {
-            Destroy(modalOptionsContainer.GetChild(i).gameObject);
-        }
 
         Font baseFont = selectBoxButtonText != null ? selectBoxButtonText.font : null;
         GameLanguage currentLang = LocalizationManager.CurrentLanguage;
@@ -427,40 +452,65 @@ public class LanguageSelectorUI : MonoBehaviour
             LanguageOption opt = SupportedLanguages[i];
             bool isSelected = opt.Language == currentLang;
 
-            GameObject itemObj = new GameObject($"Item_{opt.Code}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
-            itemObj.transform.SetParent(modalOptionsContainer, false);
+            Transform itemTrans = modalOptionsContainer.Find($"Item_{opt.Code}");
+            GameObject itemObj;
+            Button itemBtn;
+            Image itemImg;
+            Text txt;
 
-            LayoutElement le = itemObj.GetComponent<LayoutElement>();
-            le.minHeight = 55f;
-            le.preferredHeight = 55f;
+            if (itemTrans != null)
+            {
+                itemObj = itemTrans.gameObject;
+                itemImg = itemObj.GetComponent<Image>();
+                itemBtn = itemObj.GetComponent<Button>();
+                txt = itemObj.GetComponentInChildren<Text>();
+            }
+            else
+            {
+                itemObj = new GameObject($"Item_{opt.Code}", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
+                itemObj.transform.SetParent(modalOptionsContainer, false);
 
-            Image itemImg = itemObj.GetComponent<Image>();
-            itemImg.color = isSelected ? new Color(0.35f, 0.3f, 0.08f, 1f) : new Color(0.18f, 0.18f, 0.2f, 1f);
+                LayoutElement le = itemObj.GetComponent<LayoutElement>();
+                le.minHeight = 55f;
+                le.preferredHeight = 55f;
 
-            Button itemBtn = itemObj.GetComponent<Button>();
-            itemBtn.targetGraphic = itemImg;
+                itemImg = itemObj.GetComponent<Image>();
+                itemBtn = itemObj.GetComponent<Button>();
+                itemBtn.targetGraphic = itemImg;
 
-            // Language Item Text
-            GameObject textObj = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            textObj.transform.SetParent(itemObj.transform, false);
-            RectTransform textRt = textObj.GetComponent<RectTransform>();
-            textRt.anchorMin = new Vector2(0.05f, 0f);
-            textRt.anchorMax = new Vector2(0.95f, 1f);
-            textRt.sizeDelta = Vector2.zero;
+                GameObject textObj = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                textObj.transform.SetParent(itemObj.transform, false);
+                RectTransform textRt = textObj.GetComponent<RectTransform>();
+                textRt.anchorMin = new Vector2(0.05f, 0f);
+                textRt.anchorMax = new Vector2(0.95f, 1f);
+                textRt.sizeDelta = Vector2.zero;
 
-            Text txt = textObj.GetComponent<Text>();
-            string checkMark = isSelected ? "  ✔" : "";
-            txt.text = $"{opt.DisplayName} ({opt.EnglishName}){checkMark}";
-            if (opt.Language == GameLanguage.Japanese || LocalizationManager.IsJapanese) txt.font = LocalizationManager.CJKFallbackFont;
-            else if (baseFont != null) txt.font = baseFont;
-            else if (HorrorUIThemeManager.BodyHorrorFont != null) txt.font = HorrorUIThemeManager.BodyHorrorFont;
-            txt.fontSize = 22;
-            txt.alignment = TextAnchor.MiddleLeft;
-            txt.color = HorrorUIThemeManager.IsSleepParalysisScene ? Color.white : (isSelected ? activeGoldColor : normalWhiteColor);
+                txt = textObj.GetComponent<Text>();
+            }
 
-            // On Click
-            GameLanguage langToSet = opt.Language;
-            itemBtn.onClick.AddListener(() => SelectLanguage(langToSet));
+            if (itemImg != null)
+            {
+                itemImg.color = isSelected ? selectedItemBgColor : normalItemBgColor;
+            }
+
+            if (txt != null)
+            {
+                string checkMark = isSelected ? "  ✔" : "";
+                txt.text = $"{opt.DisplayName} ({opt.EnglishName}){checkMark}";
+                if (opt.Language == GameLanguage.Japanese || LocalizationManager.IsJapanese) txt.font = LocalizationManager.CJKFallbackFont;
+                else if (baseFont != null) txt.font = baseFont;
+                else if (HorrorUIThemeManager.BodyHorrorFont != null) txt.font = HorrorUIThemeManager.BodyHorrorFont;
+                txt.fontSize = 22;
+                txt.alignment = TextAnchor.MiddleLeft;
+                txt.color = isSelected ? selectedTextColor : normalTextColor;
+            }
+
+            if (itemBtn != null)
+            {
+                itemBtn.onClick.RemoveAllListeners();
+                GameLanguage langToSet = opt.Language;
+                itemBtn.onClick.AddListener(() => SelectLanguage(langToSet));
+            }
         }
     }
 

@@ -56,6 +56,12 @@ public class SettingsLayoutController : MonoBehaviour
     /// </summary>
     public static void ApplyLayoutToScene()
     {
+        // MainMenu uses its original simple layout and should not be rearranged
+        if (SceneManager.GetActiveScene().name == "MainMenu")
+        {
+            return;
+        }
+
         // Search for Options or Options02 panels
         GameObject[] allGos = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < allGos.Length; i++)
@@ -79,6 +85,13 @@ public class SettingsLayoutController : MonoBehaviour
     public static void ApplyLayoutToOptionsPanel(GameObject optionsPanel)
     {
         if (optionsPanel == null) return;
+
+        // StartGameMenu in MainMenu maintains its original simple layout
+        if (SceneManager.GetActiveScene().name == "MainMenu" ||
+            (optionsPanel.transform.parent != null && optionsPanel.transform.parent.name == "StartGameMenu"))
+        {
+            return;
+        }
 
         // Ensure this controller component is on optionsPanel for reactive layout on activation
         if (optionsPanel.GetComponent<SettingsLayoutController>() == null)
