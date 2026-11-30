@@ -659,6 +659,20 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             SetZoneActive(isNowInHutan);
         }
+
+        // Jika menu / pause / option muncul, sembunyikan storyCanvas agar menu selalu berada di paling atas
+        if (storyCanvas != null)
+        {
+            bool isPaused = Time.timeScale == 0f || (GameControll.Instance != null && GameControll.Instance.pausePanel != null && GameControll.Instance.pausePanel.activeInHierarchy);
+            if (isPaused && storyCanvas.enabled)
+            {
+                storyCanvas.enabled = false;
+            }
+            else if (!isPaused && !storyCanvas.enabled)
+            {
+                storyCanvas.enabled = true;
+            }
+        }
     }
 
     private void EnsurePlayerReferences()
@@ -868,7 +882,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 canvasObj = new GameObject("CANVAS_STORY_PROLOGUE");
                 storyCanvas = canvasObj.AddComponent<Canvas>();
                 storyCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                storyCanvas.sortingOrder = 999;
+                storyCanvas.sortingOrder = 10; // Sorting order rendah agar selalu berada di bawah PauseMenu / Options
                 CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920, 1080);

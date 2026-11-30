@@ -198,8 +198,11 @@ public class LanguageSelectorUI : MonoBehaviour
 
         // 1. Language Title
         Transform titleParent = settingsTrans.Find("Title");
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         bool isStartGameMenu = settingsTrans.parent != null && settingsTrans.parent.parent != null && settingsTrans.parent.parent.name == "StartGameMenu";
-        if (titleParent != null && languageTitleText == null && !isStartGameMenu)
+        bool isMainMenuOrKarthulia = sceneName == "MainMenu" || sceneName == "Karthulia" || isStartGameMenu;
+
+        if (titleParent != null && languageTitleText == null && !isMainMenuOrKarthulia)
         {
             Transform existingLangTitle = titleParent.Find("LanguageTitle");
             if (existingLangTitle == null)
@@ -275,12 +278,16 @@ public class LanguageSelectorUI : MonoBehaviour
 
         if (settingsTrans.parent != null)
         {
-            if (settingsTrans.parent.parent == null || settingsTrans.parent.parent.name != "StartGameMenu")
+            if (isMainMenuOrKarthulia)
+            {
+                // MainMenu and Karthulia keep their original layout intact
+            }
+            else
             {
                 SettingsLayoutController.ApplyLayoutToOptionsPanel(settingsTrans.parent.gameObject);
             }
         }
-        else
+        else if (!isMainMenuOrKarthulia)
         {
             SettingsLayoutController.ApplyLayoutToOptionsPanel(settingsTrans.gameObject);
         }

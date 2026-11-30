@@ -56,8 +56,9 @@ public class SettingsLayoutController : MonoBehaviour
     /// </summary>
     public static void ApplyLayoutToScene()
     {
-        // MainMenu uses its original simple layout and should not be rearranged
-        if (SceneManager.GetActiveScene().name == "MainMenu")
+        // MainMenu and Karthulia use their original centered horror layout and should not be rearranged
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (sceneName == "MainMenu" || sceneName == "Karthulia")
         {
             return;
         }
@@ -86,8 +87,9 @@ public class SettingsLayoutController : MonoBehaviour
     {
         if (optionsPanel == null) return;
 
-        // StartGameMenu in MainMenu maintains its original simple layout
-        if (SceneManager.GetActiveScene().name == "MainMenu" ||
+        // StartGameMenu in MainMenu and Options02 in Karthulia maintain their original centered horror layout
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (sceneName == "MainMenu" || sceneName == "Karthulia" ||
             (optionsPanel.transform.parent != null && optionsPanel.transform.parent.name == "StartGameMenu"))
         {
             return;

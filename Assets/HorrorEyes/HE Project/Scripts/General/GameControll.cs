@@ -865,7 +865,11 @@ public class GameControll : MonoBehaviour {
                if (!player.lockedByDying)
                {
                 pause = true;
-                pausePanel.SetActive(pause);
+                if (pausePanel != null)
+                {
+                    pausePanel.transform.SetAsLastSibling();
+                    pausePanel.SetActive(true);
+                }
                 Time.timeScale = 0.0f;
                 player.locked = true;
                }
