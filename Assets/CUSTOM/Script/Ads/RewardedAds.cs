@@ -31,6 +31,15 @@ public class RewardedAds : MonoBehaviour
     {
         Debug.Log("📢 STARTING: " + config.rewardType);
 
+        if (!IronSourceInit.AreAdsEnabled)
+        {
+            // Mode Test: Iklan dimatikan di Inspector, langsung berikan reward tanpa iklan
+            currentConfig = config;
+            Debug.Log("🎮 [Test Mode] Ads Disabled di Inspector - memberikan reward langsung tanpa iklan.");
+            SimulateReward();
+            return;
+        }
+
         #if UNITY_EDITOR
             // 💡 Mode editor: langsung kasih reward tanpa iklan
             currentConfig = config;

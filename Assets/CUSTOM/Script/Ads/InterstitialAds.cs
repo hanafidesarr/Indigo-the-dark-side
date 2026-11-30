@@ -16,11 +16,16 @@ public class InterstitialAds : MonoBehaviour
 
     private void Start()
     {
-        LoadInterstitial();
+        if (IronSourceInit.AreAdsEnabled)
+        {
+            LoadInterstitial();
+        }
     }
 
     private void LoadInterstitial()
     {
+        if (!IronSourceInit.AreAdsEnabled) return;
+
         Debug.Log("🔄 Load Interstitial");
         IronSource.Agent.loadInterstitial();
     }
@@ -32,6 +37,8 @@ public class InterstitialAds : MonoBehaviour
 
     public void ShowInterstitial()
     {
+        if (!IronSourceInit.AreAdsEnabled) return;
+
         if (IronSource.Agent.isInterstitialReady() && !hasShown)
         {
             Debug.Log("📢 Show Interstitial");
@@ -48,6 +55,9 @@ public class InterstitialAds : MonoBehaviour
     public void ResetInterstitial()
     {
         hasShown = false;
-        LoadInterstitial();
+        if (IronSourceInit.AreAdsEnabled)
+        {
+            LoadInterstitial();
+        }
     }
 }

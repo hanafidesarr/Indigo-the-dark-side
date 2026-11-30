@@ -785,14 +785,14 @@ public class MainMenu : MonoBehaviour {
 
     void ShowInterstitialOrLoadScene()
     {
-        if (IronSource.Agent.isInterstitialReady())
+        if (IronSourceInit.AreAdsEnabled && IronSource.Agent.isInterstitialReady())
         {
             Debug.Log("Interstitial READY - Showing...");
             IronSource.Agent.showInterstitial();
         }
         else
         {
-            Debug.Log("Interstitial NOT ready - Loading scene directly");
+            Debug.Log("Interstitial NOT ready or Ads Disabled - Loading scene directly");
             LoadNextScene();
         }
     }

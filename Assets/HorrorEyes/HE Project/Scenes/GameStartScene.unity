@@ -148,6 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c93d8e3ee2cb0410a8a9d223c220185d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  enableAds: 1
   androidAppKey: 229bbe05d
   iosAppKey: ISI_APP_KEY_IOS_KAMU
 --- !u!4 &150688554
