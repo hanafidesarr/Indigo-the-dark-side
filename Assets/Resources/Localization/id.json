@@ -9,10 +9,10 @@
         "OTHER_GAMES": "Game Lainnya"
       },
       "buttons": {
-        "PLAY": "MAIN",
-        "Play": "Main",
-        "MAIN": "MAIN",
-        "Main": "Main",
+        "PLAY": "Play",
+        "Play": "Play",
+        "MAIN": "Play",
+        "Main": "Play",
         "BACK": "KEMBALI",
         "Back": "Kembali",
         "KEMBALI": "KEMBALI",
@@ -229,7 +229,7 @@
   },
   "default": {
     "buttons": {
-      "PLAY": "MAIN",
+      "PLAY": "Play",
       "EXIT": "KELUAR",
       "OPTIONS": "PENGATURAN",
       "SETTING": "PENGATURAN",

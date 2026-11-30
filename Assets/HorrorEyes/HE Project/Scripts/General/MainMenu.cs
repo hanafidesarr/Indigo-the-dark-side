@@ -78,8 +78,14 @@ public class MainMenu : MonoBehaviour {
 
     public Text labelText;
 
+    [Header("Optimization Settings")]
+    [Tooltip("Kamera preview CCTV / RenderTexture (Camera_RT)")]
+    public Camera m_cameraRT;
+
     private void Awake()
     {
+        InitOptimization();
+
         if (PlayerPrefs.HasKey("ReturnFromGame"))
         {
             int m_RFG = PlayerPrefs.GetInt("ReturnFromGame");
@@ -172,6 +178,53 @@ public class MainMenu : MonoBehaviour {
 
 
         UpdateGameInfo();
+    }
+
+    private void InitOptimization()
+    {
+        // 1. Matikan Camera_RT saat awal agar tidak membebani GPU merender 2x lipat
+        if (m_cameraRT == null)
+        {
+            GameObject camObj = GameObject.Find("Camera_RT");
+            if (camObj != null) m_cameraRT = camObj.GetComponent<Camera>();
+        }
+        if (m_cameraRT != null)
+        {
+            m_cameraRT.enabled = false;
+        }
+
+        // 2. Nonaktifkan semua Collider 3D di scene MainMenu (menghemat alokasi PhysX & CPU)
+        Collider[] allColliders = FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allColliders.Length; i++)
+        {
+            if (allColliders[i] != null && allColliders[i].enabled)
+            {
+                allColliders[i].enabled = false;
+            }
+        }
+    }
+
+    private void Update()
+    {
+        UpdateCameraRTOptimization();
+    }
+
+    private void UpdateCameraRTOptimization()
+    {
+        if (m_cameraRT == null)
+        {
+            GameObject camObj = GameObject.Find("Camera_RT");
+            if (camObj != null) m_cameraRT = camObj.GetComponent<Camera>();
+        }
+
+        if (m_cameraRT != null)
+        {
+            bool isSetupActive = (m_setupGameWindow != null && m_setupGameWindow.activeInHierarchy);
+            if (m_cameraRT.enabled != isSetupActive)
+            {
+                m_cameraRT.enabled = isSetupActive;
+            }
+        }
     }
 
     public void ChangeLevel(int value)
