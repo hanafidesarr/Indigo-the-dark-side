@@ -88,6 +88,7 @@ public class SettingsLayoutController : MonoBehaviour
 
         RectTransform panelRt = optionsPanel.GetComponent<RectTransform>();
         if (panelRt == null) return;
+        panelRt.localScale = Vector3.one;
 
         // 1. Locate Settings container
         Transform settingsTrans = optionsPanel.transform.Find("Settings");
@@ -103,6 +104,10 @@ public class SettingsLayoutController : MonoBehaviour
         if (controlsTrans == null && settingsTrans != null)
         {
             controlsTrans = settingsTrans.Find("Controls04");
+        }
+        if (controlsTrans == null)
+        {
+            controlsTrans = EnsureControlsUI(optionsPanel.transform);
         }
 
         // 3. Locate Title container and sub-titles
@@ -302,10 +307,59 @@ public class SettingsLayoutController : MonoBehaviour
             gc.ConfigureApply();
         }
 
-        // 2. Ensure PlayerPrefs are flushed to disk
+        // 2. Save via MainMenu if in Main Menu
+        MainMenu mm = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
+        if (mm != null)
+        {
+            mm.ApplyConfig();
+        }
+
+        // 3. Fallback: Save directly from any active Options/Controls04 in scene
+        GameObject[] allGos = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allGos.Length; i++)
+        {
+            GameObject go = allGos[i];
+            if (go == null) continue;
+            if (go.name == "Options02" || go.name == "Options" || go.name == "Option")
+            {
+                Transform joyTrans = go.transform.Find("Controls04/Joystick");
+                if (joyTrans == null)
+                {
+                    Transform settings = go.transform.Find("Settings");
+                    if (settings != null) joyTrans = settings.Find("Controls04/Joystick");
+                }
+                if (joyTrans != null)
+                {
+                    Toggle joyToggle = joyTrans.GetComponent<Toggle>();
+                    if (joyToggle != null)
+                    {
+                        PlayerPrefs.SetInt("ControllerType", joyToggle.isOn ? 0 : 1);
+                    }
+                }
+
+                Transform sensSlider = go.transform.Find("Settings/SensitivitySlider");
+                if (sensSlider != null)
+                {
+                    Slider s = sensSlider.GetComponent<Slider>();
+                    if (s != null) PlayerPrefs.SetFloat("Sensitivity", s.value);
+                }
+                Transform volSlider = go.transform.Find("Settings/VolumeSlider");
+                if (volSlider != null)
+                {
+                    Slider s = volSlider.GetComponent<Slider>();
+                    if (s != null)
+                    {
+                        PlayerPrefs.SetFloat("Volume", s.value);
+                        AudioListener.volume = s.value;
+                    }
+                }
+            }
+        }
+
+        // 4. Ensure PlayerPrefs are flushed to disk
         PlayerPrefs.Save();
 
-        // 3. Close the active Options panel and restore parent menu
+        // 5. Close the active Options panel and restore parent menu
         CloseOptionsAndRestoreParentMenu();
     }
 
@@ -340,6 +394,13 @@ public class SettingsLayoutController : MonoBehaviour
                     if (mainMenu != null)
                     {
                         mainMenu.gameObject.SetActive(true);
+                    }
+
+                    // StartGameMenu -> StartMenu
+                    Transform startMenu = parent.Find("StartMenu");
+                    if (startMenu != null)
+                    {
+                        startMenu.gameObject.SetActive(true);
                     }
 
                     // Saved text notification dismissal
@@ -401,6 +462,98 @@ public class SettingsLayoutController : MonoBehaviour
         shadow.effectDistance = new Vector2(1.5f, -1.5f);
     }
 
+    public static Transform EnsureControlsUI(Transform parent)
+    {
+        if (parent == null) return null;
+
+        Transform existing = parent.Find("Controls04");
+        if (existing != null) return existing;
+
+        GameObject controlsObj = new GameObject("Controls04", typeof(RectTransform), typeof(ToggleGroup));
+        controlsObj.transform.SetParent(parent, false);
+        controlsObj.layer = 5; // UI layer
+
+        RectTransform ctrlRt = controlsObj.GetComponent<RectTransform>();
+        ctrlRt.localScale = Vector3.one;
+
+        ToggleGroup group = controlsObj.GetComponent<ToggleGroup>();
+        group.allowSwitchOff = false;
+
+        // Fetch standard checkmark sprite if available
+        Sprite checkSprite = null;
+        Image refImg = parent.GetComponentInChildren<Image>(true);
+        if (refImg != null) checkSprite = refImg.sprite;
+
+        // Joystick Toggle
+        GameObject joyObj = CreateToggleObject("Joystick", controlsObj.transform, group, "JOYSTICK", checkSprite);
+        // Touchpad Toggle
+        GameObject touchObj = CreateToggleObject("Touchpad", controlsObj.transform, group, "TOUCHPAD", checkSprite);
+
+        return controlsObj.transform;
+    }
+
+    private static GameObject CreateToggleObject(string name, Transform parent, ToggleGroup group, string defaultLabelKey, Sprite checkSprite)
+    {
+        GameObject toggleObj = new GameObject(name, typeof(RectTransform), typeof(Toggle));
+        toggleObj.transform.SetParent(parent, false);
+        toggleObj.layer = 5;
+
+        // Background
+        GameObject bgObj = new GameObject("Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        bgObj.transform.SetParent(toggleObj.transform, false);
+        bgObj.layer = 5;
+        RectTransform bgRt = bgObj.GetComponent<RectTransform>();
+        bgRt.anchorMin = new Vector2(0f, 0.5f);
+        bgRt.anchorMax = new Vector2(0f, 0.5f);
+        bgRt.pivot = new Vector2(0f, 0.5f);
+        bgRt.anchoredPosition = Vector2.zero;
+        bgRt.sizeDelta = new Vector2(26f, 26f);
+        Image bgImg = bgObj.GetComponent<Image>();
+        bgImg.color = new Color(0.10f, 0.09f, 0.12f, 0.95f);
+
+        // Checkmark
+        GameObject checkObj = new GameObject("Checkmark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        checkObj.transform.SetParent(bgObj.transform, false);
+        checkObj.layer = 5;
+        RectTransform checkRt = checkObj.GetComponent<RectTransform>();
+        checkRt.anchorMin = new Vector2(0.5f, 0.5f);
+        checkRt.anchorMax = new Vector2(0.5f, 0.5f);
+        checkRt.pivot = new Vector2(0.5f, 0.5f);
+        checkRt.anchoredPosition = Vector2.zero;
+        checkRt.sizeDelta = new Vector2(18f, 18f);
+        Image checkImg = checkObj.GetComponent<Image>();
+        if (checkSprite != null) checkImg.sprite = checkSprite;
+        checkImg.color = HorrorUIThemeManager.HeaderAntiqueGold;
+
+        // Label
+        GameObject labelObj = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text), typeof(LocalizedText));
+        labelObj.transform.SetParent(toggleObj.transform, false);
+        labelObj.layer = 5;
+        RectTransform labelRt = labelObj.GetComponent<RectTransform>();
+        labelRt.anchorMin = new Vector2(0f, 0.5f);
+        labelRt.anchorMax = new Vector2(0f, 0.5f);
+        labelRt.pivot = new Vector2(0f, 0.5f);
+        labelRt.anchoredPosition = new Vector2(36f, 0f);
+        labelRt.sizeDelta = new Vector2(175f, 32f);
+        Text labelText = labelObj.GetComponent<Text>();
+        if (LocalizationManager.IsJapanese) labelText.font = LocalizationManager.CJKFallbackFont;
+        else if (HorrorUIThemeManager.BodyHorrorFont != null) labelText.font = HorrorUIThemeManager.BodyHorrorFont;
+        labelText.fontSize = 20;
+        labelText.alignment = TextAnchor.MiddleLeft;
+        labelText.color = HorrorUIThemeManager.TextBoneWhite;
+        labelText.text = LocalizationManager.Get(defaultLabelKey);
+        LocalizedText loc = labelObj.GetComponent<LocalizedText>();
+        if (loc != null) loc.SetKey(defaultLabelKey);
+
+        // Configure Toggle
+        Toggle toggle = toggleObj.GetComponent<Toggle>();
+        toggle.group = group;
+        toggle.targetGraphic = bgImg;
+        toggle.graphic = checkImg;
+
+        return toggleObj;
+    }
+
     private static void FormatControlToggles(Transform controlsTrans)
     {
         if (controlsTrans == null) return;
@@ -412,6 +565,36 @@ public class SettingsLayoutController : MonoBehaviour
         // Look for Joystick and Touchpad toggles
         Transform joyTrans = controlsTrans.Find("Joystick");
         Transform touchTrans = controlsTrans.Find("Touchpad");
+
+        Toggle joyToggle = joyTrans != null ? joyTrans.GetComponent<Toggle>() : null;
+        Toggle touchToggle = touchTrans != null ? touchTrans.GetComponent<Toggle>() : null;
+
+        int savedController = PlayerPrefs.GetInt("ControllerType", 0);
+        if (joyToggle != null) joyToggle.isOn = (savedController == 0);
+        if (touchToggle != null) touchToggle.isOn = (savedController == 1);
+
+        if (joyToggle != null && touchToggle != null)
+        {
+            joyToggle.onValueChanged.RemoveAllListeners();
+            joyToggle.onValueChanged.AddListener((isOn) =>
+            {
+                if (isOn)
+                {
+                    touchToggle.isOn = false;
+                    PlayerPrefs.SetInt("ControllerType", 0);
+                }
+            });
+
+            touchToggle.onValueChanged.RemoveAllListeners();
+            touchToggle.onValueChanged.AddListener((isOn) =>
+            {
+                if (isOn)
+                {
+                    joyToggle.isOn = false;
+                    PlayerPrefs.SetInt("ControllerType", 1);
+                }
+            });
+        }
 
         if (joyTrans != null)
         {

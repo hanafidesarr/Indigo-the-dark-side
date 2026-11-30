@@ -14,6 +14,10 @@ public class MainMenu : MonoBehaviour {
     public Slider volumeSlider;
     [Tooltip("Slider to controll sensitivity")]
     public Slider sensitivitySlider;
+    [Tooltip("Toggle for mobile joystick controller")]
+    public Toggle toggleJoystick;
+    [Tooltip("Toggle for mobile touchpad controller")]
+    public Toggle toggleTouchpad;
     public GameObject m_lockImageGameObject;
 
     public Button m_playButton;
@@ -140,6 +144,10 @@ public class MainMenu : MonoBehaviour {
         {
             sensitivitySlider.value = sensitivitySlider.maxValue / 2f;
         }
+
+        int controllerType = PlayerPrefs.GetInt("ControllerType", 0);
+        if (toggleJoystick != null) toggleJoystick.isOn = (controllerType == 0);
+        if (toggleTouchpad != null) toggleTouchpad.isOn = (controllerType == 1);
 
         GameSetup();
     }
@@ -386,10 +394,24 @@ public class MainMenu : MonoBehaviour {
 
     public void ApplyConfig()
     {
-        PlayerPrefs.SetFloat("Volume", volumeSlider.value);
-        PlayerPrefs.SetFloat("Sensitivity", sensitivitySlider.value);
-        AudioListener.volume = PlayerPrefs.GetFloat("Volume");
-     
+        if (volumeSlider != null)
+        {
+            PlayerPrefs.SetFloat("Volume", volumeSlider.value);
+            AudioListener.volume = PlayerPrefs.GetFloat("Volume");
+        }
+
+        if (sensitivitySlider != null)
+        {
+            PlayerPrefs.SetFloat("Sensitivity", sensitivitySlider.value);
+        }
+
+        if (toggleJoystick != null)
+        {
+            int controllerType = toggleJoystick.isOn ? 0 : 1;
+            PlayerPrefs.SetInt("ControllerType", controllerType);
+        }
+
+        PlayerPrefs.Save();
     }
 
     public void ClearAllSaves()
