@@ -74,7 +74,10 @@
         "Musuh": "Musuh",
         "Level Description": "Deskripsi Level",
         "Enemy Description": "Deskripsi Musuh",
-        "Title": "Pengaturan"
+        "Title": "Pengaturan",
+        "Skip": "Lewati",
+        "SKIP": "Lewati",
+        "Lewati": "Lewati"
       },
       "popups": {
         "Not enough XP!": "XP tidak cukup!",

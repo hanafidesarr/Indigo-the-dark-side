@@ -549,6 +549,23 @@ public class GameControll : MonoBehaviour {
         }
     }
 
+    /// <summary>
+    /// Mempercepat / menyelesaikan typing animasi cutscene seketika tanpa menunggu selesai,
+    /// sehingga pemain langsung bisa membaca keseluruhan teks cutscene.
+    /// </summary>
+    public void CompleteCutsceneTyping()
+    {
+        if (m_cutsceneEnded || string.IsNullOrEmpty(m_cutsceneText)) return;
+
+        StopAllCoroutines();
+        m_cantPrint = true;
+        m_charID = m_cutsceneText.Length;
+        if (m_cutsceneTextArea != null)
+        {
+            m_cutsceneTextArea.text = m_cutsceneText;
+        }
+    }
+
     public void SetEffect(PicturePaper.effectType effectType)
     {
         if (m_currentEffect != PicturePaper.effectType.Null)

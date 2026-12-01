@@ -14,20 +14,20 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
-  m_FogColor: {r: 0.042, g: 0.052, b: 0.068, a: 1}
+  m_Fog: 1
+  m_FogColor: {r: 0.04, g: 0.055, b: 0.08, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0
+  m_FogDensity: 0.008
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.02, g: 0.024, b: 0.035, a: 1}
-  m_AmbientEquatorColor: {r: 0.01, g: 0.012, b: 0.016, a: 1}
-  m_AmbientGroundColor: {r: 0.003, g: 0.003, b: 0.003, a: 1}
-  m_AmbientIntensity: 0.35
+  m_AmbientSkyColor: {r: 0.1, g: 0.13, b: 0.19, a: 1}
+  m_AmbientEquatorColor: {r: 0.065, g: 0.08, b: 0.115, a: 1}
+  m_AmbientGroundColor: {r: 0.03, g: 0.035, b: 0.045, a: 1}
+  m_AmbientIntensity: 0.85
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: e5198133b9a864faab7974c9a19455ae, type: 2}
-  m_HaloStrength: 0.5
+  m_HaloStrength: 0.4
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
   m_HaloTexture: {fileID: 0}
@@ -6734,17 +6734,17 @@ PrefabInstance:
     - target: {fileID: 8865983019646150567, guid: 551da0797ed8c4f95a1e8cb9a4abd7fc,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -5.9905505
+      value: -5.72
       objectReference: {fileID: 0}
     - target: {fileID: 8865983019646150567, guid: 551da0797ed8c4f95a1e8cb9a4abd7fc,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 11.83862
+      value: 11.99
       objectReference: {fileID: 0}
     - target: {fileID: 8865983019646150567, guid: 551da0797ed8c4f95a1e8cb9a4abd7fc,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 20.207092
+      value: 20.09
       objectReference: {fileID: 0}
     - target: {fileID: 8865983019646150567, guid: 551da0797ed8c4f95a1e8cb9a4abd7fc,
         type: 3}
@@ -10403,6 +10403,9 @@ MonoBehaviour:
   minIntensity: 1
   maxIntensity: 2
   flickerSpeed: 0.1
+  enableWarmColorShift: 0
+  coolFlameColor: {r: 1, g: 0.56, b: 0.18, a: 1}
+  warmFlameColor: {r: 1, g: 0.72, b: 0.32, a: 1}
 --- !u!108 &250440302
 Light:
   m_ObjectHideFlags: 0
@@ -10410,7 +10413,7 @@ Light:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 250440299}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 11
   m_Type: 0
   m_Color: {r: 0.990566, g: 0.97239524, b: 0.82702917, a: 1}
@@ -10420,7 +10423,7 @@ Light:
   m_InnerSpotAngle: 3
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -12465,7 +12468,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.05, g: 0.05, b: 0.05, a: 0.88}
+  m_Color: {r: 0.05, g: 0.05, b: 0.05, a: 0.5411765}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -23991,7 +23994,7 @@ Transform:
   m_GameObject: {fileID: 466466543}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18.36, y: 0.37, z: -0.99}
+  m_LocalPosition: {x: 18.6, y: 1.4, z: 4.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24006,10 +24009,10 @@ Light:
   m_GameObject: {fileID: 466466543}
   m_Enabled: 1
   serializedVersion: 11
-  m_Type: 0
-  m_Color: {r: 0.6949537, g: 0.8278379, b: 0.9150943, a: 1}
-  m_Intensity: 3
-  m_Range: 12
+  m_Type: 2
+  m_Color: {r: 1, g: 0.72, b: 0.3, a: 1}
+  m_Intensity: 1.8
+  m_Range: 10
   m_SpotAngle: 94.6
   m_InnerSpotAngle: 70.46816
   m_CookieSize: 10
@@ -24042,7 +24045,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -24316,7 +24319,7 @@ Light:
   serializedVersion: 11
   m_Type: 0
   m_Color: {r: 0.6949537, g: 0.8278379, b: 0.9150943, a: 1}
-  m_Intensity: 1.54
+  m_Intensity: 1.0
   m_Range: 38
   m_SpotAngle: 89
   m_InnerSpotAngle: 70.46816
@@ -24350,7 +24353,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -25307,14 +25310,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 1
-  m_Color: {r: 0.4, g: 0.48, b: 0.62, a: 1}
-  m_Intensity: 0.06
+  m_Color: {r: 0.46, g: 0.56, b: 0.76, a: 1}
+  m_Intensity: 0.25
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: 0
     m_CustomResolution: -1
     m_Strength: 0.3
@@ -27124,7 +27127,7 @@ Transform:
   m_GameObject: {fileID: 532323594}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18.36, y: 0.37, z: -0.99}
+  m_LocalPosition: {x: 18.6, y: 1.4, z: 4.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -27139,10 +27142,10 @@ Light:
   m_GameObject: {fileID: 532323594}
   m_Enabled: 1
   serializedVersion: 11
-  m_Type: 0
-  m_Color: {r: 0.6949537, g: 0.8278379, b: 0.9150943, a: 1}
-  m_Intensity: 3
-  m_Range: 12
+  m_Type: 2
+  m_Color: {r: 1, g: 0.72, b: 0.3, a: 1}
+  m_Intensity: 1.8
+  m_Range: 10
   m_SpotAngle: 94.6
   m_InnerSpotAngle: 70.46816
   m_CookieSize: 10
@@ -27175,7 +27178,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -31097,6 +31100,9 @@ MonoBehaviour:
   minIntensity: 1
   maxIntensity: 2
   flickerSpeed: 0.1
+  enableWarmColorShift: 0
+  coolFlameColor: {r: 1, g: 0.56, b: 0.18, a: 1}
+  warmFlameColor: {r: 1, g: 0.72, b: 0.32, a: 1}
 --- !u!108 &671954985
 Light:
   m_ObjectHideFlags: 0
@@ -31104,7 +31110,7 @@ Light:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 671954982}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 11
   m_Type: 0
   m_Color: {r: 0.990566, g: 0.97239524, b: 0.82702917, a: 1}
@@ -31114,7 +31120,7 @@ Light:
   m_InnerSpotAngle: 3
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -32360,13 +32366,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 700724496}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.17993592, y: -0, z: -0, w: 0.98367834}
-  m_LocalPosition: {x: 18.36, y: 2.0599995, z: -0.9899998}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 18.6, y: 1.4, z: 4.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1463939567}
-  m_LocalEulerAnglesHint: {x: 20.732, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!108 &700724498
 Light:
   m_ObjectHideFlags: 0
@@ -32376,10 +32382,10 @@ Light:
   m_GameObject: {fileID: 700724496}
   m_Enabled: 1
   serializedVersion: 11
-  m_Type: 0
-  m_Color: {r: 0.6949537, g: 0.8278379, b: 0.9150943, a: 1}
-  m_Intensity: 3
-  m_Range: 25
+  m_Type: 2
+  m_Color: {r: 1, g: 0.72, b: 0.3, a: 1}
+  m_Intensity: 1.8
+  m_Range: 10
   m_SpotAngle: 112
   m_InnerSpotAngle: 62
   m_CookieSize: 10
@@ -32412,7 +32418,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -41338,8 +41344,8 @@ Light:
   serializedVersion: 11
   m_Type: 0
   m_Color: {r: 0.6949537, g: 0.8278379, b: 0.9150943, a: 1}
-  m_Intensity: 3
-  m_Range: 12
+  m_Intensity: 1.4
+  m_Range: 28
   m_SpotAngle: 94.6
   m_InnerSpotAngle: 70.46816
   m_CookieSize: 10
@@ -41372,7 +41378,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -45392,8 +45398,8 @@ Light:
   serializedVersion: 11
   m_Type: 0
   m_Color: {r: 0.6949537, g: 0.8278379, b: 0.9150943, a: 1}
-  m_Intensity: 3
-  m_Range: 18.37
+  m_Intensity: 2.0
+  m_Range: 28
   m_SpotAngle: 94.6
   m_InnerSpotAngle: 70.46816
   m_CookieSize: 10
@@ -45426,7 +45432,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 1
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -45942,6 +45948,9 @@ MonoBehaviour:
   minIntensity: 1
   maxIntensity: 2
   flickerSpeed: 0.1
+  enableWarmColorShift: 0
+  coolFlameColor: {r: 1, g: 0.56, b: 0.18, a: 1}
+  warmFlameColor: {r: 1, g: 0.72, b: 0.32, a: 1}
 --- !u!1001 &1070645992
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -47971,9 +47980,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.55, b: 0.2, a: 1}
-  m_Intensity: 1.2
-  m_Range: 9
+  m_Color: {r: 1, g: 0.72, b: 0.3, a: 1}
+  m_Intensity: 1.8
+  m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -57902,6 +57911,9 @@ MonoBehaviour:
   minIntensity: 1
   maxIntensity: 2
   flickerSpeed: 0.1
+  enableWarmColorShift: 0
+  coolFlameColor: {r: 1, g: 0.56, b: 0.18, a: 1}
+  warmFlameColor: {r: 1, g: 0.72, b: 0.32, a: 1}
 --- !u!1 &1260697642
 GameObject:
   m_ObjectHideFlags: 0
@@ -57919,7 +57931,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1260697643
 Transform:
   m_ObjectHideFlags: 0
@@ -64814,7 +64826,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1422768636
 Transform:
   m_ObjectHideFlags: 0
@@ -72915,7 +72927,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 0}
+  m_BackGroundColor: {r: 0.04, g: 0.055, b: 0.08, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -77888,7 +77900,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1757042242
 Transform:
   m_ObjectHideFlags: 0
@@ -80482,7 +80494,7 @@ Transform:
   m_GameObject: {fileID: 1796058232}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18.36, y: 0.37, z: -0.99}
+  m_LocalPosition: {x: 18.6, y: 1.4, z: 4.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -80497,10 +80509,10 @@ Light:
   m_GameObject: {fileID: 1796058232}
   m_Enabled: 1
   serializedVersion: 11
-  m_Type: 0
-  m_Color: {r: 0.6949537, g: 0.8278379, b: 0.9150943, a: 1}
-  m_Intensity: 3
-  m_Range: 12
+  m_Type: 2
+  m_Color: {r: 1, g: 0.72, b: 0.3, a: 1}
+  m_Intensity: 1.8
+  m_Range: 10
   m_SpotAngle: 94.6
   m_InnerSpotAngle: 70.46816
   m_CookieSize: 10
@@ -80533,7 +80545,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -93791,6 +93803,9 @@ MonoBehaviour:
   minIntensity: 2
   maxIntensity: 2.5
   flickerSpeed: 0.05
+  enableWarmColorShift: 1
+  coolFlameColor: {r: 1, g: 0.56, b: 0.18, a: 1}
+  warmFlameColor: {r: 1, g: 0.72, b: 0.32, a: 1}
 --- !u!108 &1985059601
 Light:
   m_ObjectHideFlags: 0
@@ -93801,9 +93816,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.98039216, b: 0.8039216, a: 1}
-  m_Intensity: 2
-  m_Range: 7.5
+  m_Color: {r: 1, g: 0.72, b: 0.3, a: 1}
+  m_Intensity: 1.8
+  m_Range: 10
   m_SpotAngle: 34
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -93836,12 +93851,12 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 1
+  m_Lightmapping: 4
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
@@ -102360,12 +102375,12 @@ GameObject:
   - component: {fileID: 9006706741777076000}
   - component: {fileID: 298939016688153009}
   m_Layer: 0
-  m_Name: Directional Light
+  m_Name: Lentera_GlowHalo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &175118282160890028
 Transform:
   m_ObjectHideFlags: 0
@@ -102626,9 +102641,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 8
-  m_Range: 10
+  m_Color: {r: 1, g: 0.72, b: 0.28, a: 1}
+  m_Intensity: 0.9
+  m_Range: 1.35
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -102659,14 +102674,14 @@ Light:
       e33: 1
     m_UseCullingMatrixOverride: 0
   m_Cookie: {fileID: 0}
-  m_DrawHalo: 0
+  m_DrawHalo: 1
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 2
+  m_Lightmapping: 4
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
@@ -103062,7 +103077,7 @@ Light:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1408416216517139786}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 11
   m_Type: 0
   m_Color: {r: 0.990566, g: 0.97239524, b: 0.82702917, a: 1}
@@ -103072,7 +103087,7 @@ Light:
   m_InnerSpotAngle: 3
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -119681,15 +119696,18 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7068694532895954159}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 03a32bd70bcc54a2fa09804f80596610, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   lanternLight: {fileID: 4570909337581669949}
-  minIntensity: 4.5
-  maxIntensity: 5
-  flickerSpeed: 0.1
+  minIntensity: 4.8
+  maxIntensity: 6
+  flickerSpeed: 3.5
+  enableWarmColorShift: 1
+  coolFlameColor: {r: 1, g: 0.66, b: 0.24, a: 1}
+  warmFlameColor: {r: 1, g: 0.82, b: 0.42, a: 1}
 --- !u!1 &4455387312914085182
 GameObject:
   m_ObjectHideFlags: 0
@@ -119936,9 +119954,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.98039216, b: 0.8039216, a: 1}
-  m_Intensity: 5
-  m_Range: 10
+  m_Color: {r: 1, g: 0.74, b: 0.34, a: 1}
+  m_Intensity: 5.5
+  m_Range: 12
   m_SpotAngle: 34
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 20
@@ -119971,12 +119989,12 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 1
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 2
+  m_Lightmapping: 4
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
@@ -126441,7 +126459,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!1 &7962363918830397612
 GameObject:
   m_ObjectHideFlags: 0
@@ -132467,12 +132485,12 @@ Transform:
   m_GameObject: {fileID: 165556924831697207}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.393, y: 0, z: -0.271}
+  m_LocalPosition: {x: 0.00017, y: 0, z: -0.34}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8855229749191574022}
-  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &9030070101538627483
 Transform:
   m_ObjectHideFlags: 0

@@ -74,7 +74,10 @@
         "Musuh": "敵",
         "Level Description": "ステージ説明",
         "Enemy Description": "敵の説明",
-        "Title": "設定"
+        "Title": "設定",
+        "Skip": "スキップ",
+        "SKIP": "スキップ",
+        "Lewati": "スキップ"
       },
       "popups": {
         "Not enough XP!": "XPが足りません！",
