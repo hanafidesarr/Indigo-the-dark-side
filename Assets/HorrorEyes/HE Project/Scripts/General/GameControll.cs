@@ -930,7 +930,28 @@ public class GameControll : MonoBehaviour {
      
     }
 
-    public void ShowTip(int itemId, int type)
+    private string GetLocalizedItemName(int itemId)
+    {
+        if (inventory == null || inventory.m_itemsDatabase == null || inventory.m_itemsDatabase.Items == null)
+        {
+            return string.Empty;
+        }
+
+        int dbIndex = inventory.m_itemsDatabase.GetItemInDatabaseByID(itemId);
+        if (dbIndex >= 0 && dbIndex < inventory.m_itemsDatabase.Items.Count)
+        {
+            return LocalizationManager.Get(inventory.m_itemsDatabase.Items[dbIndex].name);
+        }
+
+        if (itemId >= 0 && itemId < inventory.m_itemsDatabase.Items.Count)
+        {
+            return LocalizationManager.Get(inventory.m_itemsDatabase.Items[itemId].name);
+        }
+
+        return string.Empty;
+    }
+
+    public void ShowTip(int itemId, int type) /// type 0 - need item, 1 - door damaged, 2 - locked, 3 - find papers, 4 - use item, 5 - no power, 6 - picked up
     {
         if (m_TipText != null)
         {
@@ -942,7 +963,7 @@ public class GameControll : MonoBehaviour {
         if (type == 0)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_YOU_NEED") + LocalizationManager.Get(inventory.m_itemsDatabase.Items[itemId].name);
+            m_TipText.text = LocalizationManager.Get("TIP_YOU_NEED") + GetLocalizedItemName(itemId);
             StartCoroutine(WaitForTip());
         }
 
@@ -963,7 +984,7 @@ public class GameControll : MonoBehaviour {
         if (type == 4)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_USE") + LocalizationManager.Get(inventory.m_itemsDatabase.Items[itemId].name);
+            m_TipText.text = LocalizationManager.Get("TIP_USE") + GetLocalizedItemName(itemId);
             StartCoroutine(WaitForTip());
         }
 
@@ -977,7 +998,7 @@ public class GameControll : MonoBehaviour {
         if (type == 6)
         {
             m_TipText.gameObject.SetActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_PICKED_UP") + LocalizationManager.Get(inventory.m_itemsDatabase.Items[itemId].name);
+            m_TipText.text = LocalizationManager.Get("TIP_PICKED_UP") + GetLocalizedItemName(itemId);
             StartCoroutine(WaitForTip());
         }
     }

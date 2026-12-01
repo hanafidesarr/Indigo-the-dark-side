@@ -509,8 +509,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             else if (l.type == LightType.Point)
             {
                 l.renderMode = LightRenderMode.ForceVertex;
-                if (l.range > 9f) l.range = 9f;
-                if (l.intensity > 1.2f) l.intensity = 1.2f;
+                // Pertahankan range & intensity yang diatur user di Inspector
+                if (l.range <= 0f) l.range = 9f;
+                if (l.intensity <= 0f) l.intensity = 1.2f;
             }
         }
 

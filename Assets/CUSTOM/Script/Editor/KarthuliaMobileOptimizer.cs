@@ -70,10 +70,10 @@ public static class KarthuliaMobileOptimizer
 
             if (l.type == LightType.Point)
             {
-                // Lampu api unggun menggunakan Vertex lighting agar tidak menambah pixel pass pada terrain
+                // Pertahankan range & intensity yang diatur user di Inspector, gunakan Vertex lighting agar ringan di mobile
                 l.renderMode = LightRenderMode.ForceVertex;
-                if (l.range > 9f) l.range = 9f;
-                if (l.intensity > 1.2f) l.intensity = 1.2f;
+                if (l.range <= 0f) l.range = 9f;
+                if (l.intensity <= 0f) l.intensity = 1.2f;
                 lightOptimized++;
             }
             else if (l.type == LightType.Spot)
