@@ -100,17 +100,12 @@ public static class CustomTreeBuilder
             mat = new Material(shader);
             mat.name = matName;
 
-            Texture2D barkTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/kampung gajah/TREE/birch-trees/textures/bark_birch.png")
+            Texture2D barkTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/Prefab/Ghost/Genderwo/textures/_Vegetation_Bark_Ponderosa_1.jpeg")
+                             ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/Prefab/TANAMAN/bush-obj/textures/bark.jpeg")
                              ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/prefab/Accesories/TREE/tree/textures/tree2Color.png");
-            Texture2D normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/kampung gajah/TREE/birch-trees/textures/bark_birch_normal.png");
 
             if (barkTex != null) mat.mainTexture = barkTex;
             mat.color = tint;
-            if (normalTex != null && mat.HasProperty("_BumpMap"))
-            {
-                mat.EnableKeyword("_NORMALMAP");
-                mat.SetTexture("_BumpMap", normalTex);
-            }
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", glossiness);
 
             AssetDatabase.CreateAsset(mat, path);
@@ -177,7 +172,8 @@ public static class CustomTreeBuilder
             mat = new Material(shader);
             mat.name = matName;
 
-            Texture2D barkTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/kampung gajah/TREE/birch-trees/textures/bark_birch.png")
+            Texture2D barkTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/Prefab/Ghost/Genderwo/textures/_Vegetation_Bark_Ponderosa_1.jpeg")
+                             ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/Prefab/TANAMAN/bush-obj/textures/bark.jpeg")
                              ?? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/prefab/Accesories/TREE/tree/textures/tree2Color.png");
             if (barkTex != null) mat.mainTexture = barkTex;
 
