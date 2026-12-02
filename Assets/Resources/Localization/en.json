@@ -253,6 +253,7 @@
       "BUY": "Buy",
       "APPLY": "APPLY",
       "SKIP": "SKIP",
+      "SHOW_ALL": ">>>",
       "CLOSE": "CLOSE"
     },
     "tips": {

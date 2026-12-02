@@ -253,6 +253,7 @@
       "BUY": "Beli",
       "APPLY": "TERAPKAN",
       "SKIP": "LEWATI",
+      "SHOW_ALL": ">>>",
       "CLOSE": "TUTUP"
     },
     "tips": {

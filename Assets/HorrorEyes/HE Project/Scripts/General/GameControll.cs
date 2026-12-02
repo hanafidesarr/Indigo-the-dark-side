@@ -102,6 +102,9 @@ public class GameControll : MonoBehaviour {
     int m_charID = 0;
     int m_charCount;
     bool m_cantPrint = false;
+    private GameObject _skipCutsceneBtn;
+    private GameObject _skipTypingBtn;
+    private bool _hasSkipTypingMode = false;
 
     public static GameControll Instance { get; private set; }
     public static bool IsGameStarted { get; private set; } = false;
@@ -189,12 +192,13 @@ public class GameControll : MonoBehaviour {
             m_charCount = m_cutsceneText.Length;
             m_cutsceneEnded = false;
             if (m_cutscenePanel != null) m_cutscenePanel.SetActive(true);
+            InitCutsceneButtons();
             LockGameplayForCutscene();
         }
         if (m_TipText != null)
         {
             m_TipText.text = "";
-            m_TipText.gameObject.SetActive(false);
+            SetTipActive(false);
         }
         if (enemy != null && enemy.Count > 0)
         {
@@ -494,8 +498,15 @@ public class GameControll : MonoBehaviour {
 
             if (m_charID >= m_charCount || m_charID >= m_cutsceneText.Length)
             {
-                m_cutsceneEnded = true;
-                StartCoroutine(WaitCutscene());
+                if (_hasSkipTypingMode)
+                {
+                    RevealCutsceneCloseButton();
+                }
+                else
+                {
+                    m_cutsceneEnded = true;
+                    StartCoroutine(WaitCutscene());
+                }
             }
             else
             {
@@ -535,10 +546,54 @@ public class GameControll : MonoBehaviour {
         }
     }
 
+    private Transform FindChildRecursive(Transform parent, string targetName)
+    {
+        if (parent == null) return null;
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            Transform child = parent.GetChild(i);
+            if (child.name == targetName) return child;
+            Transform found = FindChildRecursive(child, targetName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private void InitCutsceneButtons()
+    {
+        _skipCutsceneBtn = null;
+        _skipTypingBtn = null;
+        _hasSkipTypingMode = false;
+
+        if (m_cutscenePanel == null) return;
+
+        Transform closeTr = FindChildRecursive(m_cutscenePanel.transform, "SkipCutsceneButton");
+        Transform typingTr = FindChildRecursive(m_cutscenePanel.transform, "Button_SkipTyping");
+        if (closeTr != null) _skipCutsceneBtn = closeTr.gameObject;
+        if (typingTr != null) _skipTypingBtn = typingTr.gameObject;
+
+        // Jika scene memakai pola 2 tombol (TAMPILKAN SEMUA + Close/SkipCutsceneButton),
+        // sembunyikan tombol close selama teks masih diketik.
+        if (_skipCutsceneBtn != null && _skipTypingBtn != null)
+        {
+            _hasSkipTypingMode = true;
+            _skipCutsceneBtn.SetActive(false);
+            _skipTypingBtn.SetActive(true);
+        }
+    }
+
+    private void RevealCutsceneCloseButton()
+    {
+        if (_skipTypingBtn != null) _skipTypingBtn.SetActive(false);
+        if (_skipCutsceneBtn != null) _skipCutsceneBtn.SetActive(true);
+    }
+
     public void SkipCutscene()
     {
         StopAllCoroutines();
         m_cutsceneEnded = true;
+        if (_skipTypingBtn != null) _skipTypingBtn.SetActive(false);
+        if (_skipCutsceneBtn != null) _skipCutsceneBtn.SetActive(false);
         if (m_cutsceneTextArea != null) m_cutsceneTextArea.text = m_cutsceneText ?? "";
         StartCoroutine(WaitCutscene());
 
@@ -551,7 +606,7 @@ public class GameControll : MonoBehaviour {
 
     /// <summary>
     /// Mempercepat / menyelesaikan typing animasi cutscene seketika tanpa menunggu selesai,
-    /// sehingga pemain langsung bisa membaca keseluruhan teks cutscene.
+    /// sehingga pemain langsung bisa membaca keseluruhan teks cutscene lalu menutupnya via SkipCutsceneButton.
     /// </summary>
     public void CompleteCutsceneTyping()
     {
@@ -564,6 +619,7 @@ public class GameControll : MonoBehaviour {
         {
             m_cutsceneTextArea.text = m_cutsceneText;
         }
+        RevealCutsceneCloseButton();
     }
 
     public void SetEffect(PicturePaper.effectType effectType)
@@ -951,54 +1007,70 @@ public class GameControll : MonoBehaviour {
         return string.Empty;
     }
 
+    private void SetTipActive(bool active)
+    {
+        if (m_TipText == null) return;
+        Transform parent = m_TipText.transform.parent;
+        if (parent != null && parent.name.Equals("TipText", System.StringComparison.OrdinalIgnoreCase))
+        {
+            parent.gameObject.SetActive(active);
+            if (active) m_TipText.gameObject.SetActive(true);
+        }
+        else
+        {
+            m_TipText.gameObject.SetActive(active);
+        }
+    }
+
     public void ShowTip(int itemId, int type) /// type 0 - need item, 1 - door damaged, 2 - locked, 3 - find papers, 4 - use item, 5 - no power, 6 - picked up
     {
-        if (m_TipText != null)
-        {
-            LocalizationManager.EnsureFontForLanguage(m_TipText);
-        }
-
         StopCoroutine(WaitForTip());
 
         if (type == 0)
         {
-            m_TipText.gameObject.SetActive(true);
+            SetTipActive(true);
             m_TipText.text = LocalizationManager.Get("TIP_YOU_NEED") + GetLocalizedItemName(itemId);
+            LocalizationManager.EnsureFontForLanguage(m_TipText);
             StartCoroutine(WaitForTip());
         }
 
         if (type == 1)
         {
-            m_TipText.gameObject.SetActive(true);
+            SetTipActive(true);
             m_TipText.text = LocalizationManager.Get("TIP_DOOR_DAMAGED");
+            LocalizationManager.EnsureFontForLanguage(m_TipText);
             StartCoroutine(WaitForTip());
         }
 
         if (type == 3)
         {
-            m_TipText.gameObject.SetActive(true);
+            SetTipActive(true);
             m_TipText.text = LocalizationManager.Get("TIP_FIND_PAPERS");
+            LocalizationManager.EnsureFontForLanguage(m_TipText);
             StartCoroutine(WaitForTip());
         }
 
         if (type == 4)
         {
-            m_TipText.gameObject.SetActive(true);
+            SetTipActive(true);
             m_TipText.text = LocalizationManager.Get("TIP_USE") + GetLocalizedItemName(itemId);
+            LocalizationManager.EnsureFontForLanguage(m_TipText);
             StartCoroutine(WaitForTip());
         }
 
         if (type == 5)
         {
-            m_TipText.gameObject.SetActive(true);
+            SetTipActive(true);
             m_TipText.text = LocalizationManager.Get("TIP_NO_POWER");
+            LocalizationManager.EnsureFontForLanguage(m_TipText);
             StartCoroutine(WaitForTip());
         }
 
         if (type == 6)
         {
-            m_TipText.gameObject.SetActive(true);
+            SetTipActive(true);
             m_TipText.text = LocalizationManager.Get("TIP_PICKED_UP") + GetLocalizedItemName(itemId);
+            LocalizationManager.EnsureFontForLanguage(m_TipText);
             StartCoroutine(WaitForTip());
         }
     }
@@ -1101,7 +1173,7 @@ public class GameControll : MonoBehaviour {
 
         yield return new WaitForSeconds(m_TipShowTime);
         m_TipText.text = "";
-        m_TipText.gameObject.SetActive(false);
+        SetTipActive(false);
 
     }
 

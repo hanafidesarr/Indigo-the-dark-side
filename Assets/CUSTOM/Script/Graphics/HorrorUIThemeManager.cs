@@ -176,6 +176,12 @@ public class HorrorUIThemeManager : MonoBehaviour
                 continue;
             }
 
+            // Avoid altering TipText background panel so its color/alpha remains editable in the Editor
+            if (nameLower.Contains("tiptext") || parentLower.Contains("tiptext"))
+            {
+                continue;
+            }
+
             // Target background panels and dialog windows (check own name, not arbitrary children)
             bool isPanel = nameLower.Contains("panel") || nameLower.Contains("window") || nameLower.Contains("menu")
                 || nameLower.Contains("options") || nameLower.Contains("settings") || nameLower.Contains("confirm")
@@ -223,6 +229,7 @@ public class HorrorUIThemeManager : MonoBehaviour
                 || nameLower.Contains("camerabutton") || nameLower.Contains("close") || nameLower.Contains("skip")
                 || nameLower.Contains("eyebutton") || nameLower.Contains("interact") || nameLower.Contains("reward")
                 || nameLower.Contains("pill") || nameLower.Contains("stamina")
+                || nameLower.Contains("inventoryarrow") || nameLower.Contains("scrollarrow")
                 || nameLower.Contains("google") || (nameLower.Contains("play") && nameLower.Contains("link")) || nameLower.Contains("store");
 
             if (isIconButton)
@@ -282,7 +289,20 @@ public class HorrorUIThemeManager : MonoBehaviour
                 mcb.fadeDuration = 0.1f;
                 btn.colors = mcb;
 
-                EnsureMenuButtonBlackBackground(btn);
+                // Modern Horror HUD uses a clean borderless white gear icon at top-right without a black box
+                bool isModernHudGear = iconImg != null && iconImg.sprite != null && iconImg.sprite.name.StartsWith("HUD_IconSettings");
+                if (isModernHudGear)
+                {
+                    Transform existingBg = btn.transform.parent != null ? btn.transform.parent.Find("MenuButton_BlackBG") : null;
+                    if (existingBg != null)
+                    {
+                        existingBg.gameObject.SetActive(false);
+                    }
+                }
+                else
+                {
+                    EnsureMenuButtonBlackBackground(btn);
+                }
                 continue;
             }
 
@@ -425,7 +445,14 @@ public class HorrorUIThemeManager : MonoBehaviour
             if (txt.GetComponentInParent<Button>() != null) continue;
 
             string nameLower = txt.gameObject.name.ToLower();
+            string parentLower = txt.transform.parent != null ? txt.transform.parent.name.ToLower() : "";
             string contentLower = txt.text != null ? txt.text.ToLower() : "";
+
+            // Preserve TipText styling (color, font, shadow) as configured in the Editor
+            if (nameLower.Contains("tiptext") || parentLower.Contains("tiptext"))
+            {
+                continue;
+            }
 
             // Explicitly protect PrintText & Cutscene texts with smart language font switching:
             // English & Indonesian: Impact_Label_Reversed

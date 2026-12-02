@@ -943,7 +943,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // 3. Teks Misi Kiri Atas
+        // 3. Teks Misi Atas Tengah (Jelas & Tidak Bertabrakan dengan Inventory / Counter)
         if (objectiveText == null)
         {
             Transform objTrans = storyCanvas.transform.Find("Text_ObjectiveMisi");
@@ -952,22 +952,39 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 GameObject textObj = new GameObject("Text_ObjectiveMisi");
                 textObj.transform.SetParent(storyCanvas.transform, false);
                 objectiveText = textObj.AddComponent<Text>();
-                objectiveText.fontSize = 24;
-                objectiveText.alignment = TextAnchor.UpperLeft;
-                objectiveText.color = new Color(1f, 0.85f, 0.4f, 1f);
                 objectiveText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                RectTransform rt = textObj.GetComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0f, 1f);
-                rt.anchorMax = new Vector2(0f, 1f);
-                rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(40f, -40f);
-                rt.sizeDelta = new Vector2(600f, 60f);
                 textObj.SetActive(false);
             }
             else
             {
                 objectiveText = objTrans.GetComponent<Text>();
             }
+        }
+
+        if (objectiveText != null)
+        {
+            objectiveText.fontSize = 36;
+            objectiveText.fontStyle = FontStyle.Bold;
+            objectiveText.alignment = TextAnchor.UpperCenter;
+            objectiveText.color = new Color(1f, 0.88f, 0.45f, 1f);
+            objectiveText.raycastTarget = false;
+
+            RectTransform rt = objectiveText.rectTransform;
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -64f);
+            rt.sizeDelta = new Vector2(820f, 96f);
+
+            Shadow shadow = objectiveText.GetComponent<Shadow>();
+            if (shadow == null) shadow = objectiveText.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            shadow.effectDistance = new Vector2(2f, -2f);
+
+            Outline outline = objectiveText.GetComponent<Outline>();
+            if (outline == null) outline = objectiveText.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.75f);
+            outline.effectDistance = new Vector2(1.2f, -1.2f);
         }
 
         // 4. Teks Monolog Subtitle Bawah Layar

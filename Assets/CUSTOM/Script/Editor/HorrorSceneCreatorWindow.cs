@@ -43,6 +43,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private bool upgradeInjectJumpscare = true;
     private bool upgradeWirePlayerAndGhost = true;
     private bool upgradeApplyUITheme = true;
+    private bool upgradeApplyModernHUD = true;
     private bool upgradeInjectNPCInteractive = true;
     private static bool upgradeEnsureTerrain = true;
 
@@ -61,6 +62,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private bool includeStarterFloor = true;
     private bool useTerrainInsteadOfPlane = true;
     private bool autoBakeNavMesh = true;
+    private bool includeModernHUD = true;
 
     // Intro Cutscene (Default: lorem ipsum)
     private bool setStartCutsceneText = true;
@@ -84,6 +86,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private Vector2 scrollPos;
     private bool triggerCreateScene = false;
     private bool triggerBuildBaseTemplate = false;
+    private bool triggerApplyModernHUD = false;
     private string sceneToDeletePath = null;
     private string folderToDeletePath = null;
 
@@ -163,6 +166,16 @@ public class HorrorSceneCreatorWindow : EditorWindow
             EditorApplication.delayCall += () =>
             {
                 BuildBaseTemplateScene();
+            };
+            GUIUtility.ExitGUI();
+        }
+
+        if (triggerApplyModernHUD)
+        {
+            triggerApplyModernHUD = false;
+            EditorApplication.delayCall += () =>
+            {
+                HorrorModernHUDGenerator.ApplyToActiveScene(true);
             };
             GUIUtility.ExitGUI();
         }
@@ -285,6 +298,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
             EditorGUI.indentLevel--;
         }
         autoBakeNavMesh = EditorGUILayout.Toggle("Bake NavMesh Otomatis", autoBakeNavMesh);
+        includeModernHUD = EditorGUILayout.Toggle("Terapkan Modern Horror HUD (Minimalis)", includeModernHUD);
 
         GUILayout.Space(10);
         EditorGUILayout.LabelField("5. INTRO CUTSCENE TEXT", EditorStyles.boldLabel);
@@ -430,13 +444,32 @@ public class HorrorSceneCreatorWindow : EditorWindow
         upgradeEnsureTerrain = EditorGUILayout.Toggle("Sertakan Terrain 50x50 Teroptimasi (Jika Belum Ada)", upgradeEnsureTerrain);
         upgradeWirePlayerAndGhost = EditorGUILayout.Toggle("Hubungkan Player & POV Ghost Camera", upgradeWirePlayerAndGhost);
         upgradeApplyUITheme = EditorGUILayout.Toggle("Terapkan Horror UI Theme & Font", upgradeApplyUITheme);
+        upgradeApplyModernHUD = EditorGUILayout.Toggle("Terapkan Modern Horror HUD (Visual Only)", upgradeApplyModernHUD);
 
-        GUILayout.Space(16);
+        GUILayout.Space(12);
 
         GUI.backgroundColor = new Color(0.2f, 0.6f, 1f);
         if (GUILayout.Button($"UPGRADE & RAPIKAN SCENE '{activeScene.name}' SEKARANG", GUILayout.Height(44)))
         {
             triggerUpgradeScene = true;
+        }
+        GUI.backgroundColor = Color.white;
+
+        GUILayout.Space(12);
+        EditorGUILayout.LabelField("GENERATOR MODERN HORROR HUD (VISUAL ONLY):", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox(
+            "Mengubah tampilan HUD di scene aktif agar minimalis seperti Haunted Forest HUD:\n" +
+            "• Inventory pojok kiri atas (slot kotak gelap + panah < >, drag-and-drop tetap utuh)\n" +
+            "• Counter kertas + Gear putih di pojok kanan atas\n" +
+            "• RunButton (ring stamina tipis + badge ^ + teks %) & CrouchButton diagonal\n" +
+            "• Dual Joystick tipis & Ikon Mata tengah\n" +
+            "• 100% visual saja — tidak mengubah logic ataupun flow gameplay.",
+            MessageType.None
+        );
+        GUI.backgroundColor = new Color(0.85f, 0.55f, 0.2f);
+        if (GUILayout.Button($"✨ TERAPKAN MODERN HORROR HUD KE '{activeScene.name}'", GUILayout.Height(40)))
+        {
+            triggerApplyModernHUD = true;
         }
         GUI.backgroundColor = Color.white;
 
@@ -859,6 +892,10 @@ public class HorrorSceneCreatorWindow : EditorWindow
         }
 
         HorrorUIThemeManager.ApplyHorrorThemeToScene();
+        if (includeModernHUD)
+        {
+            HorrorModernHUDGenerator.ApplyToActiveScene(false);
+        }
 
         if (playerObj != null && SceneView.lastActiveSceneView != null)
         {
@@ -1305,7 +1342,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
             return;
         }
 
-        if (UpgradeSceneByPath(activeScene.path, upgradeBackupScene, upgradeInjectNPCInteractive, upgradeEnsureTerrain))
+        if (UpgradeSceneByPath(activeScene.path, upgradeBackupScene, upgradeInjectNPCInteractive, upgradeEnsureTerrain, upgradeApplyModernHUD))
         {
             EditorUtility.DisplayDialog("Sukses!",
                 $"Scene '{activeScene.name}' BERHASIL di-upgrade & dirapikan!\n\n" +
@@ -1316,7 +1353,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         }
     }
 
-    public static bool UpgradeSceneByPath(string scenePath, bool autoBackup = true, bool injectNPC = true, bool ensureTerrain = true)
+    public static bool UpgradeSceneByPath(string scenePath, bool autoBackup = true, bool injectNPC = true, bool ensureTerrain = true, bool applyModernHUD = false)
     {
         if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath))
         {
@@ -1586,6 +1623,10 @@ public class HorrorSceneCreatorWindow : EditorWindow
 
         // 6. Terapkan UI Horror Theme & Font
         HorrorUIThemeManager.ApplyHorrorThemeToScene();
+        if (applyModernHUD)
+        {
+            HorrorModernHUDGenerator.ApplyToActiveScene(false);
+        }
 
         // 7. Optimalkan seluruh Terrain di scene & pastikan Terrain 50x50 tersedia jika diminta
         if (ensureTerrain)
