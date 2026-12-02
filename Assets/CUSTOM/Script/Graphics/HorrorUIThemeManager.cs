@@ -153,6 +153,20 @@ public class HorrorUIThemeManager : MonoBehaviour
         SettingsLayoutController.ApplyLayoutToScene();
     }
 
+    private static bool IsUnderCanvasNamed(Transform tr, string canvasName)
+    {
+        Transform cur = tr;
+        while (cur != null)
+        {
+            if (string.Equals(cur.name, canvasName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            cur = cur.parent;
+        }
+        return false;
+    }
+
     private static void ApplyPanelsTheme()
     {
         Image[] allImages = UnityEngine.Object.FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -176,8 +190,11 @@ public class HorrorUIThemeManager : MonoBehaviour
                 continue;
             }
 
-            // Avoid altering TipText background panel so its color/alpha remains editable in the Editor
-            if (nameLower.Contains("tiptext") || parentLower.Contains("tiptext"))
+            // Avoid altering TipText, Story Prologue, or NPC Subtitle panels so they stay editable in the Editor
+            if (nameLower.Contains("tiptext") || parentLower.Contains("tiptext")
+                || IsUnderCanvasNamed(img.transform, "CANVAS_STORY_PROLOGUE")
+                || IsUnderCanvasNamed(img.transform, "CANVAS_NPC_SUBTITLE")
+                || nameLower.Contains("cutscene") || parentLower.Contains("cutscene"))
             {
                 continue;
             }
@@ -221,6 +238,13 @@ public class HorrorUIThemeManager : MonoBehaviour
 
             string nameLower = btn.gameObject.name.ToLower();
             string parentLower = btn.transform.parent != null ? btn.transform.parent.name.ToLower() : "";
+
+            // Preserve buttons inside CANVAS_NPC_SUBTITLE & CANVAS_STORY_PROLOGUE & StartCutscenePrint so they stay editable in Editor
+            if (IsUnderCanvasNamed(btn.transform, "CANVAS_STORY_PROLOGUE")
+                || IsUnderCanvasNamed(btn.transform, "CANVAS_NPC_SUBTITLE"))
+            {
+                continue;
+            }
 
             // Special handling for Mobile & HUD gameplay control / icon buttons / store links
             // Keep icons crisp white and responsive
@@ -448,34 +472,16 @@ public class HorrorUIThemeManager : MonoBehaviour
             string parentLower = txt.transform.parent != null ? txt.transform.parent.name.ToLower() : "";
             string contentLower = txt.text != null ? txt.text.ToLower() : "";
 
-            // Preserve TipText styling (color, font, shadow) as configured in the Editor
-            if (nameLower.Contains("tiptext") || parentLower.Contains("tiptext"))
+            // Preserve TipText, Story Prologue, NPC Subtitle, and Cutscene PrintText styling as configured in the Editor
+            if (nameLower.Contains("tiptext") || parentLower.Contains("tiptext")
+                || nameLower == "printtext" || nameLower.Contains("cutscene") || parentLower.Contains("cutscene")
+                || IsUnderCanvasNamed(txt.transform, "CANVAS_STORY_PROLOGUE")
+                || IsUnderCanvasNamed(txt.transform, "CANVAS_NPC_SUBTITLE"))
             {
-                continue;
-            }
-
-            // Explicitly protect PrintText & Cutscene texts with smart language font switching:
-            // English & Indonesian: Impact_Label_Reversed
-            // Japanese: CJK Fallback font (Yu Gothic / Meiryo / Arial)
-            if (nameLower == "printtext" || nameLower.Contains("cutscene"))
-            {
-                if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(txt.text))
+                if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(txt.text) && LocalizationManager.CJKFallbackFont != null)
                 {
                     txt.font = LocalizationManager.CJKFallbackFont;
                 }
-                else if (BodyHorrorFont != null)
-                {
-                    txt.font = BodyHorrorFont; // Impact_Label_Reversed
-                }
-
-                txt.color = Color.white;
-                Shadow shadow = txt.GetComponent<Shadow>();
-                if (shadow == null)
-                {
-                    shadow = txt.gameObject.AddComponent<Shadow>();
-                }
-                shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
-                shadow.effectDistance = new Vector2(1.5f, -1.5f);
                 continue;
             }
 

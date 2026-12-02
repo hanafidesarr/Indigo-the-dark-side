@@ -105,6 +105,7 @@ public class GameControll : MonoBehaviour {
     private GameObject _skipCutsceneBtn;
     private GameObject _skipTypingBtn;
     private bool _hasSkipTypingMode = false;
+    private Font _editorCutsceneFont;
 
     public static GameControll Instance { get; private set; }
     public static bool IsGameStarted { get; private set; } = false;
@@ -124,13 +125,18 @@ public class GameControll : MonoBehaviour {
     private void UpdateCutsceneFont()
     {
         if (m_cutsceneTextArea == null) return;
+        if (_editorCutsceneFont == null) _editorCutsceneFont = m_cutsceneTextArea.font;
+
         if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(m_cutsceneText))
         {
-            LocalizationManager.EnsureFontForLanguage(m_cutsceneTextArea);
+            if (LocalizationManager.CJKFallbackFont != null)
+            {
+                m_cutsceneTextArea.font = LocalizationManager.CJKFallbackFont;
+            }
         }
-        else if (HorrorUIThemeManager.BodyHorrorFont != null)
+        else if (_editorCutsceneFont != null)
         {
-            m_cutsceneTextArea.font = HorrorUIThemeManager.BodyHorrorFont;
+            m_cutsceneTextArea.font = _editorCutsceneFont;
         }
     }
 
@@ -1024,55 +1030,40 @@ public class GameControll : MonoBehaviour {
 
     public void ShowTip(int itemId, int type) /// type 0 - need item, 1 - door damaged, 2 - locked, 3 - find papers, 4 - use item, 5 - no power, 6 - picked up
     {
-        StopCoroutine(WaitForTip());
+        string tipMessage = null;
 
         if (type == 0)
+            tipMessage = LocalizationManager.Get("TIP_YOU_NEED") + GetLocalizedItemName(itemId);
+        else if (type == 1)
+            tipMessage = LocalizationManager.Get("TIP_DOOR_DAMAGED");
+        else if (type == 3)
+            tipMessage = LocalizationManager.Get("TIP_FIND_PAPERS");
+        else if (type == 4)
+            tipMessage = LocalizationManager.Get("TIP_USE") + GetLocalizedItemName(itemId);
+        else if (type == 5)
+            tipMessage = LocalizationManager.Get("TIP_NO_POWER");
+        else if (type == 6)
+            tipMessage = LocalizationManager.Get("TIP_PICKED_UP") + GetLocalizedItemName(itemId);
+
+        if (string.IsNullOrEmpty(tipMessage)) return;
+
+        // Jika UnifiedSubtitleUI tersedia (CANVAS_NPC_SUBTITLE), tampilkan di subtitle putih berantrean (FIFO)
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
         {
-            SetTipActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_YOU_NEED") + GetLocalizedItemName(itemId);
-            LocalizationManager.EnsureFontForLanguage(m_TipText);
-            StartCoroutine(WaitForTip());
+            SetTipActive(false);
+            unified.EnqueuePlayerSubtitle(tipMessage, m_TipShowTime);
+            return;
         }
 
-        if (type == 1)
+        StopCoroutine(WaitForTip());
+        SetTipActive(true);
+        if (m_TipText != null)
         {
-            SetTipActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_DOOR_DAMAGED");
+            m_TipText.text = tipMessage;
             LocalizationManager.EnsureFontForLanguage(m_TipText);
-            StartCoroutine(WaitForTip());
         }
-
-        if (type == 3)
-        {
-            SetTipActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_FIND_PAPERS");
-            LocalizationManager.EnsureFontForLanguage(m_TipText);
-            StartCoroutine(WaitForTip());
-        }
-
-        if (type == 4)
-        {
-            SetTipActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_USE") + GetLocalizedItemName(itemId);
-            LocalizationManager.EnsureFontForLanguage(m_TipText);
-            StartCoroutine(WaitForTip());
-        }
-
-        if (type == 5)
-        {
-            SetTipActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_NO_POWER");
-            LocalizationManager.EnsureFontForLanguage(m_TipText);
-            StartCoroutine(WaitForTip());
-        }
-
-        if (type == 6)
-        {
-            SetTipActive(true);
-            m_TipText.text = LocalizationManager.Get("TIP_PICKED_UP") + GetLocalizedItemName(itemId);
-            LocalizationManager.EnsureFontForLanguage(m_TipText);
-            StartCoroutine(WaitForTip());
-        }
+        StartCoroutine(WaitForTip());
     }
 
     public void ResetPlayerStates()

@@ -78,9 +78,18 @@ public class UIObjectPopup : MonoBehaviour
         {
             descriptionText.text = LocalizationManager.Get(currentDescription);
         }
-        if (playerText != null && !string.IsNullOrEmpty(currentPlayerDialog))
+        if (!string.IsNullOrEmpty(currentPlayerDialog))
         {
-            playerText.text = LocalizationManager.Get(currentPlayerDialog);
+            string localizedDialog = LocalizationManager.Get(currentPlayerDialog);
+            UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+            if (unified != null)
+            {
+                unified.UpdateInspectPlayerDialogImmediate(localizedDialog);
+            }
+            else if (playerText != null)
+            {
+                playerText.text = localizedDialog;
+            }
         }
     }
 
@@ -127,12 +136,28 @@ public class UIObjectPopup : MonoBehaviour
         StopAllCoroutines();
         StartCoroutine(FadeIn());
 
-        StartCoroutine(TypePlayerText(LocalizationManager.Get(playerDialog)));
+        string localizedPlayerDialog = LocalizationManager.Get(playerDialog);
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            if (playerText != null) playerText.gameObject.SetActive(false);
+            unified.ShowInspectPlayerDialog(localizedPlayerDialog);
+        }
+        else if (playerText != null)
+        {
+            playerText.gameObject.SetActive(true);
+            playerText.text = localizedPlayerDialog ?? "";
+        }
     }
 
     public void Hide()
     {
         isShowing = false;
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            unified.HideInspectPlayerDialog();
+        }
         StopAllCoroutines();
         StartCoroutine(FadeOut());
     }

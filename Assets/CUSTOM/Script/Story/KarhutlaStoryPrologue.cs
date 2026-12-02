@@ -880,6 +880,18 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             GameObject canvasObj = GameObject.Find("CANVAS_STORY_PROLOGUE");
             if (canvasObj == null)
             {
+                Canvas[] allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var c in allCanvases)
+                {
+                    if (c != null && c.gameObject.name == "CANVAS_STORY_PROLOGUE")
+                    {
+                        canvasObj = c.gameObject;
+                        break;
+                    }
+                }
+            }
+            if (canvasObj == null)
+            {
                 canvasObj = new GameObject("CANVAS_STORY_PROLOGUE");
                 storyCanvas = canvasObj.AddComponent<Canvas>();
                 storyCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -892,6 +904,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             else
             {
                 storyCanvas = canvasObj.GetComponent<Canvas>();
+                if (!canvasObj.activeSelf) canvasObj.SetActive(true);
             }
         }
 
@@ -943,7 +956,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // 3. Teks Misi Atas Tengah (Jelas & Tidak Bertabrakan dengan Inventory / Counter)
+        // 3. Teks Misi Atas Tengah (Hanya buat default jika belum ada di scene; jika sudah ada, pertahankan editan Editor!)
         if (objectiveText == null)
         {
             Transform objTrans = storyCanvas.transform.Find("Text_ObjectiveMisi");
@@ -953,6 +966,27 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 textObj.transform.SetParent(storyCanvas.transform, false);
                 objectiveText = textObj.AddComponent<Text>();
                 objectiveText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                objectiveText.fontSize = 36;
+                objectiveText.fontStyle = FontStyle.Bold;
+                objectiveText.alignment = TextAnchor.UpperCenter;
+                objectiveText.color = new Color(1f, 0.88f, 0.45f, 1f);
+                objectiveText.raycastTarget = false;
+
+                RectTransform rt = objectiveText.rectTransform;
+                rt.anchorMin = new Vector2(0.5f, 1f);
+                rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -64f);
+                rt.sizeDelta = new Vector2(820f, 96f);
+
+                Shadow shadow = textObj.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+                shadow.effectDistance = new Vector2(2f, -2f);
+
+                Outline outline = textObj.AddComponent<Outline>();
+                outline.effectColor = new Color(0f, 0f, 0f, 0.75f);
+                outline.effectDistance = new Vector2(1.2f, -1.2f);
+
                 textObj.SetActive(false);
             }
             else
@@ -961,59 +995,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        if (objectiveText != null)
+        // 4. Hapus Text_MonologueSubtitle lama jika masih ada (monolog player kini terpadu di UnifiedSubtitleUI / CANVAS_NPC_SUBTITLE)
+        Transform oldMonoTrans = storyCanvas.transform.Find("Text_MonologueSubtitle");
+        if (oldMonoTrans != null)
         {
-            objectiveText.fontSize = 36;
-            objectiveText.fontStyle = FontStyle.Bold;
-            objectiveText.alignment = TextAnchor.UpperCenter;
-            objectiveText.color = new Color(1f, 0.88f, 0.45f, 1f);
-            objectiveText.raycastTarget = false;
-
-            RectTransform rt = objectiveText.rectTransform;
-            rt.anchorMin = new Vector2(0.5f, 1f);
-            rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -64f);
-            rt.sizeDelta = new Vector2(820f, 96f);
-
-            Shadow shadow = objectiveText.GetComponent<Shadow>();
-            if (shadow == null) shadow = objectiveText.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
-            shadow.effectDistance = new Vector2(2f, -2f);
-
-            Outline outline = objectiveText.GetComponent<Outline>();
-            if (outline == null) outline = objectiveText.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.75f);
-            outline.effectDistance = new Vector2(1.2f, -1.2f);
-        }
-
-        // 4. Teks Monolog Subtitle Bawah Layar
-        if (monologueText == null)
-        {
-            Transform monoTrans = storyCanvas.transform.Find("Text_MonologueSubtitle");
-            if (monoTrans == null)
-            {
-                GameObject textObj = new GameObject("Text_MonologueSubtitle");
-                textObj.transform.SetParent(storyCanvas.transform, false);
-                monologueText = textObj.AddComponent<Text>();
-                monologueText.fontSize = 28;
-                monologueText.alignment = TextAnchor.MiddleCenter;
-                monologueText.color = Color.white;
-                monologueText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                Shadow shadow = textObj.AddComponent<Shadow>();
-                shadow.effectColor = Color.black;
-                shadow.effectDistance = new Vector2(2f, -2f);
-                RectTransform rt = textObj.GetComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0.1f, 0.08f);
-                rt.anchorMax = new Vector2(0.9f, 0.22f);
-                rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = Vector2.zero;
-                textObj.SetActive(false);
-            }
-            else
-            {
-                monologueText = monoTrans.GetComponent<Text>();
-            }
+            if (monologueText != null && monologueText.transform == oldMonoTrans) monologueText = null;
+            oldMonoTrans.gameObject.SetActive(false);
         }
 
         // 5. Hapus Panel Efek Tetesan Air Hujan di POV Kamera (Camera Rain Drops) jika ada
@@ -1421,6 +1408,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             monologueHideRoutine = null;
         }
 
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            unified.ShowPlayerMonologueImmediate(text);
+            return;
+        }
+
         if (monologueText != null)
         {
             monologueText.text = text;
@@ -1430,6 +1424,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     public void ShowMonologueAuto(string text, float duration)
     {
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            unified.EnqueuePlayerSubtitle(text, duration);
+            return;
+        }
+
         ShowMonologue(text);
         monologueHideRoutine = StartCoroutine(AutoHideMonologue(duration));
     }
@@ -1443,6 +1444,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void HideMonologue()
     {
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            unified.HidePlayerMonologueImmediate();
+            return;
+        }
+
         if (monologueText != null)
         {
             monologueText.text = "";

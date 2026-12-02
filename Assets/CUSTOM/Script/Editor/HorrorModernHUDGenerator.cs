@@ -20,6 +20,228 @@ public static class HorrorModernHUDGenerator
         ApplyToActiveScene(true);
     }
 
+    [MenuItem("Horror Tools/UI/Bake CANVAS_STORY_PROLOGUE & CANVAS_NPC_SUBTITLE (Visual Edit)", false, 111)]
+    public static void BakeDialogCanvasesFromMenu()
+    {
+        BakeStoryAndNpcCanvasesInActiveScene(true);
+    }
+
+    public static void BakeStoryAndNpcCanvasesInActiveScene(bool showDialog)
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid()) return;
+
+        Font defaultFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (defaultFont == null) defaultFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+        // 1. Ensure CANVAS_STORY_PROLOGUE
+        GameObject storyObj = FindCanvasByName("CANVAS_STORY_PROLOGUE");
+        if (storyObj == null)
+        {
+            storyObj = new GameObject("CANVAS_STORY_PROLOGUE", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            Undo.RegisterCreatedObjectUndo(storyObj, "Create CANVAS_STORY_PROLOGUE");
+            storyObj.layer = LayerMask.NameToLayer("UI");
+            Canvas cv = storyObj.GetComponent<Canvas>();
+            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.sortingOrder = 10;
+            CanvasScaler cs = storyObj.GetComponent<CanvasScaler>();
+            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            cs.referenceResolution = new Vector2(1920f, 1080f);
+            cs.matchWidthOrHeight = 0.5f;
+        }
+
+        CanvasGroup flashCg = EnsureOverlayPanel(storyObj.transform, "Panel_LightningFlash", Color.white);
+        CanvasGroup fadeCg = EnsureOverlayPanel(storyObj.transform, "Panel_FadeBlack", Color.black);
+        Text objText = EnsureStoryText(storyObj.transform, "Text_ObjectiveMisi", defaultFont, 36, FontStyle.Bold, TextAnchor.UpperCenter,
+            new Color(1f, 0.88f, 0.45f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -64f), new Vector2(820f, 96f), "[!] Cari tempat berteduh dari hujan badai!", true);
+
+        // Remove legacy Text_MonologueSubtitle (player monologues now use UnifiedSubtitleUI inside CANVAS_NPC_SUBTITLE)
+        Transform oldMono = storyObj.transform.Find("Text_MonologueSubtitle");
+        if (oldMono != null)
+        {
+            Undo.DestroyObjectImmediate(oldMono.gameObject);
+        }
+
+        KarhutlaStoryPrologue prologue = UnityEngine.Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        if (prologue != null)
+        {
+            Undo.RecordObject(prologue, "Wire KarhutlaStoryPrologue Canvases");
+            prologue.storyCanvas = storyObj.GetComponent<Canvas>();
+            prologue.lightningFlashPanel = flashCg;
+            prologue.fadeBlackPanel = fadeCg;
+            prologue.objectiveText = objText;
+            prologue.monologueText = null;
+            EditorUtility.SetDirty(prologue);
+        }
+
+        // 2. Ensure CANVAS_NPC_SUBTITLE
+        GameObject npcObj = FindCanvasByName("CANVAS_NPC_SUBTITLE");
+        if (npcObj == null)
+        {
+            npcObj = new GameObject("CANVAS_NPC_SUBTITLE", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            Undo.RegisterCreatedObjectUndo(npcObj, "Create CANVAS_NPC_SUBTITLE");
+            npcObj.layer = LayerMask.NameToLayer("UI");
+            Canvas cv = npcObj.GetComponent<Canvas>();
+            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.sortingOrder = 1005;
+            CanvasScaler cs = npcObj.GetComponent<CanvasScaler>();
+            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            cs.referenceResolution = new Vector2(1920f, 1080f);
+            cs.matchWidthOrHeight = 0.5f;
+        }
+
+        Transform contTr = npcObj.transform.Find("Subtitle_TextOnly_Container");
+        GameObject contObj;
+        if (contTr == null)
+        {
+            contObj = new GameObject("Subtitle_TextOnly_Container", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            Undo.RegisterCreatedObjectUndo(contObj, "Create Subtitle_TextOnly_Container");
+            contObj.transform.SetParent(npcObj.transform, false);
+            contObj.layer = LayerMask.NameToLayer("UI");
+            RectTransform rt = contObj.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.08f, 0.04f);
+            rt.anchorMax = new Vector2(0.92f, 0.32f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = Vector2.zero;
+            Image im = contObj.GetComponent<Image>();
+            im.color = new Color(0f, 0f, 0f, 0.001f);
+            im.raycastTarget = false;
+            contObj.SetActive(false);
+        }
+        else
+        {
+            contObj = contTr.gameObject;
+        }
+
+        EnsureStoryText(contObj.transform, "Text_Warga_Orange", defaultFont, 32, FontStyle.Bold, TextAnchor.LowerCenter,
+            new Color(1f, 0.58f, 0f, 1f), new Vector2(0f, 0.54f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, Vector2.zero, "Warga Desa: \"Contoh dialog warga desa...\"", true, true);
+        EnsureStoryText(contObj.transform, "Text_Player_White", defaultFont, 32, FontStyle.Normal, TextAnchor.UpperCenter,
+            Color.white, new Vector2(0f, 0.20f), new Vector2(1f, 0.52f), new Vector2(0.5f, 0.5f),
+            Vector2.zero, Vector2.zero, "\"Contoh balasan / batin player...\"", true, true);
+
+        if (contObj.transform.Find("Button_Next_Dialogue") == null)
+        {
+            GameObject btnObj = new GameObject("Button_Next_Dialogue", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            Undo.RegisterCreatedObjectUndo(btnObj, "Create Button_Next_Dialogue");
+            btnObj.transform.SetParent(contObj.transform, false);
+            btnObj.layer = LayerMask.NameToLayer("UI");
+            RectTransform brt = btnObj.GetComponent<RectTransform>();
+            brt.anchorMin = new Vector2(0.5f, 0f);
+            brt.anchorMax = new Vector2(0.5f, 0f);
+            brt.pivot = new Vector2(0.5f, 0f);
+            brt.anchoredPosition = Vector2.zero;
+            brt.sizeDelta = new Vector2(180f, 44f);
+            btnObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.65f);
+
+            EnsureStoryText(btnObj.transform, "Text_Next", defaultFont, 22, FontStyle.Bold, TextAnchor.MiddleCenter,
+                new Color(1f, 0.88f, 0.25f, 1f), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, "Next ▶", true, true);
+        }
+
+        // Attach & wire UnifiedSubtitleUI on CANVAS_NPC_SUBTITLE
+        UnifiedSubtitleUI unified = npcObj.GetComponent<UnifiedSubtitleUI>();
+        if (unified == null)
+        {
+            unified = Undo.AddComponent<UnifiedSubtitleUI>(npcObj);
+        }
+        Undo.RecordObject(unified, "Wire UnifiedSubtitleUI");
+        unified.AutoWireReferences();
+        EditorUtility.SetDirty(unified);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (showDialog)
+        {
+            EditorUtility.DisplayDialog(
+                "Dialog Canvases Ready",
+                "CANVAS_STORY_PROLOGUE dan CANVAS_NPC_SUBTITLE sudah tersedia di Hierarchy scene dan bisa langsung diedit secara visual di Unity Editor!",
+                "OK"
+            );
+        }
+    }
+
+    private static GameObject FindCanvasByName(string exactName)
+    {
+        Canvas[] all = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null && all[i].gameObject.name == exactName)
+                return all[i].gameObject;
+        }
+        return null;
+    }
+
+    private static CanvasGroup EnsureOverlayPanel(Transform parent, string name, Color color)
+    {
+        Transform tr = parent.Find(name);
+        if (tr != null)
+        {
+            CanvasGroup existingCg = tr.GetComponent<CanvasGroup>();
+            return existingCg != null ? existingCg : tr.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        GameObject obj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
+        Undo.RegisterCreatedObjectUndo(obj, "Create " + name);
+        obj.transform.SetParent(parent, false);
+        obj.layer = LayerMask.NameToLayer("UI");
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.sizeDelta = Vector2.zero;
+        Image img = obj.GetComponent<Image>();
+        img.color = color;
+        img.raycastTarget = false;
+        CanvasGroup cg = obj.GetComponent<CanvasGroup>();
+        cg.alpha = 0f;
+        cg.interactable = false;
+        cg.blocksRaycasts = false;
+        return cg;
+    }
+
+    private static Text EnsureStoryText(Transform parent, string name, Font font, int fontSize, FontStyle style,
+        TextAnchor align, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size,
+        string sampleText, bool addOutline, bool active = false)
+    {
+        Transform tr = parent.Find(name);
+        if (tr != null) return tr.GetComponent<Text>();
+
+        GameObject obj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        Undo.RegisterCreatedObjectUndo(obj, "Create " + name);
+        obj.transform.SetParent(parent, false);
+        obj.layer = LayerMask.NameToLayer("UI");
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = anchorMin;
+        rt.anchorMax = anchorMax;
+        rt.pivot = pivot;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+
+        Text txt = obj.GetComponent<Text>();
+        txt.font = font;
+        txt.fontSize = fontSize;
+        txt.fontStyle = style;
+        txt.alignment = align;
+        txt.color = color;
+        txt.text = sampleText;
+        txt.verticalOverflow = VerticalWrapMode.Overflow;
+        txt.raycastTarget = false;
+
+        Shadow sh = obj.AddComponent<Shadow>();
+        sh.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        sh.effectDistance = new Vector2(2f, -2f);
+
+        if (addOutline)
+        {
+            Outline ol = obj.AddComponent<Outline>();
+            ol.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            ol.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+
+        obj.SetActive(active);
+        return txt;
+    }
+
     public static bool ApplyToActiveScene(bool showDialog)
     {
         Scene scene = SceneManager.GetActiveScene();

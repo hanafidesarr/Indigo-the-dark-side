@@ -400,17 +400,15 @@ public static class LocalizationManager
             if (txt == null) continue;
 
             string nameLower = txt.gameObject.name.ToLower();
-            if (nameLower.Contains("printtext") || nameLower.Contains("cutscene"))
+            if (nameLower.Contains("printtext") || nameLower.Contains("cutscene")
+                || nameLower.Contains("objectivemisi") || nameLower.Contains("monologuesubtitle")
+                || nameLower.Contains("text_warga") || nameLower.Contains("text_player"))
             {
-                if (IsJapanese)
+                if (IsJapanese && ContainsCJK(txt.text))
                 {
                     EnsureFontForLanguage(txt);
                 }
-                else if (HorrorUIThemeManager.BodyHorrorFont != null)
-                {
-                    txt.font = HorrorUIThemeManager.BodyHorrorFont;
-                }
-                continue; // Do not alter cutscene printing text components or add LocalizedText
+                continue; // Preserve Editor font/styling on cutscene, prologue, and NPC dialogue texts
             }
 
             string current = txt.text?.Trim();

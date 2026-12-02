@@ -694,6 +694,18 @@ public class NPCWandererDialogue : MonoBehaviour
             GameObject canvasObj = GameObject.Find("CANVAS_NPC_SUBTITLE");
             if (canvasObj == null)
             {
+                Canvas[] allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var c in allCanvases)
+                {
+                    if (c != null && c.gameObject.name == "CANVAS_NPC_SUBTITLE")
+                    {
+                        canvasObj = c.gameObject;
+                        break;
+                    }
+                }
+            }
+            if (canvasObj == null)
+            {
                 canvasObj = new GameObject("CANVAS_NPC_SUBTITLE");
                 subtitleCanvas = canvasObj.AddComponent<Canvas>();
                 subtitleCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -724,6 +736,12 @@ public class NPCWandererDialogue : MonoBehaviour
                 if (nxtT != null)
                 {
                     nextButtonObj = nxtT.gameObject;
+                    Button nextBtn = nextButtonObj.GetComponent<Button>();
+                    if (nextBtn != null)
+                    {
+                        nextBtn.onClick.RemoveListener(AdvanceDialogue);
+                        nextBtn.onClick.AddListener(AdvanceDialogue);
+                    }
                     Transform nxtTxt = nxtT.Find("Text_Next");
                     if (nxtTxt != null) nextSubtitleText = nxtTxt.GetComponent<Text>();
                 }
@@ -918,6 +936,21 @@ public class NPCWandererDialogue : MonoBehaviour
         }
 
         EnsureSubtitleUI();
+
+        string speaker = string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName;
+        string npcFormatted = $"{speaker}: \"{line.speechText}\"";
+        string pText = CleanPlayerText(line.playerThought);
+        string playerFormatted = string.IsNullOrEmpty(pText) ? "" : $"\"{pText}\"";
+        bool isLast = (dialogues != null && currentDialogueIndex >= dialogues.Count - 1);
+        string nextLabel = isLast ? "Selesai ✕" : "Next ▶";
+
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            unified.ShowNpcDialogue(npcFormatted, playerFormatted, nextLabel, AdvanceDialogue);
+            return;
+        }
+
         if (subtitleCanvas != null && !subtitleCanvas.gameObject.activeSelf)
         {
             subtitleCanvas.gameObject.SetActive(true);
@@ -927,28 +960,22 @@ public class NPCWandererDialogue : MonoBehaviour
             subtitleContainerObj.SetActive(true);
         }
 
-        // Ukuran font dibuat sama besar (32px) agar seimbang dan mudah terbaca di mobile
+        // Pertahankan fontSize, font, warna, dan posisi yang sudah diedit user di Unity Editor
         if (npcSubtitleText != null)
         {
-            npcSubtitleText.fontSize = 32;
-            npcSubtitleText.color = npcTextColor;
-            string speaker = string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName;
-            npcSubtitleText.text = $"{speaker}: \"{line.speechText}\"";
+            npcSubtitleText.gameObject.SetActive(true);
+            npcSubtitleText.text = npcFormatted;
         }
 
         if (playerSubtitleText != null)
         {
-            playerSubtitleText.fontSize = 32;
-            playerSubtitleText.color = playerTextColor;
-            string pText = CleanPlayerText(line.playerThought);
-            // Hilangkan awalan "Player :" sehingga hanya menampilkan teks batin/jawaban langsung
-            playerSubtitleText.text = string.IsNullOrEmpty(pText) ? "" : $"\"{pText}\"";
+            playerSubtitleText.gameObject.SetActive(true);
+            playerSubtitleText.text = playerFormatted;
         }
 
         if (nextSubtitleText != null)
         {
-            bool isLast = (dialogues != null && currentDialogueIndex >= dialogues.Count - 1);
-            nextSubtitleText.text = isLast ? "Selesai ✕" : "Next ▶";
+            nextSubtitleText.text = nextLabel;
         }
         if (nextButtonObj != null && !nextButtonObj.activeSelf)
         {
@@ -981,6 +1008,14 @@ public class NPCWandererDialogue : MonoBehaviour
             StopCoroutine(pulseNextCoroutine);
             pulseNextCoroutine = null;
         }
+
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            unified.HideNpcDialogue();
+            return;
+        }
+
         if (subtitleContainerObj != null && subtitleContainerObj.activeSelf)
         {
             subtitleContainerObj.SetActive(false);
