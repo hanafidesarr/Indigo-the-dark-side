@@ -23,6 +23,7 @@ using UnityEngine.Rendering;
 ///    - Pencahayaan berganti dari Malam Badai ke Siang Hari Berasap Gambut.
 ///    - Player terbangun di desa, fade in, monolog baru & objektif desa.
 /// </summary>
+[DefaultExecutionOrder(-100)]
 public class KarhutlaStoryPrologue : MonoBehaviour
 {
     [Header("=== PLAYER REFERENCES ===")]
@@ -31,6 +32,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public Transform playerTransform;
 
     [Header("=== OBJECTS & TRIGGERS ===")]
+    [Tooltip("Cutscene Opening HT duduk di depan api unggun (gaya Fears to Fathom)")]
+    public GlobalCutsceneController openingHTCutscene;
+
+    [Tooltip("Aktifkan Opening HT otomatis setelah cutscene teks bawaan selesai")]
+    public bool enableOpeningHTCutscene = true;
+
     [Tooltip("Placeholder Shelter tempat player berteduh di awal")]
     public GameObject shelterObject;
 
@@ -70,28 +77,52 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public Text monologueText;
     public Text objectiveText;
 
+    [Header("=== BEAT 1.1: FLASHLIGHT, EVENT PERSIMPANGAN & KUNTILANAK 2D ===")]
+    [Tooltip("Objek Flashlight Item di shelter/pos (otomatis diletakkan di atas box agar mudah diambil)")]
+    public GameObject flashlightItemObject;
+
+    [Tooltip("Audio tangisan wanita lirih untuk EventStartStopTrigger persimpangan (default: female-crying-softly-268484.mp3)")]
+    public AudioClip weepingSound;
+
+    [Tooltip("Sprite Kuntilanak 2D untuk penampakan di EventStartStopTrigger persimpangan (default: Assets/CUSTOM/Image/kuntilanak-2d.png)")]
+    public Sprite distantKuntilanakSprite;
+
+    [Tooltip("EventStartStopTrigger existing: Start di persimpangan (tangisan mulai), Stop setelah gerbang (stop audio)")]
+    public EventStartStopTrigger intersectionWeepingEvent;
+
+    [Tooltip("Event Penampakan Kuntilanak 2D di dekat Rumah Warga Desa (otomatis aktif saat masuk Desa)")]
+    public GameObject villageKuntilanakEvent;
+
+    [Tooltip("Audio jumpscare Kuntilanak singkat di persimpangan hutan (default: Assets/CUSTOM/Sfx/kuntilanak (mp3cut.net).mp3)")]
+    public AudioClip villageKuntilanakSfx;
+
+    [Tooltip("Tampilkan kotak visual ungu transparan Trigger Jumpscare Kuntilanak di persimpangan hutan (memudahkan cek posisi saat testing)")]
+    public bool showKuntilanakTriggerVisual = true;
+
     [Header("=== AUDIO REFERENCES ===")]
     public AudioSource audioSource;
     public AudioClip thunderSound;
     public AudioClip rainLoopSound;
     public AudioClip landslideSound;
+    public AudioClip chainUnlockSound;
 
     [Header("=== STORY NARRATIVE TEXTS ===")]
     [TextArea(2, 4)]
-    public string monologueInitial = "Malam semakin larut... Aku harus segera menyusuri jalan setapak ini mencari jalan keluar.";
+    public string monologueInitial = "Tunggu... suara tangisan wanita dari arah Blok Timur? Jangan-jangan ada warga tersesat... Sebagai petugas aku harus memeriksanya!";
 
     [TextArea(2, 4)]
-    public string monologueStorm = "Sial! Petir dan hujan tiba-tiba turun deras sekali! Aku harus cepat mencari tempat berteduh!";
+    public string monologueStorm = "Sial! Tangisan tadi mendadak hilang, dan sekarang petir serta hujan turun deras sekali! Aku harus cepat cari tempat berteduh!";
 
     [TextArea(2, 4)]
     public string monologueCliff = "Tunggu... tanahnya amblas?! JURAANG...!! AARGH!";
 
     [TextArea(2, 4)]
-    public string monologueWakeUpVillage = "Unghh... Di mana... aku...?";
+    public string monologueWakeUpVillage = "Unghh... Di mana... aku...? Kenapa jadi siang hari...?";
 
-    public string missionObjective1 = "Susuri jalan setapak di hutan";
+    public string missionObjectiveFlashlight = "Ambil senter dinas di atas box Pos Blok 2";
+    public string missionObjective1 = "Susuri jalan setapak menuju Blok Timur";
     public string missionObjectiveStorm = "Cari tempat berteduh dari hujan badai!";
-    public string missionObjective2 = "Bangkit dari dipan dan cari pemilik rumah desa ini";
+    public string missionObjective2 = "Bangkit dari dipan dan temui warga desa ini";
 
     [Header("=== TIMING & ANIMATION SETTINGS ===")]
     public float flashDuration = 0.25f;
@@ -116,6 +147,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void Awake()
     {
+        // Pastikan teks cutscene pembuka (StartCutscenePrint) selalu sesuai cerita Petugas Perhutani Karhutla & terlokalisasi
+        GameControll gc = FindFirstObjectByType<GameControll>(FindObjectsInactive.Include);
+        if (gc != null && (string.IsNullOrEmpty(gc.m_cutsceneText) || gc.m_cutsceneText.Contains("Bandung") || gc.m_cutsceneText.Contains("classmates")))
+        {
+            gc.m_cutsceneText = "karhutla_opening_cutscene";
+        }
+
         if (RenderSettings.skybox != null && !RenderSettings.skybox.name.Contains("day") && !RenderSettings.skybox.name.Contains("Day"))
         {
             cachedNightSkybox = RenderSettings.skybox;
@@ -168,7 +206,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Zona1_Basecamp_Shelter",
             "Zona2_Tong_Pembakar_Hutan",
             "Zona3_Puncak_Jurang_Amblas",
-            "Pertigaan_Jalan_Bukit"
+            "Pertigaan_Jalan_Bukit",
+            "Cutscene_Opening_HT_Karthulia",
+            "Event_Tangisan_Persimpangan",
+            "Box_Senter_PosBlok2"
         };
         foreach (var n in hutanNames)
         {
@@ -193,12 +234,18 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Interact_Cupboard",
             "Key_School_Exit",
             "EnemyWayPoints",
-            "WinTrigger"
+            "WinTrigger",
+            "KuntiMerangkak"
         };
         foreach (var n in desaNames)
         {
-            GameObject go = GameObject.Find(n);
+            GameObject go = FindGameObjectIncludingInactive(n);
             if (go != null && !cachedDesaObjects.Contains(go)) cachedDesaObjects.Add(go);
+        }
+
+        if (villageKuntilanakEvent != null && !cachedDesaObjects.Contains(villageKuntilanakEvent))
+        {
+            cachedDesaObjects.Add(villageKuntilanakEvent);
         }
 
         // Pastikan seluruh karakter NPC masuk ke cachedDesaObjects (aktif saat di Terrain_Desa, nonaktif saat di Terrain_Hutan)
@@ -643,12 +690,33 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void Start()
     {
+        EnsureFlashlightOnBox();
+        MoveKuntiMerangkakToVillage();
+        EnsureIntersectionWeepingEvent();
+        EnsureChainUnlockAudio();
+
         bool startInHutan = playerTransform == null || playerTransform.position.x < 250f;
         SetZoneActive(startInHutan);
         if (startInHutan)
         {
             StartCoroutine(PlayPrologueSequence());
         }
+    }
+
+    private GameObject FindGameObjectIncludingInactive(string targetName)
+    {
+        GameObject active = GameObject.Find(targetName);
+        if (active != null) return active;
+
+        Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null && all[i].name == targetName)
+            {
+                return all[i].gameObject;
+            }
+        }
+        return null;
     }
 
     private void Update()
@@ -692,10 +760,23 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             audioSource = GetComponent<AudioSource>();
             if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
         }
+        if (audioSource != null)
+        {
+            audioSource.spatialBlend = 0f; // 2D penuh agar petir, longsor, & rantai terdengar jelas di mana pun player berada
+            audioSource.volume = 1f;
+            audioSource.mute = false;
+        }
 
         if (thunderSound == null) thunderSound = CreateProceduralThunderClip();
         if (rainLoopSound == null) rainLoopSound = CreateProceduralRainClip();
         if (landslideSound == null) landslideSound = CreateProceduralLandslideClip();
+#if UNITY_EDITOR
+        if (chainUnlockSound == null)
+        {
+            chainUnlockSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Interact/Doors/Unlock/door_unlock01.wav");
+        }
+#endif
+        if (chainUnlockSound == null) chainUnlockSound = CreateProceduralChainSnipClip();
 
         // Cari atau pastikan Trigger 1 (Cuaca Buruk) dengan Cube yang terlihat
         if (stormWeatherTrigger == null)
@@ -1014,20 +1095,521 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private IEnumerator PlayPrologueSequence()
     {
-        // 1. Jika ada cutscene teks pembuka yang aktif, tunggu sampai selesai
+        // 1. Jika ada cutscene teks pembuka bawaan (StartCutscenePrint), tunggu sampai selesai
         while (GameControll.Instance != null && !GameControll.IsGameStarted)
         {
             yield return null;
         }
 
-        // 2. SETELAH CUTSCENE SELESAI: Player LANGSUNG BISA DIKONTROL!
+        // 2. Jalankan Opening HT (duduk di depan api unggun + pilihan dialog 2 opsi ala Fears to Fathom)
+        if (enableOpeningHTCutscene)
+        {
+            EnsureOpeningHTCutscene();
+            if (openingHTCutscene != null)
+            {
+                openingHTCutscene.PlayCutscene();
+                while (openingHTCutscene.IsPlaying())
+                {
+                    yield return null;
+                }
+            }
+        }
+
+        // 3. SETELAH OPENING HT SELESAI: Player berdiri & LANGSUNG BISA DIKONTROL!
         SetPlayerMovementActive(true);
 
-        // Tampilkan Objektif Awal
-        ShowObjective("[!] " + missionObjective1);
+        // Pastikan Senter berada di atas Box, KuntiMerangkak dipindah ke Desa, & Event Persimpangan (Hutan) siap
+        EnsureFlashlightOnBox();
+        MoveKuntiMerangkakToVillage();
+        EnsureIntersectionWeepingEvent();
 
-        // Tampilkan Monolog Batin Pembuka sambil player berjalan bebas (auto-hide setelah 4 detik)
-        ShowMonologueAuto(monologueInitial, 4.0f);
+        // 4. BEAT 1.1: Tunggu player mengambil Senter Dinas di atas box
+        if (flashlightItemObject != null && flashlightItemObject.activeInHierarchy)
+        {
+            ShowObjective("[!] " + missionObjectiveFlashlight);
+
+            Vector3 startPos = playerTransform != null ? playerTransform.position : Vector3.zero;
+            while (!hasTriggeredStorm && flashlightItemObject != null && flashlightItemObject.activeInHierarchy)
+            {
+                if (playerTransform != null && Vector3.Distance(playerTransform.position, startPos) > 12f)
+                {
+                    break;
+                }
+                yield return null;
+            }
+        }
+
+        if (!hasTriggeredStorm)
+        {
+            ShowObjective("[!] " + missionObjective1);
+        }
+    }
+
+    public void EnsureFlashlightOnBox()
+    {
+        if (flashlightItemObject == null)
+        {
+            flashlightItemObject = GameObject.Find("Flashlight Item");
+        }
+        if (flashlightItemObject == null) return;
+
+        Transform flTransform = flashlightItemObject.transform;
+        GameObject existingBox = GameObject.Find("Box_Senter_PosBlok2");
+
+        // Hitung tinggi permukaan tanah di posisi senter
+        Vector3 flPos = flTransform.position;
+        Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
+        float groundY = activeT != null
+            ? activeT.SampleHeight(flPos) + activeT.transform.position.y
+            : flPos.y;
+
+        // Jika belum ada box atau senter masih terlalu rendah di lantai (< 0.45m di atas tanah), pasang box dan taruh senter di atasnya
+        if (existingBox == null)
+        {
+            existingBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            existingBox.name = "Box_Senter_PosBlok2";
+            existingBox.transform.SetParent(flTransform.parent != null ? flTransform.parent : transform, true);
+
+            float boxHeight = 0.78f;
+            existingBox.transform.localScale = new Vector3(0.72f, boxHeight, 0.72f);
+            existingBox.transform.position = new Vector3(flPos.x, groundY + (boxHeight * 0.5f), flPos.z);
+
+            Renderer boxRend = existingBox.GetComponent<Renderer>();
+            if (boxRend != null)
+            {
+                Shader sh = Shader.Find("Standard") ?? Shader.Find("Legacy Shaders/Diffuse");
+                Material mat = new Material(sh);
+                mat.color = new Color(0.32f, 0.22f, 0.14f, 1f);
+                boxRend.sharedMaterial = mat;
+                boxRend.shadowCastingMode = ShadowCastingMode.Off;
+                boxRend.receiveShadows = false;
+            }
+        }
+
+        if (existingBox != null)
+        {
+            float boxTopY = existingBox.transform.position.y + (existingBox.transform.localScale.y * 0.5f);
+            if (flPos.y < boxTopY - 0.02f)
+            {
+                flTransform.position = new Vector3(existingBox.transform.position.x, boxTopY + 0.08f, existingBox.transform.position.z);
+            }
+        }
+    }
+
+    public void MoveKuntiMerangkakToVillage()
+    {
+        // Bersihkan Event_Penampakan_Kuntilanak_Desa lama yang tidak terpakai (karena sprite 2D tetap di persimpangan Hutan)
+        Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == "Event_Penampakan_Kuntilanak_Desa")
+            {
+                GameObject oldDesa = allTransforms[i].gameObject;
+                cachedDesaObjects.Remove(oldDesa);
+                if (Application.isPlaying) Destroy(oldDesa);
+                else DestroyImmediate(oldDesa);
+            }
+        }
+        villageKuntilanakEvent = null;
+
+        // Cari objek 3D KuntiMerangkak di Hutan dan pindahkan ke Desa di dekat Rumah_Warga_Desa
+        GameObject kunti3D = FindGameObjectIncludingInactive("KuntiMerangkak");
+        if (kunti3D == null) return;
+
+        Vector3 targetPos = new Vector3(400f, 6.2f, 96f);
+        GameObject rumahDesa = FindGameObjectIncludingInactive("Rumah_Warga_Desa");
+        if (rumahDesa != null)
+        {
+            targetPos = new Vector3(rumahDesa.transform.position.x + 3.5f, rumahDesa.transform.position.y, rumahDesa.transform.position.z + 9f);
+        }
+
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+        if (desaT != null)
+        {
+            targetPos.y = desaT.SampleHeight(targetPos) + desaT.transform.position.y;
+        }
+
+        // Pindahkan hanya jika masih berada di area Hutan (x < 250)
+        if (kunti3D.transform.position.x < 250f)
+        {
+            UnityEngine.AI.NavMeshAgent nav = kunti3D.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (nav != null && nav.enabled)
+            {
+                nav.enabled = false;
+                kunti3D.transform.position = targetPos;
+                nav.enabled = true;
+            }
+            else
+            {
+                kunti3D.transform.position = targetPos;
+            }
+        }
+
+        cachedHutanObjects.Remove(kunti3D);
+        if (!cachedDesaObjects.Contains(kunti3D))
+        {
+            cachedDesaObjects.Add(kunti3D);
+        }
+        kunti3D.SetActive(!currentZoneIsHutan);
+    }
+
+    public EventStartStopTrigger EnsureIntersectionWeepingEvent()
+    {
+        // Pastikan selalu memakai setup terbaru (persimpangan: Tangisan + Jumpscare Kuntilanak 2D Sprite + Kamera Menengok Otomatis)
+        Transform[] allTr = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allTr.Length; i++)
+        {
+            if (allTr[i] != null && allTr[i].name == "Event_Tangisan_Persimpangan")
+            {
+                // Jika sudah punya Trigger_Start di posisi persimpangan lampu (bukan 0,0,0), punya visual MeshRenderer, dan sudah bersih tanpa sprite Kuntilanak
+                Transform existingStart = allTr[i].Find("Trigger_Start_Tangisan_Persimpangan");
+                Transform oldKunti = allTr[i].Find("Kuntilanak_2D_Persimpangan");
+                Transform oldCut = allTr[i].Find("Cutscene_Penampakan_Kuntilanak");
+                bool validExisting = existingStart != null &&
+                                     oldKunti == null && oldCut == null &&
+                                     existingStart.position.sqrMagnitude > 25f &&
+                                     existingStart.GetComponent<MeshRenderer>() != null;
+                if (validExisting)
+                {
+                    intersectionWeepingEvent = allTr[i].GetComponent<EventStartStopTrigger>();
+                    if (intersectionWeepingEvent != null)
+                    {
+                        if (intersectionWeepingEvent.player == null) intersectionWeepingEvent.player = playerTransform;
+                        MeshRenderer mr = existingStart.GetComponent<MeshRenderer>();
+                        if (mr != null) mr.enabled = showKuntilanakTriggerVisual || !Application.isPlaying;
+                        return intersectionWeepingEvent;
+                    }
+                }
+                else
+                {
+                    cachedHutanObjects.Remove(allTr[i].gameObject);
+                    if (Application.isPlaying) Destroy(allTr[i].gameObject);
+                    else DestroyImmediate(allTr[i].gameObject);
+                }
+            }
+        }
+        intersectionWeepingEvent = null;
+
+#if UNITY_EDITOR
+        if (weepingSound == null)
+        {
+            weepingSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Interact/Other/female-crying-softly-268484.mp3");
+        }
+        if (distantKuntilanakSprite == null)
+        {
+            distantKuntilanakSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CUSTOM/Image/kuntilanak-2d.png");
+            if (distantKuntilanakSprite == null)
+            {
+                Texture2D tex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CUSTOM/Image/kuntilanak-2d.png");
+                if (tex != null)
+                {
+                    distantKuntilanakSprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0f), 100f);
+                }
+            }
+        }
+        if (villageKuntilanakSfx == null)
+        {
+            villageKuntilanakSfx = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/CUSTOM/Sfx/kuntilanak (mp3cut.net).mp3");
+        }
+#endif
+
+        GameObject eventRoot = new GameObject("Event_Tangisan_Persimpangan");
+        eventRoot.transform.SetParent(transform, true);
+        intersectionWeepingEvent = eventRoot.AddComponent<EventStartStopTrigger>();
+
+        // Tentukan posisi Start (Persimpangan yang ada tiang lampunya: Lentera TIANG 1 (1)) dan Stop (Setelah Gerbang / Cube_Storm_Trigger)
+        GameObject lampPersimpangan = FindGameObjectIncludingInactive("Lentera TIANG 1 (1)");
+        if (lampPersimpangan == null) lampPersimpangan = FindGameObjectIncludingInactive("Tiang_Lentera_Pertigaan");
+
+        Vector3 startPos = lampPersimpangan != null
+            ? lampPersimpangan.transform.position
+            : (playerTransform != null ? playerTransform.position + playerTransform.forward * 14f : new Vector3(20.35f, 9.38f, 29.77f));
+
+        Vector3 stopPos = stormWeatherTrigger != null
+            ? stormWeatherTrigger.transform.position
+            : startPos + new Vector3(0f, 0f, 18f);
+
+        Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
+        if (activeT != null)
+        {
+            startPos.y = activeT.SampleHeight(startPos) + activeT.transform.position.y + 1.5f;
+            stopPos.y = activeT.SampleHeight(stopPos) + activeT.transform.position.y + 1.5f;
+        }
+
+        // 1. Trigger Start (Persimpangan Lampu) — memakai Cube dengan visual ungu transparan agar jelas terlihat!
+        GameObject startTrigObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        startTrigObj.name = "Trigger_Start_Tangisan_Persimpangan";
+        startTrigObj.transform.SetParent(eventRoot.transform, false);
+        startTrigObj.transform.position = startPos;
+        startTrigObj.transform.localScale = new Vector3(12f, 4.5f, 5f);
+        BoxCollider startCol = startTrigObj.GetComponent<BoxCollider>();
+        startCol.isTrigger = true;
+
+        MeshRenderer startMr = startTrigObj.GetComponent<MeshRenderer>();
+        if (startMr != null)
+        {
+            Shader trShader = Shader.Find("Legacy Shaders/Transparent/Diffuse") ?? Shader.Find("Standard");
+            Material trMat = new Material(trShader);
+            trMat.color = new Color(0.85f, 0.15f, 0.95f, 0.35f);
+            startMr.sharedMaterial = trMat;
+            startMr.shadowCastingMode = ShadowCastingMode.Off;
+            startMr.receiveShadows = false;
+            startMr.enabled = showKuntilanakTriggerVisual || !Application.isPlaying;
+        }
+
+        // 2. Trigger Stop (Setelah melewati gerbang)
+        GameObject stopTrigObj = new GameObject("Trigger_Stop_Tangisan_Gerbang");
+        stopTrigObj.transform.SetParent(eventRoot.transform, false);
+        stopTrigObj.transform.position = stopPos;
+        BoxCollider stopCol = stopTrigObj.AddComponent<BoxCollider>();
+        stopCol.isTrigger = true;
+        stopCol.size = new Vector3(18f, 5f, 5f);
+
+        // 3. AudioSource Tangisan Wanita Lirih (Hanya suara tangisan — tanpa sprite Kuntilanak & tanpa tarik kamera)
+        AudioSource weepSrc = eventRoot.AddComponent<AudioSource>();
+        weepSrc.playOnAwake = false;
+        weepSrc.loop = true;
+        weepSrc.spatialBlend = 0f;
+
+        // Hubungkan ke komponen EventStartStopTrigger (fitur existing!)
+        intersectionWeepingEvent.startTrigger = startCol;
+        intersectionWeepingEvent.stopTrigger = stopCol;
+        intersectionWeepingEvent.player = playerTransform;
+        intersectionWeepingEvent.triggerOnce = true;
+        intersectionWeepingEvent.eventDuration = 0f;
+        intersectionWeepingEvent.eventAudioSource = weepSrc;
+        intersectionWeepingEvent.eventAudioClip = weepingSound;
+        intersectionWeepingEvent.audioVolume = 0.65f;
+        intersectionWeepingEvent.loopAudio = true;
+        intersectionWeepingEvent.stopAudioOnStop = true;
+        intersectionWeepingEvent.objects = new List<GameObject>();
+
+        if (!cachedHutanObjects.Contains(eventRoot))
+        {
+            cachedHutanObjects.Add(eventRoot);
+        }
+
+        return intersectionWeepingEvent;
+    }
+
+    private bool hasWiredChainUnlockAudio = false;
+    private void EnsureChainUnlockAudio()
+    {
+        if (hasWiredChainUnlockAudio) return;
+        hasWiredChainUnlockAudio = true;
+
+        InteractObject[] interactables = FindObjectsByType<InteractObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < interactables.Length; i++)
+        {
+            InteractObject io = interactables[i];
+            if (io != null && io.m_itemToInteractId == 4) // Cutter pemotong rantai & gembok
+            {
+                io.Interact_Event.AddListener(() =>
+                {
+                    if (audioSource != null && chainUnlockSound != null)
+                    {
+                        audioSource.spatialBlend = 0f;
+                        audioSource.PlayOneShot(chainUnlockSound, 1.0f);
+                    }
+                });
+            }
+        }
+    }
+
+    public GlobalCutsceneController EnsureOpeningHTCutscene()
+    {
+        if (openingHTCutscene == null)
+        {
+            GameObject existing = GameObject.Find("Cutscene_Opening_HT_Karthulia");
+            if (existing != null)
+            {
+                openingHTCutscene = existing.GetComponent<GlobalCutsceneController>();
+            }
+        }
+
+        if (openingHTCutscene == null)
+        {
+            GameObject htObj = new GameObject("Cutscene_Opening_HT_Karthulia");
+            htObj.transform.SetParent(transform, true);
+            openingHTCutscene = htObj.AddComponent<GlobalCutsceneController>();
+            ConfigureDefaultOpeningHTCutscene(openingHTCutscene);
+        }
+        else
+        {
+            // Pastikan referensi inti selalu terhubung meski dibuka di runtime
+            if (openingHTCutscene.playerController == null) openingHTCutscene.playerController = playerController;
+            if (openingHTCutscene.playerCamera == null) openingHTCutscene.playerCamera = playerCamera;
+            if (openingHTCutscene.cutsceneText == null) openingHTCutscene.cutsceneText = GetOrCreateHTCutsceneText();
+            if (openingHTCutscene.audioSource == null)
+            {
+                openingHTCutscene.audioSource = openingHTCutscene.GetComponent<AudioSource>();
+                if (openingHTCutscene.audioSource == null) openingHTCutscene.audioSource = openingHTCutscene.gameObject.AddComponent<AudioSource>();
+            }
+            if (openingHTCutscene.steps == null || openingHTCutscene.steps.Count == 0)
+            {
+                ConfigureDefaultOpeningHTCutscene(openingHTCutscene);
+            }
+        }
+
+        // Beri fallback audio static HT prosedural jika belum diisi clip kustom
+        if (openingHTCutscene != null && openingHTCutscene.steps != null)
+        {
+            AudioClip staticClip = null;
+            for (int i = 0; i < openingHTCutscene.steps.Count; i++)
+            {
+                if (openingHTCutscene.steps[i] != null && openingHTCutscene.steps[i].audioClip == null && (i == 0 || i == 3))
+                {
+                    if (staticClip == null) staticClip = CreateProceduralRadioStaticClip();
+                    openingHTCutscene.steps[i].audioClip = staticClip;
+                    openingHTCutscene.steps[i].audioVolume = 0.45f;
+                }
+            }
+        }
+
+        return openingHTCutscene;
+    }
+
+    public void ConfigureDefaultOpeningHTCutscene(GlobalCutsceneController ctrl)
+    {
+        if (ctrl == null) return;
+
+        EnsurePlayerReferences();
+        EnsureUIReferences();
+
+        ctrl.playerController = playerController;
+        ctrl.playerCamera = playerCamera;
+
+        if (ctrl.mobileController == null)
+        {
+            GameObject mc = GameObject.Find("MobileControll");
+            if (mc != null) ctrl.mobileController = mc;
+        }
+
+        ctrl.cutsceneText = GetOrCreateHTCutsceneText();
+
+        AudioSource src = ctrl.GetComponent<AudioSource>();
+        if (src == null) src = ctrl.gameObject.AddComponent<AudioSource>();
+        src.playOnAwake = false;
+        ctrl.audioSource = src;
+        ctrl.stopAudioOnStart = true;
+        ctrl.playAudioOnCutsceneStart = false;
+        ctrl.fadeOutAudioOnCutsceneEnd = true;
+        ctrl.audioFadeOutDuration = 0.8f;
+
+        ctrl.lockPlayer = true;
+        ctrl.allowLookAround = true;
+        ctrl.useSeatedCameraHeight = true;
+        ctrl.seatedCameraYOffset = 0.25f;
+        ctrl.seatedTransitionDuration = 0.75f;
+        ctrl.restoreCameraAfterCutscene = false;
+        ctrl.useFade = false;
+        ctrl.defaultTypingSpeed = 0.032f;
+
+        ctrl.steps = new List<CutsceneStep>
+        {
+            new CutsceneStep
+            {
+                delay = 0.5f,
+                message = "[HT - Pos Induk]\n\"Kresek... Pos Induk memanggil Pos Blok 2... monitor, ganti.\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.032f,
+                holdDuration = 1.4f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.2f,
+                message = "[Komandan Pos]\n\"Monitor, Petugas. Laporan satelit mendeteksi anomali titik asap di Blok Timur. Posisi kamu sekarang sudah aman di pos?\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.03f,
+                hasChoices = true,
+                isChoiceReplyNpc = true,
+                choiceAText = "Siap Komandan, saya di Pos Blok 2, sedang piket di dekat api unggun.",
+                choiceAReply = "[Komandan Pos]\n\"Bagus. Jangan jauh-jauh dari pos, suhu kabut gambut malam ini sedang turun drastis.\"",
+                choiceBText = "Monitor Komandan, saya di Pos Blok 2. Tapi sinyal HP dan GPS di sini mati total.",
+                choiceBReply = "[Komandan Pos]\n\"Memang selalu begitu kalau kabut asap di Blok Timur mulai naik.\"",
+                choiceReplyHoldDuration = 2.4f,
+                holdDuration = 0.2f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.2f,
+                message = "[Komandan Pos]\n\"Dengar baik-baik... cek Blok Timur dari kejauhan saja. Gerbang besinya sudah dirantai sejak kebakaran besar tahun 1997. Kalau kamu dengar suara orang menangis dari sana, jangan pernah masuk.\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.028f,
+                hasChoices = true,
+                isChoiceReplyNpc = true,
+                choiceAText = "Suara menangis? Jangan-jangan ada warga tersesat di sekitar titik asap, Komandan?",
+                choiceAReply = "[Komandan Pos]\n\"Tidak ada warga di sana sejak tragedi 97! Desa itu sudah habis terbakar. Pokoknya jangan— [KRESEK!]\"",
+                choiceBText = "Siap Komandan, saya hanya pantau dari luar gerbang dan tetap di pos.",
+                choiceBReply = "[Komandan Pos]\n\"Bagus. Selalu bawa senter dinasmu saat mengecek sekitar, jangan sampai— [KRESEK!]\"",
+                choiceReplyHoldDuration = 2.6f,
+                holdDuration = 0.2f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.1f,
+                message = "[HT - Sinyal Terputus]\n\"KRESEK KERAS... BEEP...\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.025f,
+                holdDuration = 1.6f,
+                stopAudio = true,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.2f,
+                message = "Sial, HT-nya putus... Aku harus ambil senter dinas di atas box pos dulu untuk cek arah Blok Timur.",
+                isNpcSpeaker = false,
+                typingSpeed = 0.032f,
+                holdDuration = 2.0f,
+                clearText = true
+            }
+        };
+    }
+
+    private Text GetOrCreateHTCutsceneText()
+    {
+        EnsureUIReferences();
+        if (storyCanvas == null) return null;
+
+        Transform existing = storyCanvas.transform.Find("Text_HT_CutsceneSubtitle");
+        if (existing != null)
+        {
+            Text existingText = existing.GetComponent<Text>();
+            if (existingText != null) return existingText;
+        }
+
+        GameObject txtObj = new GameObject("Text_HT_CutsceneSubtitle");
+        txtObj.transform.SetParent(storyCanvas.transform, false);
+
+        Text txt = txtObj.AddComponent<Text>();
+        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        txt.fontSize = 32;
+        txt.fontStyle = FontStyle.Bold;
+        txt.alignment = TextAnchor.LowerCenter;
+        txt.color = new Color(1f, 0.96f, 0.88f, 1f);
+        txt.raycastTarget = false;
+
+        RectTransform rt = txt.rectTransform;
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, 68f);
+        rt.sizeDelta = new Vector2(1480f, 160f);
+
+        Shadow shadow = txtObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        shadow.effectDistance = new Vector2(2f, -2f);
+
+        Outline outline = txtObj.AddComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        outline.effectDistance = new Vector2(1.4f, -1.4f);
+
+        txtObj.SetActive(false);
+        return txt;
     }
 
     /// <summary>
@@ -1047,9 +1629,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         // 1. Kilatan Petir Terang
         yield return StartCoroutine(DoLightningFlash());
 
-        // 2. Suara Guntur Menggelegar
+        // 2. Suara Guntur Menggelegar (2D penuh agar selalu terdengar lantang)
+        if (thunderSound == null) thunderSound = CreateProceduralThunderClip();
         if (thunderSound != null && audioSource != null)
         {
+            audioSource.spatialBlend = 0f;
+            audioSource.volume = 1f;
             audioSource.PlayOneShot(thunderSound, 1.0f);
         }
 
@@ -1322,6 +1907,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         yield return StartCoroutine(FadeBlack(0.50f, 0f, 1.8f)); // Terbuka jernih sempurna!
         yield return camRiseRoutine;
 
+        // Bersihkan monolog manual ("Kepalaku sakit sekali...") agar teks berikutnya otomatis hilang setelah beberapa detik
+        HideMonologue();
         ShowMonologueAuto("Seseorang pasti telah menolongku dari jurang itu... Aku harus mencari tahu.", 4.5f);
 
         // 9. Buka kontrol kembali secara lembut & tampilkan objektif baru
@@ -1402,6 +1989,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void ShowMonologue(string text)
     {
+        string localized = LocalizationManager.Get(text);
         if (monologueHideRoutine != null)
         {
             StopCoroutine(monologueHideRoutine);
@@ -1411,27 +1999,29 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
         if (unified != null)
         {
-            unified.ShowPlayerMonologueImmediate(text);
+            unified.ShowPlayerMonologueImmediate(localized);
             return;
         }
 
         if (monologueText != null)
         {
-            monologueText.text = text;
+            monologueText.text = localized;
             monologueText.gameObject.SetActive(true);
         }
     }
 
     public void ShowMonologueAuto(string text, float duration)
     {
+        string localized = LocalizationManager.Get(text);
         UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
         if (unified != null)
         {
-            unified.EnqueuePlayerSubtitle(text, duration);
+            unified.HidePlayerMonologueImmediate();
+            unified.EnqueuePlayerSubtitle(localized, duration);
             return;
         }
 
-        ShowMonologue(text);
+        ShowMonologue(localized);
         monologueHideRoutine = StartCoroutine(AutoHideMonologue(duration));
     }
 
@@ -1462,7 +2052,16 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (objectiveText != null)
         {
-            objectiveText.text = text;
+            string localized = text;
+            if (!string.IsNullOrEmpty(text) && text.StartsWith("[!] "))
+            {
+                localized = "[!] " + LocalizationManager.Get(text.Substring(4));
+            }
+            else if (!string.IsNullOrEmpty(text))
+            {
+                localized = LocalizationManager.Get(text);
+            }
+            objectiveText.text = localized;
             objectiveText.gameObject.SetActive(true);
         }
     }
@@ -1470,8 +2069,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     #region Procedural Audio Generators
     private AudioClip CreateProceduralThunderClip()
     {
-        int sampleRate = 8000;
-        int lengthSamples = sampleRate * 2; // 2 seconds @ 8kHz (ringan & instan di CPU mobile)
+        int sampleRate = 22050;
+        int lengthSamples = (int)(sampleRate * 3.2f);
         float[] samples = new float[lengthSamples];
 
         System.Random rnd = new System.Random(42);
@@ -1481,27 +2080,40 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             float t = (float)i / sampleRate;
             float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+            lowPass = Mathf.Lerp(lowPass, white, 0.08f);
 
-            // Filter frekuensi rendah (gemuruh guntur)
-            lowPass = Mathf.Lerp(lowPass, white, 0.14f);
+            // Sambaran tajam awal (crack) + gemuruh guntur panjang (boom)
+            float crack = (t < 0.22f) ? white * Mathf.Exp(-t * 14f) * 0.95f : 0f;
+            float boomEnv = (t < 0.12f) ? (t / 0.12f) : Mathf.Exp(-(t - 0.12f) * 1.15f);
+            float rumble = 0.72f + 0.28f * Mathf.Sin(t * 18f);
+            float boom = lowPass * boomEnv * rumble * 2.4f;
 
-            // Envelope: Ledakan tajam awal lalu meluruh bergelombang
-            float env = 0f;
-            if (t < 0.15f)
-            {
-                env = t / 0.15f * 1.0f;
-            }
-            else
-            {
-                float decay = Mathf.Exp(-(t - 0.15f) * 1.4f);
-                float rumble = 0.7f + 0.3f * Mathf.Sin(t * 14f);
-                env = decay * rumble;
-            }
-
-            samples[i] = Mathf.Clamp(lowPass * env * 1.4f, -1f, 1f);
+            samples[i] = Mathf.Clamp(crack + boom, -1f, 1f);
         }
 
         AudioClip clip = AudioClip.Create("ProceduralThunder", lengthSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateProceduralChainSnipClip()
+    {
+        int sampleRate = 22050;
+        int lengthSamples = (int)(sampleRate * 0.65f);
+        float[] samples = new float[lengthSamples];
+
+        System.Random rnd = new System.Random(313);
+        for (int i = 0; i < lengthSamples; i++)
+        {
+            float t = (float)i / sampleRate;
+            float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+            // Bunyi jepretan besi tajam + denting gembok jatuh
+            float snip = (t < 0.08f) ? (white * 0.6f + Mathf.Sin(2f * Mathf.PI * 2400f * t) * 0.5f) * Mathf.Exp(-t * 35f) : 0f;
+            float clank = (t > 0.16f) ? (Mathf.Sin(2f * Mathf.PI * 620f * t) * 0.45f + Mathf.Sin(2f * Mathf.PI * 1380f * t) * 0.35f) * Mathf.Exp(-(t - 0.16f) * 8f) : 0f;
+            samples[i] = Mathf.Clamp((snip + clank) * 1.1f, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("ProceduralChainSnip", lengthSamples, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
     }
@@ -1550,6 +2162,37 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         AudioClip clip = AudioClip.Create("ProceduralLandslide", lengthSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private AudioClip CreateProceduralRadioStaticClip()
+    {
+        int sampleRate = 8000;
+        int lengthSamples = (int)(sampleRate * 0.85f);
+        float[] samples = new float[lengthSamples];
+
+        System.Random rnd = new System.Random(707);
+        float prev = 0f;
+
+        for (int i = 0; i < lengthSamples; i++)
+        {
+            float t = (float)i / sampleRate;
+            float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+            // Band-pass kasar seperti static walkie-talkie
+            float highPass = white - prev * 0.65f;
+            prev = white;
+
+            float env = 1f;
+            if (t < 0.06f) env = t / 0.06f;
+            else if (t > 0.72f) env = Mathf.Max(0f, (0.85f - t) / 0.13f);
+
+            // Nada squelch beep singkat di akhir sinyal HT
+            float beep = (t > 0.64f && t < 0.76f) ? Mathf.Sin(2f * Mathf.PI * 1150f * t) * 0.35f : 0f;
+            samples[i] = Mathf.Clamp((highPass * 0.32f + beep) * env, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("ProceduralRadioStatic", lengthSamples, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
     }

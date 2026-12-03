@@ -9,6 +9,7 @@
 - **Project origin:** The project is based on the purchased **Eyes of Horror - Mobile Game Template** from the Unity Asset Store, extended with custom Indonesian horror systems in `Assets/CUSTOM/`.
 - **Important:** Nightmare Side Nusantara is an existing production game project with working template systems plus custom systems. It is **not** a greenfield Unity project.
 - **Autonomous Execution Mandate:** The user has explicitly commanded: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*. Execute fixes, optimizations, and cleanups autonomously without asking repetitive confirmation questions. Keep changes focused strictly on the requested scene/object.
+- **Consultative Multiple-Choice Protocol (Wajib):** Kapan pun AI membutuhkan konfirmasi desain, klarifikasi kebutuhan, atau ingin menawarkan ide/rekomendasi baru yang bagus kepada user, **WAJIB ajukan pertanyaan dalam format pilihan ganda terstruktur** dengan opsi **(Rekomendasi)** di urutan pertama, sehingga user dapat langsung memilih angka/opsi dengan cepat tanpa harus mengetik panjang. Begitu user memilih opsi, langsung eksekusi tanpa bertanya ulang.
 
 Before making changes, read the relevant documents in `docs/` and inspect the actual Unity scene/prefab/script references involved in the requested change.
 

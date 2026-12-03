@@ -93,6 +93,14 @@ Sebelum memasang fitur ini, pastikan elemen berikut sudah tersedia di Scene:
 | `fadeCanvasGroup` | `CanvasGroup` | `null` | Opsional *(Wajib jika `useFade = true`)* | Panel `CanvasGroup` untuk efek Fade In (awal cutscene) dan Fade Out (akhir cutscene). Contoh: `FadePanel`. |
 | `cutsceneText` | `UnityEngine.UI.Text` | `null` | Opsional *(Wajib jika step pakai teks)* | Komponen UI `Text` untuk menampilkan narasi/subtitle dari setiap `CutsceneStep`. Contoh: `CutsceneSubtitleText`. |
 | `lockPlayer` | `bool` | `true` | Opsional | Jika `true`, mengunci input & menghentikan lari `playerController` selama cutscene berlangsung. |
+| `allowLookAround` | `bool` | `false` | Opsional | Jika `true` bersama `lockPlayer`, hanya mengunci jalan (`PlayerController.lockMovementOnly = true`), tetapi pemain tetap bebas menoleh kanan-kiri (mode duduk ala *Fears to Fathom*, mendukung mouse Desktop & swipe layar Mobile). |
+| `useSeatedCameraHeight` | `bool` | `false` | Opsional | Jika `true`, menurunkan tinggi lokal Y kamera secara halus saat cutscene dimulai dan mengangkatnya kembali ke posisi berdiri saat cutscene selesai. |
+| `seatedCameraYOffset` | `float` | `0.25f` | Opsional | Tinggi lokal Y kamera saat posisi duduk. |
+| `seatedTransitionDuration` | `float` | `0.8f` | Opsional | Durasi (detik) transisi duduk ↔ berdiri. |
+| `choicePanelContainer` | `GameObject` | `null` | Opsional | Panel container 2 tombol pilihan dialog. Jika dikosongkan, sistem otomatis membuatnya saat runtime di Canvas cutscene. |
+| `choiceAButton` / `choiceBButton` | `Button` | `null` | Opsional | Tombol UI Pilihan A & B (opsional; otomatis dibuat jika kosong). |
+| `choiceAButtonText` / `choiceBButtonText` | `Text` | `null` | Opsional | Label teks untuk tombol Pilihan A & B. |
+| `choiceSelectAudio` | `AudioClip` | `null` | Opsional | Audio klik opsional saat pemain memilih salah satu opsi dialog. |
 | `useFade` | `bool` | `false` | Opsional | Jika `true`, layar akan fade ke hitam (`0 → 1`) sebelum step pertama dan fade kembali (`1 → 0`) setelah spawn/restore selesai. |
 | `fadeDuration` | `float` | `0.5f` | Opsional | Durasi (detik) Fade In dan Fade Out utama. Contoh: `0.8`. |
 | `defaultTypingSpeed` | `float` | `0.05f` | Opsional | Kecepatan ketik default (detik per karakter) bila `CutsceneStep.typingSpeed <= 0`. Contoh: `0.04`. |
@@ -162,6 +170,10 @@ Urutan eksekusi di dalam satu `CutsceneStep`:
 | `smoothBlink` | `bool` | `true` | Opsional | Jika `true`, transisi alpha halus (`SmoothStep`); jika `false`, alpha langsung `1` lalu `0` secara instan. |
 | `objectsToShow` | `List<GameObject>` | `[]` | Opsional | Daftar GameObject yang di-`SetActive(true)` tepat saat mata tertutup penuh. *(Hanya berjalan bila `useBlink = true` dan `eyeBlinkOverlay != null`!)* |
 | `objectsToHide` | `List<GameObject>` | `[]` | Opsional | Daftar GameObject yang di-`SetActive(false)` tepat saat mata tertutup penuh. *(Hanya berjalan bila `useBlink = true` dan `eyeBlinkOverlay != null`!)* |
+| `hasChoices` | `bool` | `false` | Opsional | Jika `true`, menampilkan 2 tombol pilihan dialog setelah `message` selesai diketik (mendukung klik mouse, tap Mobile, dan tombol keyboard `1`/`2`). |
+| `choiceAText` / `choiceBText` | `string` | `""` | Wajib *(jika `hasChoices = true`)* | Teks tombol Pilihan A dan Pilihan B (mendukung `LocalizationManager`). |
+| `choiceAReply` / `choiceBReply` | `string` | `""` | Opsional | Teks balasan yang diketik setelah pemain memilih Pilihan A atau B. |
+| `choiceReplyHoldDuration` | `float` | `2.5f` | Opsional | Lama (detik) teks balasan pilihan ditahan sebelum lanjut ke step berikutnya. |
 | `holdDuration` | `float` | `0f` | Opsional | Durasi (detik) menahan step setelah teks & blink selesai sebelum lanjut ke `stopAudio`/`clearText` dan step berikutnya. |
 
 ---

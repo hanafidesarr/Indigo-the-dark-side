@@ -75,6 +75,26 @@ public class GlobalCutsceneController : MonoBehaviour
     [Tooltip("Jika aktif, player tidak dapat bergerak selama cutscene.")]
     public bool lockPlayer = true;
 
+    [Tooltip("Jika aktif bersama lockPlayer, player tidak bisa jalan tetapi tetap bebas menoleh kanan-kiri (mode duduk ala Fears to Fathom).")]
+    public bool allowLookAround = false;
+
+    [Tooltip("Jika aktif, kamera diturunkan halus seperti posisi duduk di awal cutscene dan terangkat berdiri saat selesai.")]
+    public bool useSeatedCameraHeight = false;
+
+    [Tooltip("Tinggi lokal Y kamera saat duduk (dibanding posisi berdiri normal).")]
+    public float seatedCameraYOffset = 0.25f;
+
+    [Tooltip("Durasi transisi kamera duduk <-> berdiri (detik).")]
+    public float seatedTransitionDuration = 0.8f;
+
+    [Header("DIALOGUE CHOICES UI (OPSIONAL — AUTO-CREATE JIKA KOSONG)")]
+    public GameObject choicePanelContainer;
+    public Button choiceAButton;
+    public Button choiceBButton;
+    public Text choiceAButtonText;
+    public Text choiceBButtonText;
+    public AudioClip choiceSelectAudio;
+
 
     // =========================================================
     // FADE
@@ -99,6 +119,12 @@ public class GlobalCutsceneController : MonoBehaviour
         "Typing speed default jika Step tidak memiliki speed sendiri."
     )]
     public float defaultTypingSpeed = 0.05f;
+
+    [Tooltip("Warna teks lawan bicara / NPC / Petugas (default: Kuning Jeruk / Oranye, sama dengan sistem NPC).")]
+    public Color npcTextColor = new Color(1f, 0.58f, 0.0f, 1f);
+
+    [Tooltip("Warna teks monolog / ucapan Player (default: Putih).")]
+    public Color playerTextColor = Color.white;
 
 
     // =========================================================
@@ -247,7 +273,9 @@ public class GlobalCutsceneController : MonoBehaviour
     private bool isPlaying = false;
 
     private Quaternion originalCameraRotation;
+    private Vector3 originalCameraLocalPosition;
     private Font defaultCutsceneFont;
+    private int selectedChoiceIndex = -1;
 
 
     // =========================================================
@@ -371,6 +399,8 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             originalCameraRotation =
                 playerCamera.transform.rotation;
+            originalCameraLocalPosition =
+                playerCamera.transform.localPosition;
         }
 
 
@@ -386,7 +416,16 @@ public class GlobalCutsceneController : MonoBehaviour
         if (lockPlayer &&
             playerController != null)
         {
-            playerController.locked = true;
+            if (allowLookAround)
+            {
+                playerController.locked = false;
+                playerController.lockMovementOnly = true;
+            }
+            else
+            {
+                playerController.locked = true;
+                playerController.lockMovementOnly = false;
+            }
 
             playerController.m_running = false;
 
@@ -394,6 +433,13 @@ public class GlobalCutsceneController : MonoBehaviour
             {
                 playerController.m_runArrownImage.SetActive(false);
             }
+        }
+
+        if (useSeatedCameraHeight && playerCamera != null)
+        {
+            yield return StartCoroutine(
+                TransitionCameraLocalY(seatedCameraYOffset, seatedTransitionDuration)
+            );
         }
 
 
@@ -457,10 +503,26 @@ public class GlobalCutsceneController : MonoBehaviour
 
 
         // =====================================================
+        // STAND UP CAMERA (IF SEATED)
+        // =====================================================
+
+        if (useSeatedCameraHeight && playerCamera != null)
+        {
+            float standY = playerController != null && playerController.cameraNormalOffset != 0f
+                ? playerController.cameraNormalOffset
+                : originalCameraLocalPosition.y;
+            yield return StartCoroutine(
+                TransitionCameraLocalY(standY, seatedTransitionDuration)
+            );
+        }
+
+
+        // =====================================================
         // RESTORE CAMERA
         // =====================================================
 
         if (restoreCameraAfterCutscene &&
+            !allowLookAround &&
             playerCamera != null)
         {
             yield return StartCoroutine(
@@ -518,6 +580,12 @@ public class GlobalCutsceneController : MonoBehaviour
         if (lockPlayer && playerController != null)
         {
             playerController.locked = false;
+            playerController.lockMovementOnly = false;
+        }
+
+        if (choicePanelContainer != null)
+        {
+            choicePanelContainer.SetActive(false);
         }
 
         if (GameControll.Instance != null)
@@ -618,6 +686,7 @@ public class GlobalCutsceneController : MonoBehaviour
             cutsceneText != null)
         {
             cutsceneText.gameObject.SetActive(true);
+            cutsceneText.color = step.isNpcSpeaker ? npcTextColor : playerTextColor;
 
             float typingSpeed =
                 step.typingSpeed > 0f
@@ -641,6 +710,18 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             yield return StartCoroutine(
                 ExecuteBlink(step)
+            );
+        }
+
+
+        // =====================================================
+        // DIALOGUE CHOICES (2 OPSI ALA FEARS TO FATHOM)
+        // =====================================================
+
+        if (step.hasChoices)
+        {
+            yield return StartCoroutine(
+                ExecuteStepChoices(step)
             );
         }
 
@@ -1296,10 +1377,27 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             LocalizationManager.EnsureFontForLanguage(cutsceneText, defaultCutsceneFont);
         }
+        cutsceneText.supportRichText = true;
         cutsceneText.text = "";
 
+        string headerPrefix = "";
+        string bodyToType = message ?? "";
 
-        foreach (char c in message)
+        // Jika diawali "[Nama Lawan Bicara]\n...", tampilkan header nama berwarna PUTIH di baris atas
+        if (bodyToType.StartsWith("["))
+        {
+            int newlineIdx = bodyToType.IndexOf('\n');
+            int closeBracketIdx = bodyToType.IndexOf(']');
+            if (closeBracketIdx > 0 && newlineIdx == closeBracketIdx + 1)
+            {
+                string speakerTag = bodyToType.Substring(0, closeBracketIdx + 1);
+                headerPrefix = "<color=#FFFFFF>" + speakerTag + "</color>\n";
+                bodyToType = bodyToType.Substring(newlineIdx + 1);
+                cutsceneText.text = headerPrefix;
+            }
+        }
+
+        foreach (char c in bodyToType)
         {
             cutsceneText.text += c;
 
@@ -1517,6 +1615,214 @@ public class GlobalCutsceneController : MonoBehaviour
             rootCanvasGlobal.gameObject.SetActive(false);
         }
     }
+
+    // =========================================================
+    // SEATED CAMERA HEIGHT TRANSITION
+    // =========================================================
+
+    private IEnumerator TransitionCameraLocalY(float targetY, float duration)
+    {
+        if (playerCamera == null) yield break;
+
+        Vector3 startPos = playerCamera.transform.localPosition;
+        Vector3 endPos = new Vector3(startPos.x, targetY, startPos.z);
+
+        if (duration <= 0f)
+        {
+            playerCamera.transform.localPosition = endPos;
+            yield break;
+        }
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            playerCamera.transform.localPosition = Vector3.Lerp(startPos, endPos, t);
+            yield return null;
+        }
+
+        playerCamera.transform.localPosition = endPos;
+    }
+
+    // =========================================================
+    // DIALOGUE CHOICES (2 OPSI)
+    // =========================================================
+
+    private void EnsureChoiceUI()
+    {
+        if (choicePanelContainer != null && choiceAButton != null && choiceBButton != null)
+        {
+            if (choiceAButtonText == null) choiceAButtonText = choiceAButton.GetComponentInChildren<Text>(true);
+            if (choiceBButtonText == null) choiceBButtonText = choiceBButton.GetComponentInChildren<Text>(true);
+            return;
+        }
+
+        Canvas targetCanvas = cutsceneText != null ? cutsceneText.GetComponentInParent<Canvas>() : null;
+        if (targetCanvas == null)
+        {
+            GameObject cObj = new GameObject("CANVAS_CUTSCENE_CHOICES");
+            targetCanvas = cObj.AddComponent<Canvas>();
+            targetCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            targetCanvas.sortingOrder = 55;
+            CanvasScaler scaler = cObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            cObj.AddComponent<GraphicRaycaster>();
+        }
+        else if (targetCanvas.GetComponent<GraphicRaycaster>() == null)
+        {
+            targetCanvas.gameObject.AddComponent<GraphicRaycaster>();
+        }
+
+        GameObject panel = new GameObject("Panel_CutsceneChoices");
+        panel.transform.SetParent(targetCanvas.transform, false);
+        RectTransform panelRt = panel.AddComponent<RectTransform>();
+        panelRt.anchorMin = new Vector2(0.5f, 0f);
+        panelRt.anchorMax = new Vector2(0.5f, 0f);
+        panelRt.pivot = new Vector2(0.5f, 0f);
+        panelRt.anchoredPosition = new Vector2(0f, 250f);
+        panelRt.sizeDelta = new Vector2(1260f, 216f);
+
+        VerticalLayoutGroup vlg = panel.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 18f;
+        vlg.childAlignment = TextAnchor.MiddleCenter;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = false;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+
+        choiceAButton = CreateChoiceButton(panel.transform, "Button_ChoiceA", out choiceAButtonText);
+        choiceBButton = CreateChoiceButton(panel.transform, "Button_ChoiceB", out choiceBButtonText);
+        choicePanelContainer = panel;
+        choicePanelContainer.SetActive(false);
+    }
+
+    private Button CreateChoiceButton(Transform parent, string objName, out Text labelText)
+    {
+        GameObject btnObj = new GameObject(objName);
+        btnObj.transform.SetParent(parent, false);
+
+        RectTransform rt = btnObj.AddComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(1220f, 96f);
+
+        Image bg = btnObj.AddComponent<Image>();
+        bg.color = new Color(0.06f, 0.06f, 0.08f, 0.88f);
+
+        Outline border = btnObj.AddComponent<Outline>();
+        border.effectColor = new Color(0.95f, 0.72f, 0.25f, 0.85f);
+        border.effectDistance = new Vector2(2f, -2f);
+
+        Button btn = btnObj.AddComponent<Button>();
+        ColorBlock colors = btn.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1f, 0.92f, 0.72f, 1f);
+        colors.pressedColor = new Color(0.85f, 0.65f, 0.25f, 1f);
+        btn.colors = colors;
+
+        GameObject txtObj = new GameObject("Label");
+        txtObj.transform.SetParent(btnObj.transform, false);
+        RectTransform txtRt = txtObj.AddComponent<RectTransform>();
+        txtRt.anchorMin = Vector2.zero;
+        txtRt.anchorMax = Vector2.one;
+        txtRt.offsetMin = new Vector2(24f, 6f);
+        txtRt.offsetMax = new Vector2(-24f, -6f);
+
+        labelText = txtObj.AddComponent<Text>();
+        labelText.font = defaultCutsceneFont != null ? defaultCutsceneFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        labelText.fontSize = 32;
+        labelText.fontStyle = FontStyle.Bold;
+        labelText.alignment = TextAnchor.MiddleLeft;
+        labelText.color = new Color(0.98f, 0.96f, 0.90f, 1f);
+        labelText.raycastTarget = false;
+
+        Shadow shadow = txtObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+
+        return btn;
+    }
+
+    private IEnumerator ExecuteStepChoices(CutsceneStep step)
+    {
+        EnsureChoiceUI();
+        if (choicePanelContainer == null || choiceAButton == null || choiceBButton == null)
+            yield break;
+
+        selectedChoiceIndex = -1;
+
+        string textA = LocalizationManager.Get(string.IsNullOrEmpty(step.choiceAText) ? "Pilihan 1" : step.choiceAText);
+        bool hasChoiceB = !string.IsNullOrEmpty(step.choiceBText);
+        string textB = hasChoiceB ? LocalizationManager.Get(step.choiceBText) : "";
+
+        if (choiceAButtonText != null) choiceAButtonText.text = "[1]  " + textA;
+        if (choiceBButtonText != null) choiceBButtonText.text = hasChoiceB ? "[2]  " + textB : "";
+
+        choiceAButton.gameObject.SetActive(true);
+        choiceBButton.gameObject.SetActive(hasChoiceB);
+
+        choiceAButton.onClick.RemoveAllListeners();
+        choiceBButton.onClick.RemoveAllListeners();
+        choiceAButton.onClick.AddListener(() => { selectedChoiceIndex = 0; });
+        if (hasChoiceB) choiceBButton.onClick.AddListener(() => { selectedChoiceIndex = 1; });
+
+        CursorLockMode prevLock = Cursor.lockState;
+        bool prevVisible = Cursor.visible;
+        bool wasLookAround = allowLookAround && playerController != null;
+
+        // Buka kursor di Desktop agar tombol pilihan mudah diklik
+        if (!Application.isMobilePlatform)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            if (wasLookAround) playerController.locked = true;
+        }
+
+        choicePanelContainer.SetActive(true);
+
+        while (selectedChoiceIndex < 0)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                selectedChoiceIndex = 0;
+            else if (hasChoiceB && (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)))
+                selectedChoiceIndex = 1;
+
+            yield return null;
+        }
+
+        choicePanelContainer.SetActive(false);
+
+        if (choiceSelectAudio != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(choiceSelectAudio, 0.85f);
+        }
+
+        if (!Application.isMobilePlatform)
+        {
+            Cursor.lockState = prevLock;
+            Cursor.visible = prevVisible;
+            if (wasLookAround)
+            {
+                playerController.locked = false;
+                playerController.lockMovementOnly = true;
+            }
+        }
+
+        string reply = selectedChoiceIndex == 0 ? step.choiceAReply : step.choiceBReply;
+        if (!string.IsNullOrEmpty(reply) && cutsceneText != null)
+        {
+            cutsceneText.gameObject.SetActive(true);
+            cutsceneText.color = step.isChoiceReplyNpc ? npcTextColor : playerTextColor;
+            float typingSpeed = step.typingSpeed > 0f ? step.typingSpeed : defaultTypingSpeed;
+            yield return StartCoroutine(TypeText(LocalizationManager.Get(reply), typingSpeed));
+
+            if (step.choiceReplyHoldDuration > 0f)
+            {
+                yield return new WaitForSeconds(step.choiceReplyHoldDuration);
+            }
+        }
+    }
 }
 
 
@@ -1587,6 +1893,9 @@ public class CutsceneStep
     [TextArea(2, 5)]
     public string message;
 
+    [Tooltip("Centang jika pesan Step ini diucapkan oleh lawan bicara / Petugas / NPC (warna Oranye). Kosongkan untuk teks Player (warna Putih).")]
+    public bool isNpcSpeaker = false;
+
     [Tooltip("Kecepatan typing text.")]
     public float typingSpeed = 0.05f;
 
@@ -1640,6 +1949,36 @@ public class CutsceneStep
     )]
     public List<GameObject> objectsToHide =
         new List<GameObject>();
+
+
+    // =========================================================
+    // DIALOGUE CHOICES (2 OPSI)
+    // =========================================================
+
+    [Header("DIALOGUE CHOICES (2 OPSI)")]
+
+    [Tooltip("Aktifkan 2 tombol pilihan dialog setelah pesan Step ini selesai diketik.")]
+    public bool hasChoices = false;
+
+    [Tooltip("Teks tombol Pilihan A.")]
+    public string choiceAText = "";
+
+    [Tooltip("Balasan teks jika pemain memilih Pilihan A.")]
+    [TextArea(2, 4)]
+    public string choiceAReply = "";
+
+    [Tooltip("Teks tombol Pilihan B.")]
+    public string choiceBText = "";
+
+    [Tooltip("Balasan teks jika pemain memilih Pilihan B.")]
+    [TextArea(2, 4)]
+    public string choiceBReply = "";
+
+    [Tooltip("Lama (detik) balasan pilihan ditahan sebelum lanjut ke Step berikutnya.")]
+    public float choiceReplyHoldDuration = 2.5f;
+
+    [Tooltip("Centang jika balasan pilihan (choiceAReply/choiceBReply) diucapkan oleh lawan bicara / Petugas / NPC (warna Oranye).")]
+    public bool isChoiceReplyNpc = true;
 
 
     // =========================================================

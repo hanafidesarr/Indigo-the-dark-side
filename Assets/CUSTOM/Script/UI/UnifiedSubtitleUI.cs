@@ -22,6 +22,13 @@ public class UnifiedSubtitleUI : MonoBehaviour
     public GameObject nextButtonObj;
     public Text nextSubtitleText;
 
+    [Header("NPC Dialogue Choices UI (Opsional — Auto-Create jika kosong)")]
+    public GameObject choicePanelContainer;
+    public Button choiceAButton;
+    public Button choiceBButton;
+    public Text choiceAButtonText;
+    public Text choiceBButtonText;
+
     private struct QueuedLine
     {
         public string text;
@@ -54,6 +61,214 @@ public class UnifiedSubtitleUI : MonoBehaviour
         {
             containerObj.SetActive(false);
         }
+    }
+
+    // =========================================================================
+    // 1B. NPC DIALOGUE CHOICES (2 OPSI BUTTON ALA FEARS TO FATHOM)
+    // =========================================================================
+    public void ShowNpcChoices(string npcLine, string choiceA, string choiceB, UnityAction onChoiceA, UnityAction onChoiceB)
+    {
+        _isNpcActive = true;
+        EnsureCanvasAndContainerActive();
+        EnsureChoiceUI();
+
+        if (npcSubtitleText != null)
+        {
+            npcSubtitleText.supportRichText = true;
+            npcSubtitleText.gameObject.SetActive(true);
+            npcSubtitleText.text = npcLine ?? "";
+            ApplyLanguageFontSafe(npcSubtitleText, _editorNpcFont);
+        }
+
+        if (playerSubtitleText != null)
+        {
+            playerSubtitleText.text = "";
+            playerSubtitleText.gameObject.SetActive(false);
+        }
+
+        if (nextButtonObj != null)
+        {
+            nextButtonObj.SetActive(false);
+        }
+
+        if (_pulseNextRoutine != null)
+        {
+            StopCoroutine(_pulseNextRoutine);
+            _pulseNextRoutine = null;
+        }
+
+        if (choicePanelContainer != null)
+        {
+            choicePanelContainer.SetActive(true);
+        }
+
+        if (choiceAButtonText != null)
+        {
+            choiceAButtonText.text = "[1]  " + (string.IsNullOrEmpty(choiceA) ? "Pilihan 1" : choiceA);
+            ApplyLanguageFontSafe(choiceAButtonText, _editorPlayerFont);
+        }
+        if (choiceBButtonText != null)
+        {
+            choiceBButtonText.text = "[2]  " + (string.IsNullOrEmpty(choiceB) ? "Pilihan 2" : choiceB);
+            ApplyLanguageFontSafe(choiceBButtonText, _editorPlayerFont);
+        }
+
+        if (choiceAButton != null)
+        {
+            choiceAButton.gameObject.SetActive(true);
+            choiceAButton.onClick.RemoveAllListeners();
+            if (onChoiceA != null) choiceAButton.onClick.AddListener(onChoiceA);
+        }
+
+        bool hasChoiceB = !string.IsNullOrEmpty(choiceB);
+        if (choiceBButton != null)
+        {
+            choiceBButton.gameObject.SetActive(hasChoiceB);
+            choiceBButton.onClick.RemoveAllListeners();
+            if (hasChoiceB && onChoiceB != null) choiceBButton.onClick.AddListener(onChoiceB);
+        }
+    }
+
+    public void ShowNpcReplyOnly(string npcLine)
+    {
+        _isNpcActive = true;
+        EnsureCanvasAndContainerActive();
+        HideNpcChoices();
+
+        if (npcSubtitleText != null)
+        {
+            npcSubtitleText.supportRichText = true;
+            npcSubtitleText.gameObject.SetActive(true);
+            npcSubtitleText.text = npcLine ?? "";
+            ApplyLanguageFontSafe(npcSubtitleText, _editorNpcFont);
+        }
+
+        if (playerSubtitleText != null)
+        {
+            playerSubtitleText.text = "";
+            playerSubtitleText.gameObject.SetActive(false);
+        }
+
+        if (nextButtonObj != null)
+        {
+            nextButtonObj.SetActive(false);
+        }
+
+        if (_pulseNextRoutine != null)
+        {
+            StopCoroutine(_pulseNextRoutine);
+            _pulseNextRoutine = null;
+        }
+    }
+
+    public void HideNpcChoices()
+    {
+        if (choicePanelContainer != null && choicePanelContainer.activeSelf)
+        {
+            choicePanelContainer.SetActive(false);
+        }
+    }
+
+    private void EnsureChoiceUI()
+    {
+        if (choicePanelContainer != null && choiceAButton != null && choiceBButton != null)
+        {
+            if (choiceAButtonText == null) choiceAButtonText = choiceAButton.GetComponentInChildren<Text>(true);
+            if (choiceBButtonText == null) choiceBButtonText = choiceBButton.GetComponentInChildren<Text>(true);
+            return;
+        }
+
+        Transform parentTransform = subtitleCanvas != null ? subtitleCanvas.transform : transform;
+        if (subtitleCanvas != null && subtitleCanvas.GetComponent<GraphicRaycaster>() == null)
+        {
+            subtitleCanvas.gameObject.AddComponent<GraphicRaycaster>();
+        }
+
+        Transform existingPanel = parentTransform.Find("Panel_NpcChoices");
+        if (existingPanel != null)
+        {
+            choicePanelContainer = existingPanel.gameObject;
+            Transform btnA = existingPanel.Find("Button_NpcChoiceA");
+            Transform btnB = existingPanel.Find("Button_NpcChoiceB");
+            if (btnA != null)
+            {
+                choiceAButton = btnA.GetComponent<Button>();
+                choiceAButtonText = btnA.GetComponentInChildren<Text>(true);
+            }
+            if (btnB != null)
+            {
+                choiceBButton = btnB.GetComponent<Button>();
+                choiceBButtonText = btnB.GetComponentInChildren<Text>(true);
+            }
+            if (choiceAButton != null && choiceBButton != null) return;
+        }
+
+        GameObject panel = new GameObject("Panel_NpcChoices");
+        panel.transform.SetParent(parentTransform, false);
+        RectTransform panelRt = panel.AddComponent<RectTransform>();
+        panelRt.anchorMin = new Vector2(0.5f, 0f);
+        panelRt.anchorMax = new Vector2(0.5f, 0f);
+        panelRt.pivot = new Vector2(0.5f, 0f);
+        panelRt.anchoredPosition = new Vector2(0f, 250f);
+        panelRt.sizeDelta = new Vector2(1260f, 216f);
+
+        VerticalLayoutGroup vlg = panel.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 18f;
+        vlg.childAlignment = TextAnchor.MiddleCenter;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = false;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+
+        choiceAButton = CreateNpcChoiceButton(panel.transform, "Button_NpcChoiceA", out choiceAButtonText);
+        choiceBButton = CreateNpcChoiceButton(panel.transform, "Button_NpcChoiceB", out choiceBButtonText);
+        choicePanelContainer = panel;
+        choicePanelContainer.SetActive(false);
+    }
+
+    private Button CreateNpcChoiceButton(Transform parent, string objName, out Text labelText)
+    {
+        GameObject btnObj = new GameObject(objName);
+        btnObj.transform.SetParent(parent, false);
+
+        RectTransform rt = btnObj.AddComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(1220f, 96f);
+
+        Image bg = btnObj.AddComponent<Image>();
+        bg.color = new Color(0.06f, 0.06f, 0.08f, 0.88f);
+
+        Outline border = btnObj.AddComponent<Outline>();
+        border.effectColor = new Color(1f, 0.58f, 0.0f, 0.90f);
+        border.effectDistance = new Vector2(2f, -2f);
+
+        Button btn = btnObj.AddComponent<Button>();
+        ColorBlock colors = btn.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1f, 0.92f, 0.72f, 1f);
+        colors.pressedColor = new Color(0.85f, 0.58f, 0.15f, 1f);
+        btn.colors = colors;
+
+        GameObject txtObj = new GameObject("Label");
+        txtObj.transform.SetParent(btnObj.transform, false);
+        RectTransform txtRt = txtObj.AddComponent<RectTransform>();
+        txtRt.anchorMin = Vector2.zero;
+        txtRt.anchorMax = Vector2.one;
+        txtRt.offsetMin = new Vector2(24f, 6f);
+        txtRt.offsetMax = new Vector2(-24f, -6f);
+
+        labelText = txtObj.AddComponent<Text>();
+        labelText.font = _editorPlayerFont != null ? _editorPlayerFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        labelText.fontSize = 32;
+        labelText.fontStyle = FontStyle.Bold;
+        labelText.alignment = TextAnchor.MiddleLeft;
+        labelText.color = new Color(0.98f, 0.96f, 0.90f, 1f);
+        labelText.raycastTarget = false;
+
+        Shadow shadow = txtObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+
+        return btn;
     }
 
     private void OnDestroy()
@@ -175,9 +390,11 @@ public class UnifiedSubtitleUI : MonoBehaviour
     {
         _isNpcActive = true;
         EnsureCanvasAndContainerActive();
+        HideNpcChoices();
 
         if (npcSubtitleText != null)
         {
+            npcSubtitleText.supportRichText = true;
             npcSubtitleText.gameObject.SetActive(true);
             npcSubtitleText.text = npcLine ?? "";
             ApplyLanguageFontSafe(npcSubtitleText, _editorNpcFont);
@@ -214,6 +431,7 @@ public class UnifiedSubtitleUI : MonoBehaviour
     public void HideNpcDialogue()
     {
         _isNpcActive = false;
+        HideNpcChoices();
 
         if (_pulseNextRoutine != null)
         {

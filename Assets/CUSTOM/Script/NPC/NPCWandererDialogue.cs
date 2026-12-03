@@ -18,6 +18,15 @@ public class NPCWandererDialogue : MonoBehaviour
         public string playerThought = "Siapa orang ini? Kenapa dia bisa berada di tempat terkutuk seperti ini...?";
         public Sprite portraitImage;
         public AudioClip voiceClip;
+
+        [Header("Pilihan Dialog Player (2 Opsi)")]
+        public bool hasChoices = false;
+        public string choiceAText = "";
+        [TextArea(2, 4)]
+        public string choiceAReply = "";
+        public string choiceBText = "";
+        [TextArea(2, 4)]
+        public string choiceBReply = "";
     }
 
     public enum DialogueSequence
@@ -61,6 +70,9 @@ public class NPCWandererDialogue : MonoBehaviour
     public string walkBoolParameter = "Walk";
 
     [Header("=== MODAL / SUBTITLE TANPA MODAL ===")]
+    [Tooltip("Jika aktif, dialog NPC dijalankan lewat GlobalCutsceneController (typewriter bergantian + box pilihan 100% sama dengan dialog HT Komandan Pos).")]
+    public bool useCutsceneDialogueSystem = true;
+
     [Tooltip("Centang agar kotak modal tidak muncul (HANYA TEKS SAJA: Warga Desa warna Kuning Jeruk, Player warna Putih).")]
     public bool disableDialogueModal = true;
     public Color npcTextColor = new Color(1f, 0.58f, 0.0f, 1f);
@@ -130,6 +142,15 @@ public class NPCWandererDialogue : MonoBehaviour
     private Coroutine pulseNextCoroutine;
     private int dialogueStartFrame = -1;
     private int lastAdvanceFrame = -1;
+    private bool waitingForChoice = false;
+    private bool showingChoiceReply = false;
+    private Coroutine choiceReplyCoroutine;
+    private bool cursorUnlockedForChoice = false;
+    private CursorLockMode prevCursorLockState;
+    private bool prevCursorVisible;
+    private PlayerController cachedPlayerController;
+    private GlobalCutsceneController npcCutsceneController;
+    private Coroutine npcCutsceneWatchCoroutine;
 
     void Awake()
     {
@@ -247,32 +268,54 @@ public class NPCWandererDialogue : MonoBehaviour
         bool needsWarga = dialogues.Count == 0 ||
                           dialogues[0].speakerName.Contains("Misterius") ||
                           dialogues[0].speakerName.Contains("Anak Kecil");
-        if (needsWarga)
+
+        // Upgrade otomatis dialog default Warga Desa lama agar sinkron dengan alur Petugas Perhutani & Time-Slip 1997
+        bool needsChoiceUpgrade = !needsWarga &&
+                                  dialogues.Count == 4 &&
+                                  dialogues[0].speakerName == "Warga Desa" &&
+                                  (dialogues[0].speechText.Contains("Karthulia") || dialogues[0].speechText.Contains("tebing hutan tadi"));
+
+        if (needsWarga || needsChoiceUpgrade)
         {
             dialogues.Clear();
             dialogues.Add(new DialogueLine
             {
                 speakerName = "Warga Desa",
-                speechText = "Halo nak... Selamat malam. Sedang apa kamu sendirian di Karthulia malam-malam begini? Suasana desa ini sedang tidak aman.",
-                playerThought = "Tanya: 'Malam Pak, saya tersesat. Sebenarnya apa yang terjadi di desa ini?'"
+                speechText = "Syukurlah! Bapak dari Perhutani akhirnya datang juga! Tadi kami menemukan Bapak pingsan di bawah tebing dekat ladang gambut.",
+                playerThought = "Tunggu... kenapa mereka mengira aku petugas bantuan yang mereka tunggu?",
+                hasChoices = true,
+                choiceAText = "Terima kasih sudah menolong saya. Sebenarnya ini desa apa, Pak?",
+                choiceAReply = "Ini Desa Sei Gambut, Pak Petugas. Sudah seminggu kami mengirim surat minta bantuan masker dan pemadam ke kecamatan, tapi baru Bapak yang sampai kemari.",
+                choiceBText = "Tunggu... sekarang tanggal dan tahun berapa, Pak? Kenapa di sini siang hari?",
+                choiceBReply = "Bapak pasti masih pusing habis jatuh... ini bulan Oktober 1997. Langit memang terasa aneh sejak asap kebakaran gambut menutupi lembah ini."
             });
             dialogues.Add(new DialogueLine
             {
                 speakerName = "Warga Desa",
-                speechText = "Semenjak musibah kabut tebal dan kebakaran kemarin, banyak hal aneh terjadi. Sebagian besar warga sudah mengungsi mencari perlindungan.",
-                playerThought = "Tanya: 'Lalu bagaimana caranya agar saya tetap aman di sini, Pak?'"
+                speechText = "Api di sisi barat rimba makin mendekat tiap sore, Pak. Anak-anak mulai sesak napas, tapi jalan keluar lewat hutan sudah tertutup asap tebal.",
+                playerThought = "Oktober 1997?! Berarti... aku benar-benar terlempar ke masa lalu sebelum desa ini habis terbakar!",
+                hasChoices = true,
+                choiceAText = "Pak, semua warga harus segera dievakuasi! Kebakaran besar akan melanda desa ini!",
+                choiceAReply = "Kami juga ingin pergi, Pak Petugas... tapi gerbang utama keluar desa dikunci sejak semalam, dan truk evakuasi yang dijanjikan tidak pernah datang.",
+                choiceBText = "Apa ada radio komunikasi atau telepon di desa ini untuk menghubungi Pos Induk?",
+                choiceBReply = "Di desa ini tidak ada listrik maupun telepon, Pak. Surat terakhir kami ke kecamatan pun tidak pernah dibalas."
             });
             dialogues.Add(new DialogueLine
             {
                 speakerName = "Warga Desa",
-                speechText = "Jangan sekali-kali masuk ke dalam hutan lebat tanpa lentera. Makhluk di dalam kegelapan takut pada cahaya terang dan api. Selalu perhatikan sekelilingmu.",
-                playerThought = "Tanya: 'Apakah ada jalan keluar utama yang masih bisa dilewati?'"
+                speechText = "Kalau Bapak mau memeriksa gerbang keluar desa, tolong hati-hati. Sejak kabut asap menebal, sering terdengar suara tangisan wanita dari balik pepohonan mati.",
+                playerThought = "Aku harus mencari kunci gerbang keluar dan mengungkap apa yang sebenarnya terjadi di sini.",
+                hasChoices = true,
+                choiceAText = "Di mana kunci gerbang keluar desa itu disimpan, Pak?",
+                choiceAReply = "Coba Bapak periksa rumah panggung dan lemari tua di sekitar pemukiman. Biasanya kepala desa menaruh kunci dan catatan warga di sana.",
+                choiceBText = "Baik Pak, saya akan cari jalan keluar dan periksa dokumen di desa ini.",
+                choiceBReply = "Hati-hati di jalan, Pak Petugas... dan jangan pernah menoleh ke belakang kalau mendengar suara tawa di antara kabut asap."
             });
             dialogues.Add(new DialogueLine
             {
                 speakerName = "Warga Desa",
-                speechText = "Ikuti jalur jalan setapak yang bertiang lentera menuju gerbang luar. Berjalanlah dengan tenang, jangan panik. Semoga kamu selamat, nak.",
-                playerThought = "'Terima kasih banyak atas petunjuknya, Pak. Saya akan sangat berhati-hati.'"
+                speechText = "Semoga Bapak bisa menemukan jalan keluar sebelum api rimba mencapai desa ini...",
+                playerThought = "Aku harus segera menemukan kunci dan catatan desa sebelum semuanya terlambat."
             });
         }
     }
@@ -639,6 +682,8 @@ public class NPCWandererDialogue : MonoBehaviour
         if (dialogues == null || dialogues.Count == 0) return;
 
         isTalking = true;
+        waitingForChoice = false;
+        showingChoiceReply = false;
         currentDialogueIndex = 0;
         dialogueStartFrame = Time.frameCount;
         lastAdvanceFrame = Time.frameCount;
@@ -647,6 +692,14 @@ public class NPCWandererDialogue : MonoBehaviour
         {
             agent.isStopped = true;
             agent.velocity = Vector3.zero;
+        }
+
+        // Gunakan sistem GlobalCutsceneController agar ritme typewriter & box pilihan 100% sama dengan dialog HT Komandan Pos
+        if (useCutsceneDialogueSystem)
+        {
+            StartCutsceneStyleDialogue();
+            onDialogueStart?.Invoke();
+            return;
         }
 
         DialogueLine line = dialogues[0];
@@ -937,17 +990,45 @@ public class NPCWandererDialogue : MonoBehaviour
 
         EnsureSubtitleUI();
 
-        string speaker = string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName;
-        string npcFormatted = $"{speaker}: \"{line.speechText}\"";
+        string speaker = LocalizationManager.Get(string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName);
+        string npcFormatted = $"<color=#FFFFFF>[{speaker}]</color>\n\"{LocalizationManager.Get(line.speechText)}\"";
         string pText = CleanPlayerText(line.playerThought);
-        string playerFormatted = string.IsNullOrEmpty(pText) ? "" : $"\"{pText}\"";
+        string playerFormatted = string.IsNullOrEmpty(pText) ? "" : $"\"{LocalizationManager.Get(pText)}\"";
         bool isLast = (dialogues != null && currentDialogueIndex >= dialogues.Count - 1);
         string nextLabel = isLast ? "Selesai ✕" : "Next ▶";
 
         UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
         if (unified != null)
         {
-            unified.ShowNpcDialogue(npcFormatted, playerFormatted, nextLabel, AdvanceDialogue);
+            // Selalu tampilkan jawaban player di dalam box tombol (seperti dialog HT Komandan Pos, tanpa tombol Next)
+            waitingForChoice = true;
+            SetChoiceInputState(true);
+
+            if (line.hasChoices)
+            {
+                string cA = LocalizationManager.Get(string.IsNullOrEmpty(line.choiceAText) ? "Pilihan 1" : line.choiceAText);
+                string cB = LocalizationManager.Get(string.IsNullOrEmpty(line.choiceBText) ? "Pilihan 2" : line.choiceBText);
+                unified.ShowNpcChoices(
+                    npcFormatted,
+                    cA,
+                    cB,
+                    () => OnNpcChoiceSelected(0),
+                    () => OnNpcChoiceSelected(1)
+                );
+            }
+            else
+            {
+                string singleChoice = !string.IsNullOrEmpty(pText)
+                    ? LocalizationManager.Get(pText)
+                    : LocalizationManager.Get(isLast ? "Baik Pak, terima kasih." : "Lanjutkan percakapan.");
+                unified.ShowNpcChoices(
+                    npcFormatted,
+                    singleChoice,
+                    "",
+                    () => OnNpcChoiceSelected(0),
+                    null
+                );
+            }
             return;
         }
 
@@ -1083,12 +1164,41 @@ public class NPCWandererDialogue : MonoBehaviour
             }
         }
 
-        // Hanya tombol Next di UI (atau tombol Space/Return di PC) yang memajukan dialog.
-        // Tap sembarang layar dinonaktifkan agar tidak sengaja terlewati.
-        if (Time.frameCount > dialogueStartFrame)
+        // Jika memakai GlobalCutsceneController, seluruh alur typewriter & tombol pilihan dikelola penuh oleh GlobalCutsceneController
+        if (useCutsceneDialogueSystem && npcCutsceneController != null && npcCutsceneController.IsPlaying())
+        {
+            return;
+        }
+
+        // Saat menunggu pilihan di box tombol, dukung shortcut [1] / [2]
+        if (waitingForChoice)
+        {
+            if (Time.frameCount > dialogueStartFrame)
+            {
+                DialogueLine curLine = (dialogues != null && currentDialogueIndex >= 0 && currentDialogueIndex < dialogues.Count)
+                    ? dialogues[currentDialogueIndex]
+                    : null;
+                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                {
+                    OnNpcChoiceSelected(0);
+                    return;
+                }
+                if (curLine != null && curLine.hasChoices && (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)))
+                {
+                    OnNpcChoiceSelected(1);
+                    return;
+                }
+            }
+        }
+        else if (showingChoiceReply && Time.frameCount > dialogueStartFrame)
         {
             if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
             {
+                if (choiceReplyCoroutine != null)
+                {
+                    StopCoroutine(choiceReplyCoroutine);
+                    choiceReplyCoroutine = null;
+                }
                 AdvanceDialogue();
                 return;
             }
@@ -1125,6 +1235,19 @@ public class NPCWandererDialogue : MonoBehaviour
         if (!isTalking) return;
 
         isTalking = false;
+        waitingForChoice = false;
+        showingChoiceReply = false;
+        if (choiceReplyCoroutine != null)
+        {
+            StopCoroutine(choiceReplyCoroutine);
+            choiceReplyCoroutine = null;
+        }
+        if (npcCutsceneWatchCoroutine != null)
+        {
+            StopCoroutine(npcCutsceneWatchCoroutine);
+            npcCutsceneWatchCoroutine = null;
+        }
+        SetChoiceInputState(false);
         cooldownTimer = dialogueCooldown;
 
         HideSubtitleOnlyUI();
@@ -1174,12 +1297,277 @@ public class NPCWandererDialogue : MonoBehaviour
         // Jika sedang bicara, tap layar / klik collider NPC tidak melanjutkan dialog (hanya tombol Next yang boleh)
     }
 
+    public void OnNpcChoiceSelected(int choiceIndex)
+    {
+        if (!isTalking || !waitingForChoice || dialogues == null || currentDialogueIndex < 0 || currentDialogueIndex >= dialogues.Count)
+            return;
+
+        waitingForChoice = false;
+        SetChoiceInputState(false);
+
+        DialogueLine line = dialogues[currentDialogueIndex];
+        if (!line.hasChoices)
+        {
+            AdvanceDialogue();
+            return;
+        }
+
+        string speaker = LocalizationManager.Get(string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName);
+        string npcReplyText = choiceIndex == 0 ? line.choiceAReply : line.choiceBReply;
+
+        if (string.IsNullOrEmpty(npcReplyText))
+        {
+            AdvanceDialogue();
+            return;
+        }
+
+        showingChoiceReply = true;
+        string npcFormatted = $"<color=#FFFFFF>[{speaker}]</color>\n\"{LocalizationManager.Get(npcReplyText)}\"";
+
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified != null)
+        {
+            unified.ShowNpcReplyOnly(npcFormatted);
+        }
+
+        if (choiceReplyCoroutine != null) StopCoroutine(choiceReplyCoroutine);
+        choiceReplyCoroutine = StartCoroutine(AutoAdvanceAfterChoiceReply(2.8f));
+    }
+
+    private IEnumerator AutoAdvanceAfterChoiceReply(float duration)
+    {
+        yield return new WaitForSeconds(duration);
+        choiceReplyCoroutine = null;
+        if (isTalking && showingChoiceReply)
+        {
+            AdvanceDialogue();
+        }
+    }
+
+    private void SetChoiceInputState(bool choosing)
+    {
+        if (Application.isMobilePlatform) return;
+
+        if (cachedPlayerController == null && playerTransform != null)
+        {
+            cachedPlayerController = playerTransform.GetComponent<PlayerController>();
+        }
+        if (cachedPlayerController == null)
+        {
+            cachedPlayerController = FindFirstObjectByType<PlayerController>();
+        }
+
+        if (choosing && !cursorUnlockedForChoice)
+        {
+            prevCursorLockState = Cursor.lockState;
+            prevCursorVisible = Cursor.visible;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            if (cachedPlayerController != null) cachedPlayerController.locked = true;
+            cursorUnlockedForChoice = true;
+        }
+        else if (!choosing && cursorUnlockedForChoice)
+        {
+            Cursor.lockState = prevCursorLockState;
+            Cursor.visible = prevCursorVisible;
+            if (cachedPlayerController != null) cachedPlayerController.locked = false;
+            cursorUnlockedForChoice = false;
+        }
+    }
+
+    private void StartCutsceneStyleDialogue()
+    {
+        if (npcCutsceneController == null)
+        {
+            npcCutsceneController = GetComponent<GlobalCutsceneController>();
+            if (npcCutsceneController == null)
+            {
+                npcCutsceneController = gameObject.AddComponent<GlobalCutsceneController>();
+            }
+        }
+
+        if (cachedPlayerController == null && playerTransform != null)
+            cachedPlayerController = playerTransform.GetComponent<PlayerController>();
+        if (cachedPlayerController == null)
+            cachedPlayerController = FindFirstObjectByType<PlayerController>();
+
+        npcCutsceneController.playerController = cachedPlayerController;
+        if (cachedPlayerController != null && npcCutsceneController.playerCamera == null)
+            npcCutsceneController.playerCamera = cachedPlayerController.GetComponentInChildren<Camera>(true);
+        if (npcCutsceneController.playerCamera == null)
+            npcCutsceneController.playerCamera = Camera.main;
+
+        if (npcCutsceneController.mobileController == null)
+        {
+            GameObject mc = GameObject.Find("MobileControll");
+            if (mc != null) npcCutsceneController.mobileController = mc;
+        }
+
+        if (npcCutsceneController.cutsceneText == null)
+        {
+            npcCutsceneController.cutsceneText = FindOrCreateCutsceneSubtitleText();
+        }
+
+        if (npcCutsceneController.audioSource == null)
+        {
+            npcCutsceneController.audioSource = audioSource != null ? audioSource : GetComponent<AudioSource>();
+            if (npcCutsceneController.audioSource == null)
+                npcCutsceneController.audioSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        npcCutsceneController.stopAudioOnStart = false;
+        npcCutsceneController.playAudioOnCutsceneStart = false;
+        npcCutsceneController.fadeOutAudioOnCutsceneEnd = false;
+        npcCutsceneController.lockPlayer = true;
+        npcCutsceneController.allowLookAround = true;
+        npcCutsceneController.useSeatedCameraHeight = false;
+        npcCutsceneController.restoreCameraAfterCutscene = false;
+        npcCutsceneController.useFade = false;
+        npcCutsceneController.defaultTypingSpeed = 0.03f;
+        npcCutsceneController.npcTextColor = npcTextColor;
+        npcCutsceneController.playerTextColor = playerTextColor;
+
+        List<CutsceneStep> convertedSteps = new List<CutsceneStep>();
+        for (int i = 0; i < dialogues.Count; i++)
+        {
+            DialogueLine line = dialogues[i];
+            if (line == null) continue;
+
+            bool isLast = (i == dialogues.Count - 1);
+            string speaker = LocalizationManager.Get(string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName);
+            string speech = LocalizationManager.Get(line.speechText);
+            string pText = CleanPlayerText(line.playerThought);
+
+            CutsceneStep step = new CutsceneStep
+            {
+                delay = (i == 0) ? 0.1f : 0.2f,
+                audioClip = line.voiceClip,
+                audioVolume = 1f,
+                message = $"[{speaker}]\n\"{speech}\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.03f,
+                hasChoices = true,
+                isChoiceReplyNpc = true,
+                clearText = isLast
+            };
+
+            if (line.hasChoices)
+            {
+                step.choiceAText = string.IsNullOrEmpty(line.choiceAText) ? "Pilihan 1" : line.choiceAText;
+                step.choiceBText = string.IsNullOrEmpty(line.choiceBText) ? "Pilihan 2" : line.choiceBText;
+                step.choiceAReply = string.IsNullOrEmpty(line.choiceAReply)
+                    ? ""
+                    : $"[{speaker}]\n\"{LocalizationManager.Get(line.choiceAReply)}\"";
+                step.choiceBReply = string.IsNullOrEmpty(line.choiceBReply)
+                    ? ""
+                    : $"[{speaker}]\n\"{LocalizationManager.Get(line.choiceBReply)}\"";
+                step.choiceReplyHoldDuration = 2.5f;
+                step.holdDuration = 0.2f;
+            }
+            else
+            {
+                step.choiceAText = !string.IsNullOrEmpty(pText)
+                    ? pText
+                    : (isLast ? "Baik Pak, terima kasih." : "Lanjutkan percakapan.");
+                step.choiceBText = "";
+                step.choiceAReply = "";
+                step.choiceBReply = "";
+                step.choiceReplyHoldDuration = 0f;
+                step.holdDuration = 0f;
+            }
+
+            convertedSteps.Add(step);
+        }
+
+        npcCutsceneController.steps = convertedSteps;
+        npcCutsceneController.PlayCutscene();
+
+        if (npcCutsceneWatchCoroutine != null) StopCoroutine(npcCutsceneWatchCoroutine);
+        npcCutsceneWatchCoroutine = StartCoroutine(WaitForCutsceneDialogueEnd());
+    }
+
+    private IEnumerator WaitForCutsceneDialogueEnd()
+    {
+        yield return null;
+        while (npcCutsceneController != null && npcCutsceneController.IsPlaying())
+        {
+            yield return null;
+        }
+        npcCutsceneWatchCoroutine = null;
+        EndDialogue();
+    }
+
+    private Text FindOrCreateCutsceneSubtitleText()
+    {
+        // Prioritas 1: pakai Text_HT_CutsceneSubtitle yang sama persis dengan dialog HT Komandan Pos
+        Text[] allTexts = FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allTexts.Length; i++)
+        {
+            if (allTexts[i] != null && allTexts[i].name == "Text_HT_CutsceneSubtitle")
+            {
+                return allTexts[i];
+            }
+        }
+
+        // Prioritas 2: buat di CANVAS_STORY_PROLOGUE atau CANVAS_NPC_SUBTITLE dengan style identik
+        Canvas targetCanvas = null;
+        Canvas[] allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allCanvases.Length; i++)
+        {
+            if (allCanvases[i] != null && (allCanvases[i].name == "CANVAS_STORY_PROLOGUE" || allCanvases[i].name == "CANVAS_NPC_SUBTITLE"))
+            {
+                targetCanvas = allCanvases[i];
+                break;
+            }
+        }
+        if (targetCanvas == null)
+        {
+            GameObject cObj = new GameObject("CANVAS_STORY_PROLOGUE");
+            targetCanvas = cObj.AddComponent<Canvas>();
+            targetCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            targetCanvas.sortingOrder = 10;
+            CanvasScaler scaler = cObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            cObj.AddComponent<GraphicRaycaster>();
+        }
+
+        GameObject txtObj = new GameObject("Text_HT_CutsceneSubtitle");
+        txtObj.transform.SetParent(targetCanvas.transform, false);
+        Text txt = txtObj.AddComponent<Text>();
+        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        txt.fontSize = 32;
+        txt.fontStyle = FontStyle.Bold;
+        txt.alignment = TextAnchor.LowerCenter;
+        txt.color = npcTextColor;
+        txt.raycastTarget = false;
+
+        RectTransform rt = txt.rectTransform;
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, 68f);
+        rt.sizeDelta = new Vector2(1480f, 160f);
+
+        Shadow shadow = txtObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        shadow.effectDistance = new Vector2(2f, -2f);
+
+        Outline outline = txtObj.AddComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        outline.effectDistance = new Vector2(1.4f, -1.4f);
+
+        txtObj.SetActive(false);
+        return txt;
+    }
+
     public void AdvanceDialogue()
     {
-        if (!isTalking || dialogues == null || dialogues.Count == 0) return;
+        if (!isTalking || waitingForChoice || dialogues == null || dialogues.Count == 0) return;
         if (Time.frameCount <= lastAdvanceFrame) return;
         lastAdvanceFrame = Time.frameCount;
 
+        showingChoiceReply = false;
         currentDialogueIndex++;
         if (currentDialogueIndex >= dialogues.Count)
         {

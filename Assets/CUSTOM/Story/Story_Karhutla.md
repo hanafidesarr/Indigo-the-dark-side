@@ -6,19 +6,19 @@
 ---
 
 ## 1. Premis Utama
-Seorang pendaki solo tersesat di tengah rimba pedalaman Kalimantan saat malam menjelang badai. 
-Dalam kepanikan mencari perlindungan dari hujan badai yang tiba-tiba mengguyur dahsyat, ia terperosok ke dalam jurang terjal 13 meter dan mendarat di sebuah pemukiman yang anehnya masih berdiri utuh di bawah sinar matahari siang yang remang tertutup kabut asap. 
+Seorang **Petugas Perhutani (Tim Patroli Karhutla)** sedang piket malam di **Pos Patroli Blok 2** di tengah rimba pedalaman Kalimantan. Melalui HT, **Komandan Pos Induk** melaporkan anomali titik asap (*hotspot*) dari **Blok Timur**—zona terlarang yang gerbang besinya sudah dirantai sejak tragedi kebakaran hutan hebat (Karhutla) tahun **1997**.
 
-Penduduknya hidup bersahaja namun waktu seolah membeku: tidak ada sinyal seluler, tidak ada alat elektronik modern, dan jalan keluar tertutup kabut tebal berbau abu gambut. 
+Saat mengecek arah Blok Timur setelah mendengar suara tangisan wanita lirih dan melihat siluet samar di balik gerbang, ia terjebak badai petir dahsyat dan terperosok ke dalam jurang terjal 13 meter.
 
-Tanpa disadari, desa tersebut adalah pemukiman yang telah musnah puluhan tahun silam dalam tragedi kebakaran hutan hebat (Karhutla), dan seluruh penghuni yang ditemuinya adalah arwah para korban yang terjebak dalam lingkaran waktu.
-Sosok gaib utama yang mengintai di balik kabut pekat adalah **Kuntilanak Merah (Arwah Korban Hutan)** yang bersuara tawa dan tangisan lirih di antara pepohonan mati.
+Saat terbangun, ia bukan hanya mendarat di sebuah pemukiman di bawah sinar matahari siang yang remang tertutup kabut asap—melainkan **terlempar kembali ke masa lalu (Oktober 1997)**, tepat sebelum tragedi kebakaran hutan meluluhlantakkan **Desa Sei Gambut**.
+
+Penduduk desa hidup bersahaja tanpa sinyal seluler maupun perangkat modern, dan mereka mengira pemain adalah **petugas bantuan Perhutani** yang akhirnya datang menolong mereka. Sementara itu, sosok gaib utama yang mengintai di balik kabut asap adalah **Kuntilanak Merah (Arwah Korban Hutan)** yang bersuara tawa dan tangisan lirih di antara pepohonan mati.
 
 ---
 
 ## 2. Struktur Episode Karhutla / Karthulia (Multi-Bagian)
 Alur cerita Karhutla dipecah menjadi beberapa babak modular agar rapi dan mudah diimplementasikan per bagian:
-* **BAGIAN 1: Prologue (Shelter Awal, Api Unggun Besar, Cari Cutter, Buka Gerbang Besi Terantai, Badai Kilat & Hujan Deras, Jurang, & Transisi ke Desa)** *(Revisi Flow Aktif)*
+* **BAGIAN 1: Prologue (Cutscene Teks Bawaan, Opening HT Duduk Bebas Menoleh & Pilihan Dialog 2 Opsi di Depan Api Unggun, Ambil Senter, Cari Cutter, Buka Gerbang Besi Terantai, Badai Kilat & Hujan Deras, Jurang, & Transisi ke Desa)** *(Revisi Flow Aktif)*
 * **BAGIAN 2: Memasuki Desa Tersembunyi (Siang Hari Asap Gambut) & Bertemu Warga Gaib** *(Tahap Selanjutnya)*
 * **BAGIAN 3: Eksplorasi Rumah Panggung & Pengumpulan Sobekan Catatan (Lore 1–5/10)**
 * **BAGIAN 4: Teror Kuntilanak Merah & Pelarian Menuju Gerbang Evakuasi**
@@ -28,7 +28,7 @@ Alur cerita Karhutla dipecah menjadi beberapa babak modular agar rapi dan mudah 
 ## 3. Detail Skenario BAGIAN 1: PROLOGUE (REVISI FLOW)
 
 ### 3.1 Karakter & Objek Lingkungan
-* **Player:** Pendaki gunung (POV First-Person).
+* **Player:** Petugas Perhutani / Tim Patroli Karhutla (POV First-Person).
 * **Topografi Terrain 200x200m:**
   * **Terrain Hutan (200x200m):** Dataran shelter perkemahan tinggi (Z: 0-84m, ketinggian ~18m), pembatas gerbang besi berantai (Z: ~65m), jurang tebing curam sedalam 15m (Z: 84-114m), dan dasar lembah jurang (Z: 114-200m).
   * **Terrain Desa (200x200m):** Berada di samping hutan (offset X: 300-500m, Z: 0-200m) dengan lembah pemukiman bertingkat, kanal sungai gambut kering, dan pegunungan pembatas alami.
@@ -80,17 +80,33 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
 
 ### 3.3 Sekuens Alur Bagian 1 (Step-by-Step Baru)
 
-#### Beat 1.1: Selesai Cutscene Pembuka, Suara Tangisan Misterius & Alasan Eksplorasi
-* **Kondisi Awal:** Kontrol pemain aktif bebas di samping hangatnya api unggun perkemahan malam hari.
-* **Katalisator Cerita (Pemicu Eksplorasi):**
-  * Angin malam bertiup dingin di antara pepohonan rimba. Dari arah kegelapan jalan setapak di kejauhan, tiba-tiba terdengar **suara tangisan lirih seorang wanita/anak yang memilukan** (*Faint Weeping SFX*).
-  * Suara tangisan tersebut memecah keheningan hutan malam dan terdengar berasal dari balik jalan setapak cagar alam.
-* **Monolog Batin Pemain (Alasan Menyelidiki):**
-  > *"Tunggu... suara apa itu? Seperti ada yang menangis di tengah hutan malam begini... Apakah ada orang tersesat atau butuh pertolongan? Aku harus memeriksanya."*
+#### Beat 1.0: Opening HT di Depan Api Unggun Pos Blok 2 (Gaya Fears to Fathom)
+* **Pemicu:** Berjalan otomatis tepat setelah cutscene teks pembuka bawaan (`StartCutscenePrint`) selesai, melalui `Cutscene_Opening_HT_Karthulia` (`GlobalCutsceneController`) yang dikendalikan oleh [`KarhutlaStoryPrologue.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Story/KarhutlaStoryPrologue.cs).
+* **Posisi & Kamera:** Pemain (Petugas Perhutani) berada pada posisi **duduk di depan `Campfire_ApiUnggun_Besar`** (`useSeatedCameraHeight = true`, `allowLookAround = true`). Pemain tidak bisa berjalan, tetapi **bebas menoleh kanan-kiri** melihat Pos Blok 2, api unggun, dan rimba gelap di sekitarnya.
+* **Warna Teks:** Suara **Komandan Pos / HT** berwarna **Oranye** (`npcTextColor`), sedangkan monolog **Player** berwarna **Putih** (`playerTextColor`).
+* **Percakapan HT (Pilihan Dialog 2 Opsi):**
+  1. **Static HT Masuk:** *"[HT - Kresek...] Pos Induk memanggil Pos Blok 2... monitor, ganti."*
+  2. **Pilihan Dialog #1:** Komandan Pos melaporkan anomali titik asap (*hotspot*) satelit di **Blok Timur** dan menanyakan kondisi pos:
+     * `[1]` *"Siap Komandan, saya di Pos Blok 2, sedang piket di dekat api unggun."*
+     * `[2]` *"Monitor Komandan, saya di Pos Blok 2. Tapi sinyal HP dan GPS di sini mati total."*
+  3. **Foreshadowing 1997 & Pilihan Dialog #2:** Komandan berpesan agar mengecek Blok Timur dari jauh saja karena gerbang besinya sudah dirantai sejak kebakaran besar **1997**, dan mengabaikan suara tangisan dari sana:
+     * `[1]` *"Suara menangis? Jangan-jangan ada warga tersesat di sekitar titik asap, Komandan?"* → Komandan menegaskan tidak ada warga di sana sejak tragedi 97 sebelum sinyal terputus.
+     * `[2]` *"Siap Komandan, saya hanya pantau dari luar gerbang dan tetap di pos."* → Komandan berpesan membawa senter dinas sebelum sinyal terputus.
+  4. **Sinyal Terputus:** *"[HT - KRESEK KERAS... BEEP...] (Sinyal terputus)"*.
+  5. **Berdiri:** Monolog putih (*"Sial, HT-nya putus... Aku harus ambil senter dinas di sekitar pos dulu untuk cek arah Blok Timur."*), kamera terangkat halus ke posisi berdiri, dan kontrol bebas terbuka.
+
+#### Beat 1.1: Ambil Senter Dinas, Suara Tangisan Lirih & Siluet di Balik Gerbang
+* **Kondisi Awal:** Kontrol pemain aktif bebas di Pos Blok 2 dengan objektif: `[!] Ambil senter dinas di sekitar Pos Blok 2`.
+* **Katalisator Cerita (Dipicu saat `Flashlight Item` diambil):**
+  * Begitu pemain mengambil `Flashlight Item` (`itemID: 6`), dari arah kegelapan jalan setapak Blok Timur terdengar **suara tangisan wanita lirih 3D** (`female-crying-softly-268484.mp3`).
+  * Bersamaan dengan itu, **siluet sosok samar** muncul sesaat (~3.2 detik) bergerak menyamping di kejauhan jalan setapak lalu memudar hilang ke balik pepohonan.
+* **Monolog Batin Petugas (Alasan Menyelidiki):**
+  > *"Tunggu... suara tangisan wanita dari arah Blok Timur? Jangan-jangan ada warga tersesat... Sebagai petugas aku harus memeriksanya!"*
+* **Objektif Diperbarui:** `[!] Periksa sumber suara tangisan di arah Blok Timur`
 * **Menemukan Hambatan (Jalan Terkunci Rantai):**
-  * Pemain melangkah menuju sumber suara tangisan di jalan setapak, namun langkahnya terhenti di depan sebuah **gerbang besi tua cagar alam** yang dililit rantai berkarat dan gembok kokoh.
-* **HUD Misi Pertama:**
-  * **MISI:** `[!] Cari alat pemotong rantai di sekitar perkemahan`
+  * Pemain melangkah menuju sumber suara tangisan di jalan setapak, namun langkahnya terhenti di depan **gerbang besi tua Blok Timur** yang dililit rantai berkarat dan gembok kokoh.
+* **HUD Misi Berikutnya:**
+  * **MISI:** `[!] Cari alat pemotong rantai di sekitar Pos Blok 2`
 * **Subtitle Monolog 2:**
   > *"Sial, gerbang menuju sumber suara ini dirantai rapat... Pasti ada tang atau alat pemotong di sekitar shelter/tenda perkemahan ini."*
 
@@ -162,7 +178,8 @@ Setelah terbangun di desa (Bagian 2 & 3), pemain mencari lembaran dokumen:
 
 ## 5. Implementasi & Referensi Kode Unity
 * **Menu Satu-Klik:**
-  `Horror Tools -> Storyline -> Setup Karhutla Prologue (Bagian 1) in Active Scene`
+  * `Horror Tools -> Storyline -> Setup Karhutla Prologue (Bagian 1) in Active Scene`
+  * `Horror Tools -> Storyline -> Setup Opening HT (Fears to Fathom Style) in Karthulia`
 * **Skrip Pengendali Alur Cerita:**
   [`Assets/CUSTOM/Script/Story/KarhutlaStoryPrologue.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Story/KarhutlaStoryPrologue.cs)
 * **Trigger Cuaca Buruk (Trigger 1):**

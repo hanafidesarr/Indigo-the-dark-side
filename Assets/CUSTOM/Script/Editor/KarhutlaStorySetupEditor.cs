@@ -146,5 +146,69 @@ public static class KarhutlaStorySetupEditor
         }
         Debug.Log("[KarhutlaStorySetupEditor] Storyline Baru Karthulia (Kontrol langsung, Api Unggun Besar, Trigger Cuaca Kilat & Hujan Deras, Trigger Jurang) berhasil dikonfigurasi!");
     }
+
+    [MenuItem("Horror Tools/Storyline/Setup Opening HT (Fears to Fathom Style) in Karthulia")]
+    public static void SetupOpeningHTInActiveScene()
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>();
+        if (prologue == null)
+        {
+            GameObject storyRoot = GameObject.Find("=== STORY_KARHUTLA_BAGIAN_1_PROLOGUE ===");
+            if (storyRoot == null)
+            {
+                storyRoot = new GameObject("=== STORY_KARHUTLA_BAGIAN_1_PROLOGUE ===");
+            }
+            prologue = storyRoot.GetComponent<KarhutlaStoryPrologue>();
+            if (prologue == null) prologue = storyRoot.AddComponent<KarhutlaStoryPrologue>();
+        }
+
+        prologue.enableOpeningHTCutscene = true;
+        GlobalCutsceneController htCtrl = prologue.EnsureOpeningHTCutscene();
+        if (htCtrl != null)
+        {
+            prologue.ConfigureDefaultOpeningHTCutscene(htCtrl);
+            EditorUtility.SetDirty(htCtrl);
+        }
+
+        prologue.missionObjectiveFlashlight = "Ambil senter dinas di atas box Pos Blok 2";
+        prologue.missionObjective1 = "Susuri jalan setapak menuju Blok Timur";
+        prologue.monologueInitial = "Tunggu... suara tangisan wanita dari arah Blok Timur? Jangan-jangan ada warga tersesat... Sebagai petugas aku harus memeriksanya!";
+
+        if (prologue.flashlightItemObject == null)
+        {
+            prologue.flashlightItemObject = GameObject.Find("Flashlight Item");
+        }
+        if (prologue.weepingSound == null)
+        {
+            prologue.weepingSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Interact/Other/female-crying-softly-268484.mp3");
+        }
+        if (prologue.distantKuntilanakSprite == null)
+        {
+            prologue.distantKuntilanakSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CUSTOM/Image/kuntilanak-2d.png");
+        }
+
+        // Perbarui teks cutscene pembuka (StartCutscenePrint) agar sesuai cerita Petugas Perhutani Karhutla
+        GameControll gc = Object.FindFirstObjectByType<GameControll>(FindObjectsInactive.Include);
+        if (gc != null)
+        {
+            gc.m_cutsceneText = "karhutla_opening_cutscene";
+            EditorUtility.SetDirty(gc);
+        }
+
+        // Pindahkan Senter ke atas box, pindahkan KuntiMerangkak 3D ke Desa dekat Rumah, & pasang Event Tangisan di Persimpangan Hutan
+        prologue.EnsureFlashlightOnBox();
+        prologue.MoveKuntiMerangkakToVillage();
+        EventStartStopTrigger weepEvent = prologue.EnsureIntersectionWeepingEvent();
+        if (weepEvent != null) EditorUtility.SetDirty(weepEvent);
+        EditorUtility.SetDirty(prologue);
+
+        if (!EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isPlaying)
+        {
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        }
+
+        Selection.activeGameObject = htCtrl != null ? htCtrl.gameObject : prologue.gameObject;
+        Debug.Log("[KarhutlaStorySetupEditor] Opening HT (Duduk bebas menoleh + Pilihan Dialog 2 Opsi ala Fears to Fathom) berhasil dipasang di scene aktif! Silakan tekan Cmd+S / Ctrl+S untuk menyimpan scene.");
+    }
 }
 #endif

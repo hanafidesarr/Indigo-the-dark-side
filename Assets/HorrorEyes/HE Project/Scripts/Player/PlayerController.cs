@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityStandardAssets.CrossPlatformInput;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 
 public class PlayerController : MonoBehaviour {
@@ -22,6 +23,8 @@ public class PlayerController : MonoBehaviour {
     public float crouchSpeed;
     [HideInInspector]
     public bool locked;
+    [HideInInspector]
+    public bool lockMovementOnly;
     [HideInInspector]
     public bool lockedByDying;
     private CharacterController characterController;
@@ -132,11 +135,23 @@ public class PlayerController : MonoBehaviour {
         PlayerStates();
         if (!locked && !lockedByDying)
         {
-            CameraRotation();       
-            Movement();
-            Controll();
-            Stamina();
-   
+            CameraRotation();
+            if (!lockMovementOnly)
+            {
+                Movement();
+                Controll();
+                Stamina();
+            }
+            else
+            {
+                playerMoving = false;
+                m_running = false;
+                if (m_runArrownImage != null) m_runArrownImage.SetActive(false);
+                if (cameraAnimation != null && !string.IsNullOrEmpty(cameraIdleAnimName))
+                {
+                    cameraAnimation.Play(cameraIdleAnimName);
+                }
+            }
         }else
         {
             if (m_TPS_Player != null)
@@ -300,8 +315,28 @@ public class PlayerController : MonoBehaviour {
 
     private void Movement()
     {
-        float inputX = CrossPlatformInputManager.GetAxis("Horizontal") * moveSpeed;
-        float inputY = CrossPlatformInputManager.GetAxis("Vertical") * moveSpeed;
+        float rawX = CrossPlatformInputManager.GetAxis("Horizontal");
+        float rawY = CrossPlatformInputManager.GetAxis("Vertical");
+
+#if UNITY_EDITOR || UNITY_STANDALONE
+        // Fallback keyboard WASD / Arrow Keys di Unity Editor & Standalone meski target build Android (MOBILE_INPUT)
+        if (Mathf.Approximately(rawX, 0f) && Mathf.Approximately(rawY, 0f))
+        {
+            rawX = Input.GetAxisRaw("Horizontal");
+            rawY = Input.GetAxisRaw("Vertical");
+        }
+        if (Input.GetKeyDown(KeyCode.LeftShift) && !m_running)
+        {
+            SetRun();
+        }
+        else if (Input.GetKeyUp(KeyCode.LeftShift) && m_running)
+        {
+            SetRun();
+        }
+#endif
+
+        float inputX = rawX * moveSpeed;
+        float inputY = rawY * moveSpeed;
 
         Vector3 forvardMove = transform.forward * inputY;
         Vector3 sideMove = transform.right * inputX;
@@ -343,6 +378,25 @@ public class PlayerController : MonoBehaviour {
     {
         float mouseX = CrossPlatformInputManager.GetAxis("Mouse X") * (mouseSensetivity * 2) * Time.deltaTime;
         float mouseY = CrossPlatformInputManager.GetAxis("Mouse Y") * (mouseSensetivity * 2) * Time.deltaTime;
+
+        // Fallback swipe layar untuk Mobile saat duduk (lockMovementOnly) ketika MobileController disembunyikan
+        if (lockMovementOnly && Mathf.Approximately(mouseX, 0f) && Mathf.Approximately(mouseY, 0f) && Input.touchCount > 0)
+        {
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Moved)
+                {
+                    if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(t.fingerId))
+                        continue;
+
+                    float touchSens = Mathf.Max(0.12f, mouseSensetivity * 0.004f);
+                    mouseX = t.deltaPosition.x * touchSens;
+                    mouseY = t.deltaPosition.y * touchSens;
+                    break;
+                }
+            }
+        }
 
         clampX += mouseY;
         clampY += mouseX;
