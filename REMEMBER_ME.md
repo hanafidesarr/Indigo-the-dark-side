@@ -9,11 +9,9 @@ File ini menyimpan ide-ide fitur, otomasi, dan rencana pengembangan yang ingin d
 
 ## Daftar Ide
 
-### 1. [ ] Membuat Antigravity Skill Auto-Builder untuk Fitur Reusable Unity
+### 1. [x] Menu 1-Klik Fitur Reusable (`Horror Tools/Fitur/`) & Standar Menu Editor
 - **Tanggal dicatat:** 2026-12-03
-- **Ide:** Membuat Skill khusus project (di `.agents/skills/.../SKILL.md` + `scripts/`) agar fitur-fitur reusable yang sudah didokumentasikan di `docs/fitur/` (contohnya `01_Inspectable_Object_Dan_UIObjectPopup`, NPC dialog, jumpscare, pintu & kunci, dll.) bisa dibuat otomatis oleh Agent dengan konfigurasi **default** hanya lewat 1 perintah singkat di chat.
-- **Opsi bentuk yang sempat dibahas:**
-  1. **1 Skill Khusus per Fitur** (misal `spawn-inspectable-object`, `spawn-npc-dialogue`, `spawn-jumpscare`) untuk fitur yang paling sering dipakai.
-  2. **1 Skill Master** (misal `nightmare-feature-builder`) yang merujuk ke seluruh 15 dokumen di `docs/fitur/` dan memiliki script helper di `scripts/`.
-  3. Opsional: dipadukan dengan menu 1-klik di Unity Editor (`GameObject > Nightmare Side > ...`).
-- **Referensi:** `docs/fitur/README.md`
+- **Status:** Menu 1-klik Unity Editor sudah terpasang rapi di **`Horror Tools/Fitur/`** (`HorrorReusableFeatureSpawner.cs`, mencakup seluruh kategori `A. UI, Dialog & Interaksi`, `B. Cutscene, Trigger & Transisi`, dan `C. Horor, AI & Lingkungan` dari `docs/fitur/`).
+- **Aturan Permanen:** Seluruh menu custom Unity Editor **WAJIB** disimpan di bawah top-level tunggal **`Horror Tools/`** berdasarkan kategori (`Build/`, `Ads/`, `Scene/`, `UI/`, `Fitur/`, `Storyline/`, `Utility/`).
+- **Lanjutan Opsional (Belum Dikerjakan):** `[ ]` Membuat Antigravity Skill Auto-Builder di `.agents/skills/` jika nanti ingin spawn fitur langsung lewat 1 perintah chat.
+- **Referensi:** `docs/fitur/README.md`, `Assets/CUSTOM/Script/Editor/HorrorReusableFeatureSpawner.cs`, `agent.md`

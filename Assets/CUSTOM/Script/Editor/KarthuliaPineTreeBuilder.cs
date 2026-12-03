@@ -30,7 +30,6 @@ public static class KarthuliaPineTreeBuilder
         };
     }
 
-    [MenuItem("Horror Tools/Nature/Hapus Semua Pohon Pinus dari Karhutla", priority = 207)]
     public static void RemovePineTreesMenu()
     {
         RemovePineTreesFromTerrain(FindHutanTerrain());
@@ -104,7 +103,6 @@ public static class KarthuliaPineTreeBuilder
         UnityEditor.EditorUtility.SetDirty(terrain);
     }
 
-    [MenuItem("Horror Tools/Nature/Buat & Tanam Pohon Pinus Tinggi & Lebat", priority = 206)]
     public static void BuildAndPlantPineTreesMenu()
     {
         EnsureDirectories();
@@ -665,7 +663,6 @@ public static class KarthuliaPineTreeBuilder
         };
     }
 
-    [MenuItem("Horror Tools/Nature/Perbaiki Posisi Pohon Pinus (Hilangkan Layar Hijau)", priority = 208)]
     public static void FixGreenScreenMenu()
     {
         int fixedCount = FixGreenScreenAndPositioning(true);

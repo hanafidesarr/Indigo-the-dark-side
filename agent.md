@@ -10,6 +10,15 @@
 - **Important:** Nightmare Side Nusantara is an existing production game project with working template systems plus custom systems. It is **not** a greenfield Unity project.
 - **Autonomous Execution Mandate:** The user has explicitly commanded: *"saya izinkan semua perubahan project ini, jadi jangan bertanya lagi, kerjakan dan simpan di memory"*. Execute fixes, optimizations, and cleanups autonomously without asking repetitive confirmation questions. Keep changes focused strictly on the requested scene/object.
 - **Consultative Multiple-Choice Protocol (Wajib):** Kapan pun AI membutuhkan konfirmasi desain, klarifikasi kebutuhan, atau ingin menawarkan ide/rekomendasi baru yang bagus kepada user, **WAJIB ajukan pertanyaan dalam format pilihan ganda terstruktur** dengan opsi **(Rekomendasi)** di urutan pertama, sehingga user dapat langsung memilih angka/opsi dengan cepat tanpa harus mengetik panjang. Begitu user memilih opsi, langsung eksekusi tanpa bertanya ulang.
+- **Standar Menu Unity Editor (`Horror Tools/` — Wajib):** Seluruh tool & menu custom Unity Editor (`[MenuItem]`) **WAJIB** ditempatkan di bawah **1 top-level menu tunggal `Horror Tools/`** yang rapi berdasarkan kategori:
+  - `Horror Tools/Build/` (AssetBundle, APK, Build All, Mobile Terrain Fix)
+  - `Horror Tools/Ads/` (Toggle Iklan / Test Mode)
+  - `Horror Tools/Scene/` (Horror Scene Creator, Base Template, Upgrade Scenes)
+  - `Horror Tools/UI/` (Modern Horror HUD, Bake Canvas, Theme, Language Modal, Auto-Translate)
+  - `Horror Tools/Fitur/` (Spawner 1-klik seluruh fitur reusable dari `docs/fitur/`: `A. UI, Dialog & Interaksi/`, `B. Cutscene, Trigger & Transisi/`, `C. Horor, AI & Lingkungan/`)
+  - `Horror Tools/Storyline/` (Setup Story / Opening HT / NPC Prefab)
+  - `Horror Tools/Utility/` (Audit Performance, Fix Pink Materials, Ground Snap)
+  - **DILARANG** membuat top-level menu baru di luar `Horror Tools/` (kecuali menu klik-kanan Hierarchy `GameObject/Nightmare Side/...`). Script *one-off* yang sudah selesai dipakai tidak boleh meninggalkan `[MenuItem]` menumpuk di menu bar.
 
 Before making changes, read the relevant documents in `docs/` and inspect the actual Unity scene/prefab/script references involved in the requested change.
 

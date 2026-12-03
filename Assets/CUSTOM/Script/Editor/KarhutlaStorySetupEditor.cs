@@ -5,7 +5,6 @@ using UnityEditor.SceneManagement;
 
 public static class KarhutlaStorySetupEditor
 {
-    [MenuItem("Horror Tools/Storyline/Setup Karhutla Prologue (Bagian 1) in Active Scene")]
     public static void SetupKarhutlaPrologue()
     {
         // 1. Cari atau buat root GameObject Story Bagian 1

@@ -19,7 +19,6 @@ public static class KarthuliaNatureBuilder
     public const string MeshDir = "Assets/CUSTOM/Mesh";
     public const string MatDir = "Assets/CUSTOM/Material";
 
-    [MenuItem("Horror Tools/Nature/Build Nature & Populate Karthulia 100x100", priority = 200)]
     public static void BuildAndPopulateKarthuliaMenu()
     {
         EnsureFolders();
@@ -64,7 +63,6 @@ public static class KarthuliaNatureBuilder
             "Mantap Sekali!");
     }
 
-    [MenuItem("Horror Tools/Nature/Register 6 Trees & 5 Details to Active Terrain Palette", priority = 201)]
     public static void RegisterPrototypesToActiveTerrainMenu()
     {
         Terrain terrain = Object.FindFirstObjectByType<Terrain>(FindObjectsInactive.Include);
@@ -85,7 +83,7 @@ public static class KarthuliaNatureBuilder
             "Mantap!");
     }
 
-    [MenuItem("Horror Tools/Nature/Fix All Pink Materials (Restore Standard Shader)", priority = 202)]
+    [MenuItem("Horror Tools/Utility/Fix All Pink Materials (Restore Standard Shader)", priority = 202)]
     public static void FixAllPinkMaterialsMenu()
     {
         string[] matGuids = AssetDatabase.FindAssets("t:Material", new[] { MatDir });
@@ -130,7 +128,6 @@ public static class KarthuliaNatureBuilder
             $"• Pohon & Vegetasi di Terrain kini tampil normal sesuai warnanya.", "OK");
     }
 
-    [MenuItem("Horror Tools/Nature/Clear All Trees from Terrain & Scene", priority = 204)]
     public static void ClearAllTerrainTreesMenu()
     {
         ClearAllTreesInActiveScene();

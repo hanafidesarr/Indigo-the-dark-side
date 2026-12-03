@@ -12,7 +12,7 @@ public static class NPCSystemBuilder
     private const string MAN_FBX_PATH = "Assets/CUSTOM/prefab/Man/man.fbx";
     private const string SFX_AUDIO_PATH = "Assets/CUSTOM/SCHOOLL/Voice/hehe-smile-girl-calm.mp3";
 
-    [MenuItem("Tools/Nightmare Side/Build NPC Interactive Prefab", priority = 200)]
+    [MenuItem("Horror Tools/Storyline/Build NPC Interactive Prefab", priority = 200)]
     public static GameObject BuildPrefab()
     {
         // 1. Create root GameObject
@@ -129,7 +129,6 @@ public static class NPCSystemBuilder
         return savedPrefab;
     }
 
-    [MenuItem("Tools/Nightmare Side/Deploy NPC Interactive to Base & Sleep Paralysis", priority = 201)]
     public static void DeployNPCToScenes()
     {
         // 1. Ensure Prefab exists

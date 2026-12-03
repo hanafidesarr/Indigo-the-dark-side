@@ -86,7 +86,7 @@ public static class EnsureAlwaysIncludedTerrainShaders
         }
     }
 
-    [MenuItem("Nightmare/Build/Fix Mobile Terrain (Setup 1-Klik Wajib APK)")]
+    [MenuItem("Horror Tools/Build/Fix Mobile Terrain (Setup 1-Klik Wajib APK)")]
     public static void RunFullFix()
     {
         CleanupObsoleteURPDummyMaterial();

@@ -7,7 +7,7 @@ namespace NightmareSide.EditorTools
 {
     public static class ScenePerformanceAuditor
     {
-        [MenuItem("Horror Tools/Audit/Audit Terrain & Lighting Performance", priority = 1)]
+        [MenuItem("Horror Tools/Utility/Audit Terrain & Lighting Performance", priority = 1)]
         [InitializeOnLoadMethod]
         public static void AuditActiveScene()
         {

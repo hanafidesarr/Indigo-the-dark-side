@@ -15,7 +15,6 @@ public static class KarthuliaWaterFeaturesBuilder
     private const string MaterialDir = "Assets/CUSTOM/Material";
     private const string MeshDir = "Assets/CUSTOM/Mesh";
 
-    [MenuItem("Horror Tools/Terrain/Tambahkan Sawah & Kolam Ikan ke Desa Karthulia", priority = 204)]
     public static void BuildWaterFeaturesMenu()
     {
         Terrain desaTerrain = FindDesaTerrain();

@@ -92,7 +92,6 @@ public static class KarthuliaTerrainDualZoneBuilder
         };
     }
 
-    [MenuItem("Horror Tools/Terrain/Terapkan Terrain Width 200x200 & Update Semua Objek (Rumah, Ghost, Pintu)", priority = 200)]
     public static void ApplyTerrain200x200Menu()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying)
@@ -116,7 +115,6 @@ public static class KarthuliaTerrainDualZoneBuilder
             "8. Jumpscare: (X: 400, Z: 115)", "Mantap!");
     }
 
-    [MenuItem("Horror Tools/Terrain/Generate Dual Terrains (Hutan Malam & Desa Siang)", priority = 201)]
     public static void GenerateDualTerrainsMenu()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying)
@@ -140,7 +138,6 @@ public static class KarthuliaTerrainDualZoneBuilder
             "3. Transisi Dinamis: Saat jatuh ke jurang, Terrain berganti otomatis saat layar hitam!", "Keren!");
     }
 
-    [MenuItem("Horror Tools/Terrain/Bake NavMesh Area Desa Karthulia", priority = 203)]
     public static void BakeNavMeshMenu()
     {
         TryBakeNavMesh();

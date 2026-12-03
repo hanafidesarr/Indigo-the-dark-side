@@ -4,7 +4,7 @@ using System.IO;
 
 public static class PersistentDataPathHelper
 {
-    [MenuItem("Tools/Buka Folder AssetBundle (persistentDataPath)")]
+    [MenuItem("Horror Tools/Build/Buka Folder AssetBundle (persistentDataPath)")]
     public static void OpenPersistentDataPath()
     {
         string path = Application.persistentDataPath;

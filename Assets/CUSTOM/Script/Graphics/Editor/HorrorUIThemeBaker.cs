@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 public static class HorrorUIThemeBaker
 {
-    // [MenuItem("Nightmare Side/Theme/Apply Horror Theme to Active Scene")]
+    // [MenuItem("Horror Tools/UI/Apply Horror Theme to Active Scene")]
     public static void ApplyToActiveScene()
     {
         HorrorUIThemeManager.ApplyHorrorThemeToScene();

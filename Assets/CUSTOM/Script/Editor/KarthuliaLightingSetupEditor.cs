@@ -37,7 +37,6 @@ public static class KarthuliaLightingSetupEditor
         };
     }
 
-    [MenuItem("Horror Tools/Lighting/Setup Dramatic & Realistic Lighting for Karthulia", priority = 200)]
     public static void SetupKarthuliaLightingMenu()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying)
@@ -57,7 +56,6 @@ public static class KarthuliaLightingSetupEditor
             "• Terrain: 5 Lapisan Tanah Hutan Gambut & Jarak Pandang Optimal", "Mantap!");
     }
 
-    [MenuItem("Horror Tools/Atmosphere/Terapkan Kabut Khusus Hutan & Skybox Gunung", priority = 205)]
     public static void ApplyForestFogAndMountainSkyMenu()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying)

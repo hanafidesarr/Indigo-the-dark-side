@@ -90,7 +90,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
     private string sceneToDeletePath = null;
     private string folderToDeletePath = null;
 
-    [MenuItem("Tools/Horror Scene Creator")]
+    [MenuItem("Horror Tools/Scene/Horror Scene Creator")]
     public static void ShowWindow()
     {
         var window = GetWindow<HorrorSceneCreatorWindow>("Horror Scene Creator");
@@ -1291,7 +1291,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         "Assets/CUSTOM/Scenes/Sleep_Paralysis/Sleep_Paralysis.unity"
     };
 
-    [MenuItem("Tools/Nightmare Side/Upgrade All Gameplay Scenes")]
+    [MenuItem("Horror Tools/Scene/Upgrade All Gameplay Scenes")]
     public static void UpgradeAllGameplayScenesBatch()
     {
         if (!EditorUtility.DisplayDialog("Konfirmasi Batch Upgrade",
@@ -1707,7 +1707,7 @@ public class HorrorSceneCreatorWindow : EditorWindow
         }
     }
 
-    [MenuItem("Tools/Nightmare Side/Create or Rebuild Base Template Scene")]
+    [MenuItem("Horror Tools/Scene/Create or Rebuild Base Template Scene")]
     public static void BuildBaseTemplateScene()
     {
         if (!File.Exists(MasterScenePath))

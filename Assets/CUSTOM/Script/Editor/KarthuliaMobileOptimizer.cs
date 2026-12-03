@@ -23,7 +23,6 @@ public static class KarthuliaMobileOptimizer
         };
     }
 
-    [MenuItem("Horror Tools/Karhutla/3. Optimize Karthulia Scene for Mobile (Guaranteed 60 FPS)", priority = 10)]
     public static void OptimizeKarthuliaSceneMenu()
     {
         OptimizeKarthuliaScene(true);

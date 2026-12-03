@@ -10,7 +10,7 @@ using System.Collections.Generic;
 /// </summary>
 public static class KarthuliaGroundingUtility
 {
-    [MenuItem("Horror Tools/Terrain/Snap Player & All Objects to Terrain Ground (Pijakan Sempurna)", priority = 202)]
+    [MenuItem("Horror Tools/Utility/Snap Player & All Objects to Terrain Ground", priority = 202)]
     public static void SnapAllSceneObjectsToTerrain()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying)

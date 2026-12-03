@@ -19,7 +19,6 @@ public static class KarthuliaTentBuilder
     private const string LanternFbxPath = "Assets/CUSTOM/prefab/Accesories/Lantern.fbx";
     private const string WoodBoxFbxPath = "Assets/CUSTOM/prefab/Accesories/wood-box/source/maya2sketchfab.fbx";
 
-    [MenuItem("Horror Tools/Props/Buat Tenda di Belakang Player", priority = 205)]
     public static void BuildTentBehindPlayerMenu()
     {
         GameObject envFolder = GameObject.Find("--- [7. ENVIRONMENT (EDIT HERE)] ---");

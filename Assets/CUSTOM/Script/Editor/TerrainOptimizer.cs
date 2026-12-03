@@ -10,7 +10,6 @@ public static class TerrainOptimizer
     public const float DefaultTerrainSize100 = 100f;
     public const float DefaultTerrainHeight = 15f;
 
-    [MenuItem("Tools/Nightmare Side/Terrain/Resize Active Scene Terrain to 100x100 (Optimized)", priority = 299)]
     public static void ResizeActiveSceneTerrainTo100Menu()
     {
         Terrain t = Object.FindFirstObjectByType<Terrain>(FindObjectsInactive.Include);
@@ -51,7 +50,6 @@ public static class TerrainOptimizer
         if (t.terrainData != null) EditorUtility.SetDirty(t.terrainData);
     }
 
-    [MenuItem("Tools/Nightmare Side/Terrain/Add Lightweight Terrain (100x100) to Active Scene", priority = 300)]
     public static GameObject AddLightweightTerrain100Menu()
     {
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
@@ -77,7 +75,6 @@ public static class TerrainOptimizer
         return tGo;
     }
 
-    [MenuItem("Tools/Nightmare Side/Terrain/Optimize All Terrains in Active Scene", priority = 301)]
     public static void OptimizeActiveSceneTerrains()
     {
         Terrain[] terrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -104,7 +101,6 @@ public static class TerrainOptimizer
             "• Ringan untuk Mobile & mulus di Desktop 60 FPS.", "Mantap!");
     }
 
-    [MenuItem("Tools/Nightmare Side/Terrain/Add Lightweight Terrain (50x50) to Active Scene", priority = 301)]
     public static GameObject AddLightweightTerrainMenu()
     {
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;

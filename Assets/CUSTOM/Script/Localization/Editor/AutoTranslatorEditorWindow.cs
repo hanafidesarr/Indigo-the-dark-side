@@ -11,7 +11,7 @@ public class AutoTranslatorEditorWindow : EditorWindow
     private string _translationResult = "";
     private bool _isTranslating = false;
 
-    // [MenuItem("Nightmare Side/Auto-Translate Tool")]
+    // [MenuItem("Horror Tools/UI/Auto-Translate Tool")]
     public static void ShowWindow()
     {
         var window = GetWindow<AutoTranslatorEditorWindow>("Auto-Translate");

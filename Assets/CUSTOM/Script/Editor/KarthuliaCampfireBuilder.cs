@@ -17,7 +17,6 @@ public static class KarthuliaCampfireBuilder
 {
     private const string MaterialDir = "Assets/CUSTOM/Material";
 
-    [MenuItem("Horror Tools/Props/Perbarui Api Unggun (2x Lebih Besar & Realistis)", priority = 205)]
     public static void UpdateCampfireMenu()
     {
         GameObject campfire = GameObject.Find("Campfire_ApiUnggun_Besar");

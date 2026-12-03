@@ -133,7 +133,6 @@ public static class KarthuliaTerrainHutanOptimizerOnly
         return changed;
     }
 
-    [MenuItem("Horror Tools/Terrain/HANYA Optimize Terrain Hutan & Check", priority = 1)]
     public static void MenuOptimizeAndCheck()
     {
         OptimizeAndCheckOnlyTerrainHutan(true);
