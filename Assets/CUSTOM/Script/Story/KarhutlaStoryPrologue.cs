@@ -1372,6 +1372,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 {
                     BuildLandslideSlopeVisuals(rockT.gameObject);
                 }
+                // Selalu pastikan collider mengikuti bentuk, posisi, rotasi & skala Longsor_Mesh_CurvedSlope yang sekarang
+                SyncLandslideColliderToSlopeMesh(rockT.gameObject);
             }
             Transform cutT = existingRoot.transform.Find("Cutscene_Cek_PakBayu_Longsor");
             if (cutT != null) pakBayuCheckCutscene = cutT.GetComponent<GlobalCutsceneController>();
@@ -1452,11 +1454,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         blockerRoot.transform.rotation = Quaternion.LookRotation(-dirToFork, Vector3.up);
 
         BuildLandslideSlopeVisuals(blockerRoot);
-
-        // 1 BoxCollider penghalang jalan yang rapi & anti-stuck
-        BoxCollider wallCol = blockerRoot.AddComponent<BoxCollider>();
-        wallCol.center = new Vector3(0f, 1.8f, 0.2f);
-        wallCol.size = new Vector3(7.0f, 3.8f, 4.4f);
+        SyncLandslideColliderToSlopeMesh(blockerRoot);
 
         // Titik pandang kamera saat dialog (tepat di tengah gundukan tempat Pak Bayu tertimbun)
         GameObject lookTarget = new GameObject("Target_LookAt_PakBayu");
@@ -1590,6 +1588,94 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         if (!cachedHutanObjects.Contains(root)) cachedHutanObjects.Add(root);
         return root;
+    }
+
+    public void SyncLandslideColliderToSlopeMesh(GameObject blockerRoot)
+    {
+        if (blockerRoot == null) return;
+
+        Transform slopeT = blockerRoot.transform.Find("Longsor_Mesh_CurvedSlope");
+        if (slopeT == null) return;
+
+        // Pastikan mesh prosedural selalu terpasang (penting saat scene dibuka ulang / APK build!)
+        MeshFilter mf = slopeT.GetComponent<MeshFilter>();
+        if (mf != null && mf.sharedMesh == null)
+        {
+            mf.sharedMesh = CreateCurvedLandslideMesh(7.2f, 5.6f, 3.6f, 14, 12);
+        }
+
+        // Hapus BoxCollider & MeshCollider di parent maupun di Longsor_Mesh_CurvedSlope (karena Longsor_Mesh_CurvedSlope
+        // punya localScale besar (2,4,3) yang membuat BoxCollider-nya meluber jauh ke depan menutupi trigger dialog!)
+        BoxCollider oldParentBox = blockerRoot.GetComponent<BoxCollider>();
+        if (oldParentBox != null)
+        {
+            if (Application.isPlaying) Destroy(oldParentBox);
+            else DestroyImmediate(oldParentBox);
+        }
+        MeshCollider oldMc = slopeT.GetComponent<MeshCollider>();
+        if (oldMc != null)
+        {
+            if (Application.isPlaying) Destroy(oldMc);
+            else DestroyImmediate(oldMc);
+        }
+        BoxCollider oldSlopeBc = slopeT.GetComponent<BoxCollider>();
+        if (oldSlopeBc != null)
+        {
+            if (Application.isPlaying) Destroy(oldSlopeBc);
+            else DestroyImmediate(oldSlopeBc);
+        }
+
+        // 1. Dinding BoxCollider BESAR tegak lurus (Wall_Blocker_Longsor, localScale 1,1,1 -> ukuran world akurat 18m x 10m x 6m)
+        //    agar player MUSTAHIL melewati, memanjat, atau menyelip di sisi kiri/kanan area longsor!
+        Transform wallT = blockerRoot.transform.Find("Wall_Blocker_Longsor");
+        GameObject wallObj = wallT != null ? wallT.gameObject : new GameObject("Wall_Blocker_Longsor");
+        if (wallT == null)
+        {
+            wallObj.transform.SetParent(blockerRoot.transform, false);
+        }
+        wallObj.transform.position = slopeT.position;
+        wallObj.transform.rotation = Quaternion.Euler(0f, slopeT.eulerAngles.y, 0f);
+        wallObj.transform.localScale = Vector3.one;
+
+        BoxCollider wallBc = wallObj.GetComponent<BoxCollider>();
+        if (wallBc == null) wallBc = wallObj.AddComponent<BoxCollider>();
+        wallBc.center = new Vector3(0f, 4.5f, 0f);
+        wallBc.size = new Vector3(18f, 10f, 6f);
+        wallBc.isTrigger = false;
+        wallBc.enabled = true;
+
+        // 2. Pastikan Trigger_Cek_PakBayu_Longsor berada TEPAT DI DEPAN Wall_Blocker_Longsor (arah datang pemain / pertigaan)
+        //    sehingga pemain PASTI masuk trigger dialog Pak Bayu sebelum mentok dinding longsor!
+        Transform checkTrigT = blockerRoot.transform.Find("Trigger_Cek_PakBayu_Longsor");
+        if (checkTrigT != null)
+        {
+            // Arah ke pemain / pertigaan (bukan menebak forward saja, pastikan selalu menghadap ke sisi pertigaan/Pak Bayu)
+            Vector3 dirTowardApproach = -wallObj.transform.forward;
+            if (partnerShiftNpc != null)
+            {
+                Vector3 toNpcStart = partnerShiftNpc.transform.position - wallObj.transform.position;
+                toNpcStart.y = 0f;
+                if (toNpcStart.sqrMagnitude > 1f && Vector3.Dot(dirTowardApproach, toNpcStart) < 0f)
+                {
+                    dirTowardApproach = -dirTowardApproach;
+                }
+            }
+            dirTowardApproach.y = 0f;
+            dirTowardApproach = dirTowardApproach.sqrMagnitude > 0.01f ? dirTowardApproach.normalized : Vector3.forward;
+
+            // Dinding tebal 6m -> tepi depannya di +3m; taruh trigger di +5.2m (rentang +2.7m s/d +7.7m di depan dinding!)
+            Vector3 frontOfWall = wallObj.transform.position + dirTowardApproach * 5.2f;
+            frontOfWall.y = wallObj.transform.position.y + 2.0f;
+            checkTrigT.position = frontOfWall;
+            checkTrigT.rotation = wallObj.transform.rotation;
+            checkTrigT.localScale = new Vector3(14f, 4.5f, 5.0f);
+
+            CutsceneTrigger ct = checkTrigT.GetComponent<CutsceneTrigger>();
+            if (ct != null && ct.cutsceneController == null && pakBayuCheckCutscene != null)
+            {
+                ct.cutsceneController = pakBayuCheckCutscene;
+            }
+        }
     }
 
     public void BuildLandslideSlopeVisuals(GameObject blockerRoot)
