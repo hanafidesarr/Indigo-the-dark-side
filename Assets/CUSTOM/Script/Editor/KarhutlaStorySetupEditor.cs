@@ -194,7 +194,18 @@ public static class KarhutlaStorySetupEditor
             EditorUtility.SetDirty(gc);
         }
 
+        // Bersihkan embedded procedural AudioClip agar tidak membebani ukuran scene & RAM AssetBundle
+        if (prologue.thunderSound != null && string.IsNullOrEmpty(AssetDatabase.GetAssetPath(prologue.thunderSound)))
+            prologue.thunderSound = null;
+        if (prologue.rainLoopSound != null && string.IsNullOrEmpty(AssetDatabase.GetAssetPath(prologue.rainLoopSound)))
+            prologue.rainLoopSound = null;
+        if (prologue.landslideSound != null && string.IsNullOrEmpty(AssetDatabase.GetAssetPath(prologue.landslideSound)))
+            prologue.landslideSound = null;
+        if (prologue.rainAudioSource != null && prologue.rainAudioSource.clip != null && string.IsNullOrEmpty(AssetDatabase.GetAssetPath(prologue.rainAudioSource.clip)))
+            prologue.rainAudioSource.clip = null;
+
         // Pindahkan Senter ke atas box, pindahkan KuntiMerangkak 3D ke Desa dekat Rumah, & pasang Event Tangisan di Persimpangan Hutan
+        prologue.showKuntilanakTriggerVisual = false;
         prologue.EnsureFlashlightOnBox();
         prologue.MoveKuntiMerangkakToVillage();
         EventStartStopTrigger weepEvent = prologue.EnsureIntersectionWeepingEvent();

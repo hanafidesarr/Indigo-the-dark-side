@@ -235,11 +235,7 @@ public class UnifiedSubtitleUI : MonoBehaviour
         rt.sizeDelta = new Vector2(1220f, 96f);
 
         Image bg = btnObj.AddComponent<Image>();
-        bg.color = new Color(0.06f, 0.06f, 0.08f, 0.88f);
-
-        Outline border = btnObj.AddComponent<Outline>();
-        border.effectColor = new Color(1f, 0.58f, 0.0f, 0.90f);
-        border.effectDistance = new Vector2(2f, -2f);
+        bg.color = new Color(0.06f, 0.06f, 0.08f, 0.90f);
 
         Button btn = btnObj.AddComponent<Button>();
         ColorBlock colors = btn.colors;

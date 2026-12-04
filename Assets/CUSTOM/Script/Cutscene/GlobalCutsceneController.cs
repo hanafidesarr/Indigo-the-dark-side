@@ -95,6 +95,11 @@ public class GlobalCutsceneController : MonoBehaviour
     public Text choiceBButtonText;
     public AudioClip choiceSelectAudio;
 
+    [Header("SKIP DIALOG BUTTON (OPSIONAL — AUTO-CREATE DI ATAS TEXT)")]
+    [Tooltip("Tampilkan tombol Skip di atas teks dialog agar pemain bisa langsung melewati percakapan.")]
+    public bool showSkipButton = true;
+    public Button skipDialogButton;
+
 
     // =========================================================
     // FADE
@@ -276,6 +281,13 @@ public class GlobalCutsceneController : MonoBehaviour
     private Vector3 originalCameraLocalPosition;
     private Font defaultCutsceneFont;
     private int selectedChoiceIndex = -1;
+    private bool skipRequested = false;
+    private RectTransform skipButtonRect;
+
+    public void RequestSkipDialogue()
+    {
+        skipRequested = true;
+    }
 
 
     // =========================================================
@@ -384,6 +396,7 @@ public class GlobalCutsceneController : MonoBehaviour
     private IEnumerator PlayCutsceneRoutine()
     {
         isPlaying = true;
+        skipRequested = false;
 
         if (audioSource != null &&
             playAudioOnCutsceneStart)
@@ -479,14 +492,58 @@ public class GlobalCutsceneController : MonoBehaviour
 
 
         // =====================================================
+        // SHOW SKIP DIALOG BUTTON (DI ATAS TEXT DIALOG)
+        // =====================================================
+
+        CursorLockMode cutscenePrevCursorLock = Cursor.lockState;
+        bool cutscenePrevCursorVisible = Cursor.visible;
+        bool unlockedCursorForSkip = false;
+
+        if (showSkipButton && cutsceneText != null)
+        {
+            EnsureSkipButtonUI();
+            if (skipDialogButton != null)
+            {
+                skipDialogButton.onClick.RemoveAllListeners();
+                skipDialogButton.onClick.AddListener(RequestSkipDialogue);
+                UpdateSkipButtonPosition(false);
+                skipDialogButton.gameObject.SetActive(true);
+
+                if (!Application.isMobilePlatform)
+                {
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                    unlockedCursorForSkip = true;
+                }
+            }
+        }
+
+
+        // =====================================================
         // PLAY STEPS
         // =====================================================
 
         foreach (CutsceneStep step in steps)
         {
+            if (skipRequested) break;
             yield return StartCoroutine(
                 ExecuteStep(step)
             );
+            if (skipRequested) break;
+        }
+
+        if (skipDialogButton != null)
+        {
+            skipDialogButton.gameObject.SetActive(false);
+        }
+        if (choicePanelContainer != null)
+        {
+            choicePanelContainer.SetActive(false);
+        }
+        if (unlockedCursorForSkip && !Application.isMobilePlatform)
+        {
+            Cursor.lockState = cutscenePrevCursorLock;
+            Cursor.visible = cutscenePrevCursorVisible;
         }
 
 
@@ -634,9 +691,10 @@ public class GlobalCutsceneController : MonoBehaviour
 
         if (step.delay > 0f)
         {
-            yield return new WaitForSeconds(
-                step.delay
+            yield return StartCoroutine(
+                WaitSkippable(step.delay)
             );
+            if (skipRequested) yield break;
         }
 
 
@@ -730,10 +788,10 @@ public class GlobalCutsceneController : MonoBehaviour
         // HOLD
         // =====================================================
 
-        if (step.holdDuration > 0f)
+        if (step.holdDuration > 0f && !skipRequested)
         {
-            yield return new WaitForSeconds(
-                step.holdDuration
+            yield return StartCoroutine(
+                WaitSkippable(step.holdDuration)
             );
         }
 
@@ -1399,6 +1457,7 @@ public class GlobalCutsceneController : MonoBehaviour
 
         foreach (char c in bodyToType)
         {
+            if (skipRequested) yield break;
             cutsceneText.text += c;
 
             yield return new WaitForSeconds(
@@ -1708,11 +1767,7 @@ public class GlobalCutsceneController : MonoBehaviour
         rt.sizeDelta = new Vector2(1220f, 96f);
 
         Image bg = btnObj.AddComponent<Image>();
-        bg.color = new Color(0.06f, 0.06f, 0.08f, 0.88f);
-
-        Outline border = btnObj.AddComponent<Outline>();
-        border.effectColor = new Color(0.95f, 0.72f, 0.25f, 0.85f);
-        border.effectDistance = new Vector2(2f, -2f);
+        bg.color = new Color(0.06f, 0.06f, 0.08f, 0.90f);
 
         Button btn = btnObj.AddComponent<Button>();
         ColorBlock colors = btn.colors;
@@ -1779,9 +1834,10 @@ public class GlobalCutsceneController : MonoBehaviour
             if (wasLookAround) playerController.locked = true;
         }
 
+        UpdateSkipButtonPosition(true);
         choicePanelContainer.SetActive(true);
 
-        while (selectedChoiceIndex < 0)
+        while (selectedChoiceIndex < 0 && !skipRequested)
         {
             if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
                 selectedChoiceIndex = 0;
@@ -1792,6 +1848,9 @@ public class GlobalCutsceneController : MonoBehaviour
         }
 
         choicePanelContainer.SetActive(false);
+        UpdateSkipButtonPosition(false);
+
+        if (skipRequested) yield break;
 
         if (choiceSelectAudio != null && audioSource != null)
         {
@@ -1817,11 +1876,97 @@ public class GlobalCutsceneController : MonoBehaviour
             float typingSpeed = step.typingSpeed > 0f ? step.typingSpeed : defaultTypingSpeed;
             yield return StartCoroutine(TypeText(LocalizationManager.Get(reply), typingSpeed));
 
-            if (step.choiceReplyHoldDuration > 0f)
+            if (step.choiceReplyHoldDuration > 0f && !skipRequested)
             {
-                yield return new WaitForSeconds(step.choiceReplyHoldDuration);
+                yield return StartCoroutine(WaitSkippable(step.choiceReplyHoldDuration));
             }
         }
+    }
+
+    private IEnumerator WaitSkippable(float seconds)
+    {
+        float elapsed = 0f;
+        while (elapsed < seconds && !skipRequested)
+        {
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    private void EnsureSkipButtonUI()
+    {
+        if (skipDialogButton != null)
+        {
+            skipButtonRect = skipDialogButton.GetComponent<RectTransform>();
+            Text lbl = skipDialogButton.GetComponentInChildren<Text>(true);
+            if (lbl != null) lbl.text = LocalizationManager.Get("Skip >>");
+            return;
+        }
+
+        Canvas targetCanvas = cutsceneText != null ? cutsceneText.GetComponentInParent<Canvas>() : null;
+        if (targetCanvas == null) return;
+        if (targetCanvas.GetComponent<GraphicRaycaster>() == null)
+        {
+            targetCanvas.gameObject.AddComponent<GraphicRaycaster>();
+        }
+
+        Transform existing = targetCanvas.transform.Find("Button_SkipDialog");
+        if (existing != null)
+        {
+            skipDialogButton = existing.GetComponent<Button>();
+            skipButtonRect = existing.GetComponent<RectTransform>();
+            Text lbl = existing.GetComponentInChildren<Text>(true);
+            if (lbl != null) lbl.text = LocalizationManager.Get("Skip >>");
+            if (skipDialogButton != null) return;
+        }
+
+        GameObject btnObj = new GameObject("Button_SkipDialog");
+        btnObj.transform.SetParent(targetCanvas.transform, false);
+
+        skipButtonRect = btnObj.AddComponent<RectTransform>();
+        skipButtonRect.anchorMin = new Vector2(0.5f, 0f);
+        skipButtonRect.anchorMax = new Vector2(0.5f, 0f);
+        skipButtonRect.pivot = new Vector2(0.5f, 0f);
+        skipButtonRect.anchoredPosition = new Vector2(0f, 236f);
+        skipButtonRect.sizeDelta = new Vector2(210f, 54f);
+
+        Image bg = btnObj.AddComponent<Image>();
+        bg.color = new Color(0.08f, 0.08f, 0.10f, 0.85f);
+
+        skipDialogButton = btnObj.AddComponent<Button>();
+        ColorBlock colors = skipDialogButton.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1f, 0.88f, 0.62f, 1f);
+        colors.pressedColor = new Color(0.85f, 0.58f, 0.15f, 1f);
+        skipDialogButton.colors = colors;
+
+        GameObject txtObj = new GameObject("Label");
+        txtObj.transform.SetParent(btnObj.transform, false);
+        RectTransform txtRt = txtObj.AddComponent<RectTransform>();
+        txtRt.anchorMin = Vector2.zero;
+        txtRt.anchorMax = Vector2.one;
+        txtRt.sizeDelta = Vector2.zero;
+
+        Text label = txtObj.AddComponent<Text>();
+        label.font = defaultCutsceneFont != null ? defaultCutsceneFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.fontSize = 26;
+        label.fontStyle = FontStyle.Bold;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.color = new Color(1f, 0.86f, 0.55f, 1f);
+        label.text = LocalizationManager.Get("Skip >>");
+        label.raycastTarget = false;
+
+        Shadow shadow = txtObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+
+        btnObj.SetActive(false);
+    }
+
+    private void UpdateSkipButtonPosition(bool choicesVisible)
+    {
+        if (skipButtonRect == null) return;
+        skipButtonRect.anchoredPosition = choicesVisible ? new Vector2(0f, 480f) : new Vector2(0f, 236f);
     }
 }
 

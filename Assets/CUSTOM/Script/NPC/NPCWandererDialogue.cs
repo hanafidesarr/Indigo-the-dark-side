@@ -1419,7 +1419,7 @@ public class NPCWandererDialogue : MonoBehaviour
         npcCutsceneController.playAudioOnCutsceneStart = false;
         npcCutsceneController.fadeOutAudioOnCutsceneEnd = false;
         npcCutsceneController.lockPlayer = true;
-        npcCutsceneController.allowLookAround = true;
+        npcCutsceneController.allowLookAround = false;
         npcCutsceneController.useSeatedCameraHeight = false;
         npcCutsceneController.restoreCameraAfterCutscene = false;
         npcCutsceneController.useFade = false;
@@ -1552,10 +1552,6 @@ public class NPCWandererDialogue : MonoBehaviour
         Shadow shadow = txtObj.AddComponent<Shadow>();
         shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
         shadow.effectDistance = new Vector2(2f, -2f);
-
-        Outline outline = txtObj.AddComponent<Outline>();
-        outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-        outline.effectDistance = new Vector2(1.4f, -1.4f);
 
         txtObj.SetActive(false);
         return txt;

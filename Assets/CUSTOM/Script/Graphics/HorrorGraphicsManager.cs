@@ -67,6 +67,17 @@ public class HorrorGraphicsManager : MonoBehaviour
 #if UNITY_ANDROID || UNITY_IOS
         Application.targetFrameRate = savedFps;
         QualitySettings.vSyncCount = 0; // Turn off vSync on mobile; let targetFrameRate govern FPS
+#if !UNITY_EDITOR
+        // Cap resolusi render Android/iOS ke 720p (rasio aspek tetap) untuk memangkas ~55% beban GPU fillrate di layar 1080p/1440p
+        if (Screen.height > 720)
+        {
+            float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
+            int targetH = 720;
+            int targetW = Mathf.RoundToInt(targetH * aspect);
+            if (targetW % 2 != 0) targetW++;
+            Screen.SetResolution(targetW, targetH, true);
+        }
+#endif
 #else
         Application.targetFrameRate = savedFps > 0 ? savedFps : -1;
         QualitySettings.vSyncCount = 1;

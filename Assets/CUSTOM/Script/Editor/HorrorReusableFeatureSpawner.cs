@@ -120,7 +120,7 @@ public static class HorrorReusableFeatureSpawner
         if (mc != null) ctrl.mobileController = mc;
         ctrl.audioSource = audio;
         ctrl.lockPlayer = true;
-        ctrl.allowLookAround = true;
+        ctrl.allowLookAround = false;
         ctrl.useFade = false;
         ctrl.restoreCameraAfterCutscene = false;
 

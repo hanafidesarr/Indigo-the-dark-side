@@ -96,8 +96,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Audio jumpscare Kuntilanak singkat di persimpangan hutan (default: Assets/CUSTOM/Sfx/kuntilanak (mp3cut.net).mp3)")]
     public AudioClip villageKuntilanakSfx;
 
-    [Tooltip("Tampilkan kotak visual ungu transparan Trigger Jumpscare Kuntilanak di persimpangan hutan (memudahkan cek posisi saat testing)")]
-    public bool showKuntilanakTriggerVisual = true;
+    [Tooltip("Tampilkan kotak visual ungu transparan Trigger di persimpangan hutan (hanya untuk debug Editor — otomatis mati di Mobile build)")]
+    public bool showKuntilanakTriggerVisual = false;
 
     [Header("=== AUDIO REFERENCES ===")]
     public AudioSource audioSource;
@@ -164,9 +164,6 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         EnsureWeatherSystem();
         EnsureTerrainReferences();
         CacheZoneObjects();
-
-        bool startInHutan = playerTransform == null || playerTransform.position.x < 250f;
-        SetZoneActive(startInHutan);
     }
 
     public void EnsureTerrainReferences()
@@ -235,7 +232,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Key_School_Exit",
             "EnemyWayPoints",
             "WinTrigger",
-            "KuntiMerangkak"
+            "KuntiMerangkak",
+            "Particle KENCING",
+            "Efek_Gemericik_Air_Pancuran"
         };
         foreach (var n in desaNames)
         {
@@ -532,9 +531,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             l.shadows = LightShadows.None;
             string lName = l.gameObject.name;
             string pName = l.transform.parent != null ? l.transform.parent.name : "";
-            if (lName.Contains("Cliff_PeatEmbers") || lName.Contains("Cahaya_Lentera") || pName.Contains("Lentera_"))
+            if (lName.Contains("Cliff_PeatEmbers") || lName.Contains("Cahaya_Lentera") || pName.Contains("Lentera_") || lName.Contains("Flashlight_Item_Light"))
             {
                 l.enabled = false;
+                if (lName.Contains("Flashlight_Item_Light")) l.gameObject.SetActive(false);
                 continue;
             }
             if (l.type == LightType.Directional)
@@ -562,12 +562,16 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // 5. Kamera: Far clip plane di hutan malam (50m sudah sangat jauh untuk jangkauan senter 20m)
+        // 5. Kamera: Far clip plane di hutan malam (38m di Mobile agar hemat fillrate, 50m di Desktop)
         Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var cam in cameras)
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
+#if UNITY_ANDROID || UNITY_IOS
+            cam.farClipPlane = 38f;
+#else
             cam.farClipPlane = 50f;
+#endif
         }
 
         // 6. Terrain Hutan: 1 TerrainLayer (ForestFloor) & detail rumput ringan sesuai radius senter
@@ -580,6 +584,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             t.drawInstanced = true;
             if (t.name.Contains("Hutan"))
             {
+#if UNITY_ANDROID || UNITY_IOS
+                t.detailObjectDistance = 22f;
+                t.detailObjectDensity = 0.35f;
+                t.treeDistance = 35f;
+                t.treeBillboardDistance = 10f;
+                t.treeMaximumFullLODCount = 2;
+                t.heightmapPixelError = 24f;
+                t.basemapDistance = 20f;
+#else
                 t.detailObjectDistance = 45f;
                 t.detailObjectDensity = 1.0f;
                 t.treeDistance = 45f;
@@ -587,6 +600,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 t.treeMaximumFullLODCount = 4;
                 t.heightmapPixelError = 16f;
                 t.basemapDistance = 25f;
+#endif
             }
         }
 
@@ -677,12 +691,34 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // 5. Kamera: FarClipPlane 120m untuk pemandangan desa siang
+        // 5. Kamera & Terrain Desa: Optimasi jarak render Mobile agar tetap 60 FPS
         Camera[] cameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var cam in cameras)
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
+#if UNITY_ANDROID || UNITY_IOS
+            cam.farClipPlane = 85f;
+#else
             cam.farClipPlane = 120f;
+#endif
+        }
+
+        Terrain[] desaTerrains = FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var t in desaTerrains)
+        {
+            if (t == null || !t.name.Contains("Desa")) continue;
+            t.shadowCastingMode = ShadowCastingMode.Off;
+            t.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            t.drawInstanced = true;
+#if UNITY_ANDROID || UNITY_IOS
+            t.detailObjectDistance = 30f;
+            t.detailObjectDensity = 0.35f;
+            t.treeDistance = 45f;
+            t.treeBillboardDistance = 14f;
+            t.treeMaximumFullLODCount = 3;
+            t.heightmapPixelError = 22f;
+            t.basemapDistance = 28f;
+#endif
         }
 
         DynamicGI.UpdateEnvironment();
@@ -767,16 +803,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             audioSource.mute = false;
         }
 
-        if (thunderSound == null) thunderSound = CreateProceduralThunderClip();
-        if (rainLoopSound == null) rainLoopSound = CreateProceduralRainClip();
-        if (landslideSound == null) landslideSound = CreateProceduralLandslideClip();
 #if UNITY_EDITOR
         if (chainUnlockSound == null)
         {
             chainUnlockSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Interact/Doors/Unlock/door_unlock01.wav");
         }
 #endif
-        if (chainUnlockSound == null) chainUnlockSound = CreateProceduralChainSnipClip();
 
         // Cari atau pastikan Trigger 1 (Cuaca Buruk) dengan Cube yang terlihat
         if (stormWeatherTrigger == null)
@@ -1012,6 +1044,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 lightningFlashPanel = flashTrans.GetComponent<CanvasGroup>();
             }
         }
+        if (lightningFlashPanel != null && lightningFlashPanel.alpha <= 0.001f)
+        {
+            lightningFlashPanel.gameObject.SetActive(false);
+        }
 
         // 2. Panel Fade Hitam
         if (fadeBlackPanel == null)
@@ -1035,6 +1071,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 fadeBlackPanel = blackTrans.GetComponent<CanvasGroup>();
             }
+        }
+        if (fadeBlackPanel != null && fadeBlackPanel.alpha <= 0.001f)
+        {
+            fadeBlackPanel.gameObject.SetActive(false);
         }
 
         // 3. Teks Misi Atas Tengah (Hanya buat default jika belum ada di scene; jika sudah ada, pertahankan editan Editor!)
@@ -1152,6 +1192,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             flashlightItemObject = GameObject.Find("Flashlight Item");
         }
         if (flashlightItemObject == null) return;
+
+        // Matikan lampu pada item senter agar hanya menjadi objek pickup biasa (seperti kunci/cutter, 0 extra light pass!)
+        Transform flLight = flashlightItemObject.transform.Find("Flashlight_Item_Light");
+        if (flLight != null)
+        {
+            flLight.gameObject.SetActive(false);
+        }
 
         Transform flTransform = flashlightItemObject.transform;
         GameObject existingBox = GameObject.Find("Box_Senter_PosBlok2");
@@ -1276,7 +1323,21 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     {
                         if (intersectionWeepingEvent.player == null) intersectionWeepingEvent.player = playerTransform;
                         MeshRenderer mr = existingStart.GetComponent<MeshRenderer>();
-                        if (mr != null) mr.enabled = showKuntilanakTriggerVisual || !Application.isPlaying;
+                        if (mr != null)
+                        {
+#if UNITY_EDITOR
+                            mr.enabled = showKuntilanakTriggerVisual || !Application.isPlaying;
+#else
+                            mr.enabled = false;
+#endif
+                        }
+
+                        // Pastikan Trigger_Stop_Tangisan_Gerbang juga punya kotak visual merah transparan di Editor (mati otomatis di Mobile build)
+                        Transform existingStop = allTr[i].Find("Trigger_Stop_Tangisan_Gerbang");
+                        if (existingStop != null)
+                        {
+                            EnsureTriggerVisualMesh(existingStop.gameObject, new Color(0.95f, 0.25f, 0.20f, 0.35f));
+                        }
                         return intersectionWeepingEvent;
                     }
                 }
@@ -1354,16 +1415,22 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             startMr.sharedMaterial = trMat;
             startMr.shadowCastingMode = ShadowCastingMode.Off;
             startMr.receiveShadows = false;
+#if UNITY_EDITOR
             startMr.enabled = showKuntilanakTriggerVisual || !Application.isPlaying;
+#else
+            startMr.enabled = false;
+#endif
         }
 
-        // 2. Trigger Stop (Setelah melewati gerbang)
-        GameObject stopTrigObj = new GameObject("Trigger_Stop_Tangisan_Gerbang");
+        // 2. Trigger Stop (Setelah melewati gerbang) — memakai Cube visual merah transparan di Editor (otomatis mati di Mobile build)
+        GameObject stopTrigObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        stopTrigObj.name = "Trigger_Stop_Tangisan_Gerbang";
         stopTrigObj.transform.SetParent(eventRoot.transform, false);
         stopTrigObj.transform.position = stopPos;
-        BoxCollider stopCol = stopTrigObj.AddComponent<BoxCollider>();
+        stopTrigObj.transform.localScale = new Vector3(18f, 5f, 5f);
+        BoxCollider stopCol = stopTrigObj.GetComponent<BoxCollider>();
         stopCol.isTrigger = true;
-        stopCol.size = new Vector3(18f, 5f, 5f);
+        EnsureTriggerVisualMesh(stopTrigObj, new Color(0.95f, 0.25f, 0.20f, 0.35f));
 
         // 3. AudioSource Tangisan Wanita Lirih (Hanya suara tangisan — tanpa sprite Kuntilanak & tanpa tarik kamera)
         AudioSource weepSrc = eventRoot.AddComponent<AudioSource>();
@@ -1392,6 +1459,53 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         return intersectionWeepingEvent;
     }
 
+    private void EnsureTriggerVisualMesh(GameObject trigObj, Color tint)
+    {
+        if (trigObj == null) return;
+
+        MeshFilter mf = trigObj.GetComponent<MeshFilter>();
+        MeshRenderer mr = trigObj.GetComponent<MeshRenderer>();
+
+        if (mf == null)
+        {
+            // Jika sebelumnya Empty GameObject dengan BoxCollider.size besar, samakan localScale dengan size collider agar visual akurat
+            BoxCollider bc = trigObj.GetComponent<BoxCollider>();
+            if (bc != null && (bc.size.x > 1.01f || bc.size.y > 1.01f || bc.size.z > 1.01f))
+            {
+                trigObj.transform.localScale = Vector3.Scale(trigObj.transform.localScale, bc.size);
+                bc.size = Vector3.one;
+            }
+
+            GameObject tempCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Mesh cubeMesh = tempCube.GetComponent<MeshFilter>().sharedMesh;
+            if (Application.isPlaying) Destroy(tempCube);
+            else DestroyImmediate(tempCube);
+
+            mf = trigObj.AddComponent<MeshFilter>();
+            mf.sharedMesh = cubeMesh;
+        }
+
+        if (mr == null)
+        {
+            mr = trigObj.AddComponent<MeshRenderer>();
+        }
+
+        if (mr.sharedMaterial == null || mr.sharedMaterial.name.Contains("Default-Material"))
+        {
+            Shader trShader = Shader.Find("Legacy Shaders/Transparent/Diffuse") ?? Shader.Find("Standard");
+            Material trMat = new Material(trShader);
+            trMat.color = tint;
+            mr.sharedMaterial = trMat;
+        }
+        mr.shadowCastingMode = ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+#if UNITY_EDITOR
+        mr.enabled = showKuntilanakTriggerVisual || !Application.isPlaying;
+#else
+        mr.enabled = false;
+#endif
+    }
+
     private bool hasWiredChainUnlockAudio = false;
     private void EnsureChainUnlockAudio()
     {
@@ -1406,6 +1520,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 io.Interact_Event.AddListener(() =>
                 {
+                    if (chainUnlockSound == null) chainUnlockSound = CreateProceduralChainSnipClip();
                     if (audioSource != null && chainUnlockSound != null)
                     {
                         audioSource.spatialBlend = 0f;
@@ -1436,10 +1551,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
         else
         {
-            // Pastikan referensi inti selalu terhubung meski dibuka di runtime
+            // Pastikan referensi inti selalu terhubung & kamera terkunci penuh selama dialog HT
             if (openingHTCutscene.playerController == null) openingHTCutscene.playerController = playerController;
             if (openingHTCutscene.playerCamera == null) openingHTCutscene.playerCamera = playerCamera;
             if (openingHTCutscene.cutsceneText == null) openingHTCutscene.cutsceneText = GetOrCreateHTCutsceneText();
+            openingHTCutscene.lockPlayer = true;
+            openingHTCutscene.allowLookAround = false;
             if (openingHTCutscene.audioSource == null)
             {
                 openingHTCutscene.audioSource = openingHTCutscene.GetComponent<AudioSource>();
@@ -1497,7 +1614,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         ctrl.audioFadeOutDuration = 0.8f;
 
         ctrl.lockPlayer = true;
-        ctrl.allowLookAround = true;
+        ctrl.allowLookAround = false;
         ctrl.useSeatedCameraHeight = true;
         ctrl.seatedCameraYOffset = 0.25f;
         ctrl.seatedTransitionDuration = 0.75f;
@@ -1578,6 +1695,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         Transform existing = storyCanvas.transform.Find("Text_HT_CutsceneSubtitle");
         if (existing != null)
         {
+            // Hapus Outline berat pada teks typewriter agar rebuild Canvas jauh lebih ringan di Mobile
+            Outline oldOutline = existing.GetComponent<Outline>();
+            if (oldOutline != null)
+            {
+                if (Application.isPlaying) Destroy(oldOutline);
+                else DestroyImmediate(oldOutline);
+            }
             Text existingText = existing.GetComponent<Text>();
             if (existingText != null) return existingText;
         }
@@ -1603,10 +1727,6 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         Shadow shadow = txtObj.AddComponent<Shadow>();
         shadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
         shadow.effectDistance = new Vector2(2f, -2f);
-
-        Outline outline = txtObj.AddComponent<Outline>();
-        outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-        outline.effectDistance = new Vector2(1.4f, -1.4f);
 
         txtObj.SetActive(false);
         return txt;
@@ -1646,6 +1766,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         if (rainAudioSource != null)
         {
+            if (rainAudioSource.clip == null)
+            {
+                if (rainLoopSound == null) rainLoopSound = CreateProceduralRainClip();
+                rainAudioSource.clip = rainLoopSound;
+            }
             rainAudioSource.volume = 0f;
             rainAudioSource.Play();
             StartCoroutine(FadeAudio(rainAudioSource, 0f, 0.85f, 1.2f));
@@ -1685,6 +1810,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         if (lightningFlashPanel != null)
         {
+            lightningFlashPanel.gameObject.SetActive(true);
             lightningFlashPanel.alpha = 1f;
             float elapsed = 0f;
             while (elapsed < flashDuration)
@@ -1699,6 +1825,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 yield return null;
             }
             lightningFlashPanel.alpha = 0f;
+            lightningFlashPanel.gameObject.SetActive(false);
         }
 
         if (dirLight != null)
@@ -1730,6 +1857,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         ShowMonologue(monologueCliff);
 
         // Suara gemuruh tanah & bebatuan longsor
+        if (landslideSound == null) landslideSound = CreateProceduralLandslideClip();
         if (landslideSound != null && audioSource != null)
         {
             audioSource.PlayOneShot(landslideSound, 1.0f);
@@ -1938,6 +2066,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (fadeBlackPanel != null)
         {
+            fadeBlackPanel.gameObject.SetActive(true);
             float elapsed = 0f;
             while (elapsed < duration)
             {
@@ -1946,6 +2075,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 yield return null;
             }
             fadeBlackPanel.alpha = to;
+            if (to <= 0.001f)
+            {
+                fadeBlackPanel.gameObject.SetActive(false);
+            }
         }
     }
 
@@ -2069,8 +2202,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     #region Procedural Audio Generators
     private AudioClip CreateProceduralThunderClip()
     {
-        int sampleRate = 22050;
-        int lengthSamples = (int)(sampleRate * 3.2f);
+        int sampleRate = 8000;
+        int lengthSamples = (int)(sampleRate * 2.4f); // 8kHz ringan & cepat di Mobile CPU
         float[] samples = new float[lengthSamples];
 
         System.Random rnd = new System.Random(42);
@@ -2080,13 +2213,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             float t = (float)i / sampleRate;
             float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
-            lowPass = Mathf.Lerp(lowPass, white, 0.08f);
+            lowPass = Mathf.Lerp(lowPass, white, 0.14f);
 
-            // Sambaran tajam awal (crack) + gemuruh guntur panjang (boom)
-            float crack = (t < 0.22f) ? white * Mathf.Exp(-t * 14f) * 0.95f : 0f;
-            float boomEnv = (t < 0.12f) ? (t / 0.12f) : Mathf.Exp(-(t - 0.12f) * 1.15f);
-            float rumble = 0.72f + 0.28f * Mathf.Sin(t * 18f);
-            float boom = lowPass * boomEnv * rumble * 2.4f;
+            float crack = (t < 0.18f) ? white * Mathf.Exp(-t * 15f) * 0.9f : 0f;
+            float boomEnv = (t < 0.12f) ? (t / 0.12f) : Mathf.Exp(-(t - 0.12f) * 1.25f);
+            float rumble = 0.72f + 0.28f * Mathf.Sin(t * 16f);
+            float boom = lowPass * boomEnv * rumble * 2.1f;
 
             samples[i] = Mathf.Clamp(crack + boom, -1f, 1f);
         }
@@ -2098,8 +2230,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private AudioClip CreateProceduralChainSnipClip()
     {
-        int sampleRate = 22050;
-        int lengthSamples = (int)(sampleRate * 0.65f);
+        int sampleRate = 8000;
+        int lengthSamples = (int)(sampleRate * 0.55f); // 8kHz ringan di Mobile
         float[] samples = new float[lengthSamples];
 
         System.Random rnd = new System.Random(313);
@@ -2107,9 +2239,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             float t = (float)i / sampleRate;
             float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
-            // Bunyi jepretan besi tajam + denting gembok jatuh
-            float snip = (t < 0.08f) ? (white * 0.6f + Mathf.Sin(2f * Mathf.PI * 2400f * t) * 0.5f) * Mathf.Exp(-t * 35f) : 0f;
-            float clank = (t > 0.16f) ? (Mathf.Sin(2f * Mathf.PI * 620f * t) * 0.45f + Mathf.Sin(2f * Mathf.PI * 1380f * t) * 0.35f) * Mathf.Exp(-(t - 0.16f) * 8f) : 0f;
+            float snip = (t < 0.08f) ? (white * 0.6f + Mathf.Sin(2f * Mathf.PI * 1900f * t) * 0.5f) * Mathf.Exp(-t * 32f) : 0f;
+            float clank = (t > 0.14f) ? (Mathf.Sin(2f * Mathf.PI * 620f * t) * 0.45f + Mathf.Sin(2f * Mathf.PI * 1280f * t) * 0.35f) * Mathf.Exp(-(t - 0.14f) * 8f) : 0f;
             samples[i] = Mathf.Clamp((snip + clank) * 1.1f, -1f, 1f);
         }
 
