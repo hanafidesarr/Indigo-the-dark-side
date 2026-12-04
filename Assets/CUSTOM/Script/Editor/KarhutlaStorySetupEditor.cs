@@ -204,12 +204,14 @@ public static class KarhutlaStorySetupEditor
         if (prologue.rainAudioSource != null && prologue.rainAudioSource.clip != null && string.IsNullOrEmpty(AssetDatabase.GetAssetPath(prologue.rainAudioSource.clip)))
             prologue.rainAudioSource.clip = null;
 
-        // Pindahkan Senter ke atas box, pindahkan KuntiMerangkak 3D ke Desa dekat Rumah, & pasang Event Tangisan di Persimpangan Hutan
+        // Pindahkan Senter ke atas box, pindahkan KuntiMerangkak 3D ke Desa dekat Rumah, & pasang Event Hutan (Tangisan + Pak Bayu & Longsor)
         prologue.showKuntilanakTriggerVisual = false;
         prologue.EnsureFlashlightOnBox();
         prologue.MoveKuntiMerangkakToVillage();
         EventStartStopTrigger weepEvent = prologue.EnsureIntersectionWeepingEvent();
         if (weepEvent != null) EditorUtility.SetDirty(weepEvent);
+        GameObject partnerEvent = prologue.EnsurePartnerShiftLandslideEvent();
+        if (partnerEvent != null) EditorUtility.SetDirty(partnerEvent);
         EditorUtility.SetDirty(prologue);
 
         if (!EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isPlaying)
@@ -218,7 +220,36 @@ public static class KarhutlaStorySetupEditor
         }
 
         Selection.activeGameObject = htCtrl != null ? htCtrl.gameObject : prologue.gameObject;
-        Debug.Log("[KarhutlaStorySetupEditor] Opening HT (Duduk bebas menoleh + Pilihan Dialog 2 Opsi ala Fears to Fathom) berhasil dipasang di scene aktif! Silakan tekan Cmd+S / Ctrl+S untuk menyimpan scene.");
+        Debug.Log("[KarhutlaStorySetupEditor] Opening HT + Event_Rekan_Shift_Longsor (Pak Bayu) berhasil dipasang di scene aktif! Silakan tekan Cmd+S / Ctrl+S untuk menyimpan scene.");
+    }
+
+    [MenuItem("Horror Tools/Storyline/Setup Pak Bayu & Longsor Pertigaan (Karthulia)")]
+    public static void SetupPartnerShiftLandslideOnly()
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>();
+        if (prologue == null)
+        {
+            Debug.LogWarning("[KarhutlaStorySetupEditor] KarhutlaStoryPrologue tidak ditemukan di scene aktif! Pastikan scene Karthulia.unity sedang terbuka.");
+            return;
+        }
+
+        GameObject partnerEvent = prologue.EnsurePartnerShiftLandslideEvent();
+        if (partnerEvent != null)
+        {
+            EditorUtility.SetDirty(partnerEvent);
+            EditorUtility.SetDirty(prologue);
+            Transform npcT = partnerEvent.transform.Find("NPC_Pak_Bayu");
+            Selection.activeGameObject = npcT != null ? npcT.gameObject : partnerEvent;
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.FrameSelected();
+            }
+            if (!EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isPlaying)
+            {
+                EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            }
+            Debug.Log("[KarhutlaStorySetupEditor] Event_Rekan_Shift_Longsor (NPC_Pak_Bayu, Target_Area_Tong_Longsor, Gundukan_Longsor_Area_Tong, Trigger_Cek_PakBayu_Longsor) siap! Geser posisinya di Scene View lalu tekan Cmd+S.");
+        }
     }
 }
 #endif

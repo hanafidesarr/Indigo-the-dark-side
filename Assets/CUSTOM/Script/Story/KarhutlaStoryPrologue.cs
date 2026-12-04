@@ -35,6 +35,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Cutscene Opening HT duduk di depan api unggun (gaya Fears to Fathom)")]
     public GlobalCutsceneController openingHTCutscene;
 
+    [Tooltip("Objek Gunting Rantai (otomatis dicari berdasarkan nama 'Item_Cutter_Kemah')")]
+    public GameObject cutterItemObject;
+
     [Tooltip("Aktifkan Opening HT otomatis setelah cutscene teks bawaan selesai")]
     public bool enableOpeningHTCutscene = true;
 
@@ -96,6 +99,25 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Audio jumpscare Kuntilanak singkat di persimpangan hutan (default: Assets/CUSTOM/Sfx/kuntilanak (mp3cut.net).mp3)")]
     public AudioClip villageKuntilanakSfx;
 
+    [Header("=== BEAT 1.2B: REKAN SHIFT & LONGSOR AREA TONG ===")]
+    [Tooltip("NPC Rekan Shift di pertigaan bukit (otomatis dibuat jika belum ada)")]
+    public NPCWandererDialogue partnerShiftNpc;
+
+    [Tooltip("Titik tujuan rekan shift berjalan ke arah area tong sebelum longsor")]
+    public Transform partnerTongDestination;
+
+    [Tooltip("Objek gundukan tanah/batu longsoran yang menutup jalan keluar dekat tong setelah teriakan")]
+    public GameObject landslideBlockerObject;
+
+    [Tooltip("Cutscene dialog Player <-> Pak Bayu di depan longsoran (terpicu otomatis saat player mendekat setelah longsor)")]
+    public GlobalCutsceneController pakBayuCheckCutscene;
+
+    [Tooltip("Audio erangan Pak Bayu dari balik longsoran (default: PanicBreath.wav, fallback erangan prosedural)")]
+    public AudioClip partnerGroanSound;
+
+    [Tooltip("Audio teriakan pria rekan shift saat tertimbun longsor (default: male-scream-85294.mp3)")]
+    public AudioClip partnerScreamSound;
+
     [Tooltip("Tampilkan kotak visual ungu transparan Trigger di persimpangan hutan (hanya untuk debug Editor — otomatis mati di Mobile build)")]
     public bool showKuntilanakTriggerVisual = false;
 
@@ -120,7 +142,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public string monologueWakeUpVillage = "Unghh... Di mana... aku...? Kenapa jadi siang hari...?";
 
     public string missionObjectiveFlashlight = "Ambil senter dinas di atas box Pos Blok 2";
+    public string missionObjectiveMeetPartner = "Temui Pak Bayu di pertigaan bukit";
+    public string missionObjectiveApproachLandslide = "Dekati longsoran & periksa kondisi Pak Bayu!";
+    public string missionObjectiveFindCutter = "Cari gunting rantai untuk membuka gerbang Blok Timur";
+    public string missionObjectiveCutGate = "Potong rantai gerbang Blok Timur untuk mencari pertolongan!";
     public string missionObjective1 = "Susuri jalan setapak menuju Blok Timur";
+    public string monologueAfterFlashlight = "HT masih mati total... Sebaiknya aku temui Pak Bayu di pertigaan bukit dulu.";
+    public string monologuePakBayuLandslide = "TIDAK!! Teriakan itu... LONGSOR?! Pak Bayu...! Aku harus cepat cek ke arah area tong!";
     public string missionObjectiveStorm = "Cari tempat berteduh dari hujan badai!";
     public string missionObjective2 = "Bangkit dari dipan dan temui warga desa ini";
 
@@ -132,6 +160,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private bool hasTriggeredStorm = false;
     private bool hasTriggeredCliff = false;
+    private bool hasTriggeredPartnerLandslide = false;
     private Quaternion initialCameraRotation;
     private bool isProloguePlaying = false;
     private Coroutine monologueHideRoutine;
@@ -205,6 +234,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Zona3_Puncak_Jurang_Amblas",
             "Pertigaan_Jalan_Bukit",
             "Cutscene_Opening_HT_Karthulia",
+            "Event_Rekan_Shift_Longsor",
             "Event_Tangisan_Persimpangan",
             "Box_Senter_PosBlok2"
         };
@@ -247,11 +277,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             cachedDesaObjects.Add(villageKuntilanakEvent);
         }
 
-        // Pastikan seluruh karakter NPC masuk ke cachedDesaObjects (aktif saat di Terrain_Desa, nonaktif saat di Terrain_Hutan)
+        // Pastikan seluruh NPC Warga Desa masuk ke cachedDesaObjects (KECUALI NPC Pak Bayu yang ada di Hutan!)
         NPCWandererDialogue[] npcs = FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var npc in npcs)
         {
-            if (npc != null && !cachedDesaObjects.Contains(npc.gameObject))
+            if (npc == null) continue;
+            if (npc.gameObject.name == "NPC_Pak_Bayu" || npc.gameObject.name == "NPC_Rekan_Shift") continue;
+            if (!cachedDesaObjects.Contains(npc.gameObject))
             {
                 cachedDesaObjects.Add(npc.gameObject);
             }
@@ -729,6 +761,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         EnsureFlashlightOnBox();
         MoveKuntiMerangkakToVillage();
         EnsureIntersectionWeepingEvent();
+        EnsurePartnerShiftLandslideEvent();
         EnsureChainUnlockAudio();
 
         bool startInHutan = playerTransform == null || playerTransform.position.x < 250f;
@@ -1158,10 +1191,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         // 3. SETELAH OPENING HT SELESAI: Player berdiri & LANGSUNG BISA DIKONTROL!
         SetPlayerMovementActive(true);
 
-        // Pastikan Senter berada di atas Box, KuntiMerangkak dipindah ke Desa, & Event Persimpangan (Hutan) siap
+        // Pastikan Senter berada di atas Box, KuntiMerangkak dipindah ke Desa, & Event Hutan siap
         EnsureFlashlightOnBox();
         MoveKuntiMerangkakToVillage();
         EnsureIntersectionWeepingEvent();
+        EnsurePartnerShiftLandslideEvent();
 
         // 4. BEAT 1.1: Tunggu player mengambil Senter Dinas di atas box
         if (flashlightItemObject != null && flashlightItemObject.activeInHierarchy)
@@ -1179,10 +1213,693 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
+        // 5. BEAT 1.2: Temui Rekan Shift di Pertigaan Bukit -> Longsor Area Tong -> Dialog Pak Bayu -> Cari Gunting Rantai
         if (!hasTriggeredStorm)
         {
-            ShowObjective("[!] " + missionObjective1);
+            ShowObjective("[!] " + missionObjectiveMeetPartner);
+            ShowMonologueAuto(monologueAfterFlashlight, 4.5f);
+            StartCoroutine(TrackHillBranchAndCutterObjectives());
         }
+    }
+
+    private IEnumerator TrackHillBranchAndCutterObjectives()
+    {
+        if (cutterItemObject == null)
+        {
+            cutterItemObject = FindGameObjectIncludingInactive("Item_Cutter_Kemah");
+        }
+
+        bool sawCheckDialogue = false;
+        bool askedForCutter = false;
+
+        while (!hasTriggeredStorm)
+        {
+            if (!askedForCutter && pakBayuCheckCutscene != null)
+            {
+                if (pakBayuCheckCutscene.IsPlaying())
+                {
+                    sawCheckDialogue = true;
+                }
+                else if (sawCheckDialogue)
+                {
+                    // Dialog dengan Pak Bayu selesai -> baru mulai mencari gunting rantai
+                    askedForCutter = true;
+                    bool cutterTaken = cutterItemObject == null || !cutterItemObject.activeInHierarchy;
+                    ShowObjective("[!] " + (cutterTaken ? missionObjectiveCutGate : missionObjectiveFindCutter));
+                }
+            }
+
+            if (askedForCutter && (cutterItemObject == null || !cutterItemObject.activeInHierarchy))
+            {
+                ShowObjective("[!] " + missionObjectiveCutGate);
+                yield break;
+            }
+
+            yield return new WaitForSeconds(0.25f);
+        }
+    }
+
+    private List<NPCWandererDialogue.DialogueLine> BuildPakBayuDialogues()
+    {
+        return new List<NPCWandererDialogue.DialogueLine>
+        {
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Pak Bayu",
+                speechText = "Nah, akhirnya kamu nyusul juga! Malam ini dingin banget ya... Tadi anakku sempat nelpon lagi sebelum sinyal mati. Dia nanya terus, kapan ayahnya pulang.",
+                hasChoices = true,
+                choiceAText = "Sudah berapa lama Bapak tidak bertemu keluarga, Pak?",
+                choiceAReply = "Sudah satu tahun penuh aku tugas di rimba ini... kangen sekali sama istri dan anakku. Syukurlah, besok pagi akhirnya jadwal cutiku mulai.",
+                choiceBText = "Sabar, Pak. Tinggal malam ini saja shift kita selesai.",
+                choiceBReply = "Iya, setahun penuh aku nggak pulang... besok pagi akhirnya aku bisa peluk anakku lagi."
+            },
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Pak Bayu",
+                speechText = "Dia bahkan sudah minta dibelikan mainan pesawat waktu aku pulang besok. Rasanya lega sekali akhirnya bisa ketemu mereka lagi...",
+                hasChoices = true,
+                choiceAText = "Ikut senang mendengarnya, Pak. Tapi hati-hati malam ini, kabutnya terasa aneh.",
+                choiceAReply = "Tenang saja. Aku mau cek jalan turun dekat area tong dulu, biar besok pagi kita bisa langsung pulang dengan aman.",
+                choiceBText = "Komandan tadi lapor ada titik asap di Blok Timur, jangan jalan terlalu jauh, Pak.",
+                choiceBReply = "Sebentar saja kok, aku cuma cek jalan keluar dekat area tong. Kalau aman, nanti aku panggil kamu."
+            },
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Pak Bayu",
+                speechText = "Tunggu sebentar di sini ya, aku jalan duluan ke arah area tong...",
+                playerThought = "Baik, hati-hati, Pak Bayu!",
+                hasChoices = false
+            }
+        };
+    }
+
+    private void RemoveLegacyHT1997Event()
+    {
+        Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null && all[i].name == "Event_Transmisi_HT_1997")
+            {
+                GameObject legacy = all[i].gameObject;
+                cachedHutanObjects.Remove(legacy);
+                if (Application.isPlaying) Destroy(legacy);
+                else DestroyImmediate(legacy);
+            }
+        }
+    }
+
+    private void EnsurePakBayuGroanAudio(GlobalCutsceneController ctrl)
+    {
+        if (ctrl == null || ctrl.steps == null) return;
+        if (ctrl.audioSource != null) ctrl.audioSource.spatialBlend = 0f;
+
+#if UNITY_EDITOR
+        if (partnerGroanSound == null)
+        {
+            partnerGroanSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Player/PanicBreath.wav");
+        }
+#endif
+        AudioClip groan = partnerGroanSound;
+        for (int i = 0; i < ctrl.steps.Count; i++)
+        {
+            CutsceneStep st = ctrl.steps[i];
+            if (st != null && st.isNpcSpeaker && st.audioClip == null)
+            {
+                if (groan == null) groan = CreateProceduralGroanClip();
+                st.audioClip = groan;
+                st.audioVolume = 0.9f;
+            }
+        }
+    }
+
+    public GameObject EnsurePartnerShiftLandslideEvent()
+    {
+        RemoveLegacyHT1997Event();
+
+#if UNITY_EDITOR
+        if (partnerScreamSound == null)
+        {
+            partnerScreamSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Interact/Other/male-scream-85294.mp3");
+        }
+#endif
+
+        GameObject existingRoot = FindGameObjectIncludingInactive("Event_Rekan_Shift_Longsor");
+        if (existingRoot != null)
+        {
+            // Versi lama (tanpa Trigger_Cek_PakBayu_Longsor) dibangun ulang agar posisi & alur selalu benar
+            Transform blkCheck = existingRoot.transform.Find("Gundukan_Longsor_Area_Tong");
+            bool isCurrentVersion = blkCheck != null && blkCheck.Find("Trigger_Cek_PakBayu_Longsor") != null;
+            if (!isCurrentVersion)
+            {
+                cachedHutanObjects.Remove(existingRoot);
+                if (Application.isPlaying) Destroy(existingRoot);
+                else DestroyImmediate(existingRoot);
+                existingRoot = null;
+            }
+        }
+
+        if (existingRoot != null)
+        {
+            partnerShiftNpc = existingRoot.GetComponentInChildren<NPCWandererDialogue>(true);
+            Transform destT = existingRoot.transform.Find("Target_Area_Tong_Longsor");
+            if (destT != null) partnerTongDestination = destT;
+            Transform rockT = existingRoot.transform.Find("Gundukan_Longsor_Area_Tong");
+            if (rockT != null)
+            {
+                landslideBlockerObject = rockT.gameObject;
+                // Upgrade visual lama (bola/kubus primitif) ke mesh miring melengkung seperti perosotan tanpa mengubah posisi/rotasi user!
+                if (rockT.Find("Longsor_Mesh_CurvedSlope") == null)
+                {
+                    BuildLandslideSlopeVisuals(rockT.gameObject);
+                }
+            }
+            Transform cutT = existingRoot.transform.Find("Cutscene_Cek_PakBayu_Longsor");
+            if (cutT != null) pakBayuCheckCutscene = cutT.GetComponent<GlobalCutsceneController>();
+
+            if (pakBayuCheckCutscene != null)
+            {
+                if (pakBayuCheckCutscene.playerController == null) pakBayuCheckCutscene.playerController = playerController;
+                if (pakBayuCheckCutscene.playerCamera == null) pakBayuCheckCutscene.playerCamera = playerCamera;
+                if (pakBayuCheckCutscene.cutsceneText == null) pakBayuCheckCutscene.cutsceneText = GetOrCreateHTCutsceneText();
+                pakBayuCheckCutscene.lockPlayer = true;
+                pakBayuCheckCutscene.allowLookAround = false;
+                pakBayuCheckCutscene.showSkipButton = true;
+                EnsurePakBayuGroanAudio(pakBayuCheckCutscene);
+            }
+
+            if (partnerShiftNpc != null)
+            {
+                if (playerTransform != null) partnerShiftNpc.playerTransform = playerTransform;
+                partnerShiftNpc.stayInPlace = true;
+                partnerShiftNpc.useCutsceneDialogueSystem = true;
+                if (partnerShiftNpc.dialogues == null || partnerShiftNpc.dialogues.Count == 0 || partnerShiftNpc.dialogues[0].speakerName != "Pak Bayu")
+                {
+                    partnerShiftNpc.dialogues = BuildPakBayuDialogues();
+                }
+                if (partnerShiftNpc.onDialogueEnd == null)
+                    partnerShiftNpc.onDialogueEnd = new UnityEngine.Events.UnityEvent();
+                partnerShiftNpc.onDialogueEnd.RemoveListener(TriggerPartnerWalkAndLandslide);
+                partnerShiftNpc.onDialogueEnd.AddListener(TriggerPartnerWalkAndLandslide);
+            }
+            if (landslideBlockerObject != null && !hasTriggeredPartnerLandslide && Application.isPlaying)
+            {
+                landslideBlockerObject.SetActive(false);
+            }
+            Transform checkTrig = rockT != null ? rockT.Find("Trigger_Cek_PakBayu_Longsor") : null;
+            if (checkTrig != null)
+            {
+                EnsureTriggerVisualMesh(checkTrig.gameObject, new Color(1f, 0.82f, 0.12f, 0.35f));
+            }
+            if (!cachedHutanObjects.Contains(existingRoot)) cachedHutanObjects.Add(existingRoot);
+            return existingRoot;
+        }
+
+        GameObject root = new GameObject("Event_Rekan_Shift_Longsor");
+        root.transform.SetParent(transform, true);
+
+        // ---- POSISI (diaudit dari Karthulia.unity) ----
+        // Pertigaan bukit = tiang lampu "Lentera TIANG 1 (1)" (X 20.35, Z 29.77), jalur setapak ada di sisi kanannya.
+        // Area tong = "Tong_Minyak_1" (dunia kira-kira X 29.3, Z 10.2) -> longsor ditaruh 3.5m sebelum tong, di sisi pertigaan.
+        GameObject lampFork = FindGameObjectIncludingInactive("Lentera TIANG 1 (1)");
+        Vector3 forkPos = lampFork != null ? lampFork.transform.position : new Vector3(20.35f, 6f, 29.77f);
+        Vector3 npcPos = forkPos + new Vector3(1.8f, 0f, -1.5f);
+
+        GameObject tongRef = FindGameObjectIncludingInactive("Tong_Minyak_1");
+        Vector3 tongPos = tongRef != null ? tongRef.transform.position : (forkPos + new Vector3(8.9f, 0f, -19.6f));
+
+        Vector3 dirToFork = npcPos - tongPos;
+        dirToFork.y = 0f;
+        dirToFork = dirToFork.sqrMagnitude > 0.1f ? dirToFork.normalized : Vector3.forward;
+        Vector3 destPos = tongPos + dirToFork * 3.5f;
+
+        Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
+        if (activeT != null)
+        {
+            npcPos.y = activeT.SampleHeight(npcPos) + activeT.transform.position.y;
+            destPos.y = activeT.SampleHeight(destPos) + activeT.transform.position.y;
+        }
+
+        // 1. Titik Tujuan Area Tong (bebas digeser di Scene View!)
+        GameObject destObj = new GameObject("Target_Area_Tong_Longsor");
+        destObj.transform.SetParent(root.transform, false);
+        destObj.transform.position = destPos;
+        partnerTongDestination = destObj.transform;
+
+        // 2. Gundukan Tanah & Batu Longsoran berbentuk miring melengkung (seperti perosotan, 1 mesh ringan 0 shadow!)
+        GameObject blockerRoot = new GameObject("Gundukan_Longsor_Area_Tong");
+        blockerRoot.transform.SetParent(root.transform, false);
+        blockerRoot.transform.position = destPos;
+        blockerRoot.transform.rotation = Quaternion.LookRotation(-dirToFork, Vector3.up);
+
+        BuildLandslideSlopeVisuals(blockerRoot);
+
+        // 1 BoxCollider penghalang jalan yang rapi & anti-stuck
+        BoxCollider wallCol = blockerRoot.AddComponent<BoxCollider>();
+        wallCol.center = new Vector3(0f, 1.8f, 0.2f);
+        wallCol.size = new Vector3(7.0f, 3.8f, 4.4f);
+
+        // Titik pandang kamera saat dialog (tepat di tengah gundukan tempat Pak Bayu tertimbun)
+        GameObject lookTarget = new GameObject("Target_LookAt_PakBayu");
+        lookTarget.transform.SetParent(blockerRoot.transform, false);
+        lookTarget.transform.localPosition = new Vector3(0f, 1.0f, -0.6f);
+
+        // 3. Trigger dialog di depan longsoran (anak dari gundukan -> baru aktif SETELAH longsor terjadi)
+        GameObject checkTrigObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        checkTrigObj.name = "Trigger_Cek_PakBayu_Longsor";
+        checkTrigObj.transform.SetParent(blockerRoot.transform, false);
+        checkTrigObj.transform.localPosition = new Vector3(0f, 1.8f, -4.8f);
+        checkTrigObj.transform.localScale = new Vector3(9f, 4f, 5.2f);
+        BoxCollider checkCol = checkTrigObj.GetComponent<BoxCollider>();
+        checkCol.isTrigger = true;
+        EnsureTriggerVisualMesh(checkTrigObj, new Color(1f, 0.82f, 0.12f, 0.35f));
+
+        // 4. Cutscene dialog LINEAR Player <-> Pak Bayu (tanpa tombol pilihan, terasa panik & mendesak)
+        GameObject cutObj = new GameObject("Cutscene_Cek_PakBayu_Longsor");
+        cutObj.transform.SetParent(root.transform, false);
+        AudioSource cutAudio = cutObj.AddComponent<AudioSource>();
+        cutAudio.playOnAwake = false;
+        cutAudio.spatialBlend = 0f;
+
+        GlobalCutsceneController cutCtrl = cutObj.AddComponent<GlobalCutsceneController>();
+        cutCtrl.playerController = playerController;
+        cutCtrl.playerCamera = playerCamera;
+        GameObject mcObj = GameObject.Find("MobileControll");
+        if (mcObj != null) cutCtrl.mobileController = mcObj;
+        cutCtrl.cutsceneText = GetOrCreateHTCutsceneText();
+        cutCtrl.audioSource = cutAudio;
+        cutCtrl.stopAudioOnStart = true;
+        cutCtrl.playAudioOnCutsceneStart = false;
+        cutCtrl.fadeOutAudioOnCutsceneEnd = true;
+        cutCtrl.audioFadeOutDuration = 0.6f;
+        cutCtrl.lockPlayer = true;
+        cutCtrl.allowLookAround = false;
+        cutCtrl.useSeatedCameraHeight = false;
+        cutCtrl.restoreCameraAfterCutscene = false;
+        cutCtrl.useFade = false;
+        cutCtrl.showSkipButton = true;
+        cutCtrl.defaultTypingSpeed = 0.03f;
+        cutCtrl.steps = new List<CutsceneStep>
+        {
+            new CutsceneStep
+            {
+                delay = 0.2f,
+                cameraTarget = lookTarget.transform,
+                cameraMoveDuration = 0.7f,
+                message = "Pak Bayu! Pak, apa Bapak baik-baik saja?!",
+                isNpcSpeaker = false,
+                typingSpeed = 0.028f,
+                holdDuration = 1.6f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.6f,
+                message = "[Pak Bayu]\n\"Ughh... uhuk... k-kakiku... tertimpa batu...\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.045f,
+                holdDuration = 1.8f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.2f,
+                message = "Pak Bayu?! Bapak masih bisa dengar saya?! Tolong jawab, Pak!",
+                isNpcSpeaker = false,
+                typingSpeed = 0.026f,
+                holdDuration = 1.4f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.7f,
+                message = "[Pak Bayu]\n\"M-masih... napasku sesak... cepat cari pertolongan... tolong bilang ke anakku... ayah pasti pulang...\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.05f,
+                holdDuration = 2.2f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.3f,
+                message = "Tunggu, Pak! Bertahanlah, saya akan mencari pertolongan! Jalan keluar tertutup... satu-satunya jalan cuma lewat gerbang besi Blok Timur. Aku harus cari gunting rantai!",
+                isNpcSpeaker = false,
+                typingSpeed = 0.028f,
+                holdDuration = 2.6f,
+                clearText = true
+            }
+        };
+        EnsurePakBayuGroanAudio(cutCtrl);
+
+        CutsceneTrigger checkTrigger = checkTrigObj.AddComponent<CutsceneTrigger>();
+        checkTrigger.cutsceneController = cutCtrl;
+        checkTrigger.playOnce = true;
+
+        pakBayuCheckCutscene = cutCtrl;
+        landslideBlockerObject = blockerRoot;
+        if (Application.isPlaying) blockerRoot.SetActive(false);
+
+        // 5. NPC Pak Bayu di Pertigaan Bukit (kerinduan pada keluarga & anak setelah 1 tahun bertugas)
+        GameObject npcObj = new GameObject("NPC_Pak_Bayu");
+        npcObj.transform.SetParent(root.transform, false);
+        npcObj.transform.position = npcPos;
+
+        CapsuleCollider cap = npcObj.AddComponent<CapsuleCollider>();
+        cap.height = 1.8f;
+        cap.center = new Vector3(0f, 0.9f, 0f);
+        cap.radius = 0.45f;
+
+        AudioSource npcAudio = npcObj.AddComponent<AudioSource>();
+        npcAudio.playOnAwake = false;
+
+        NPCWandererDialogue npc = npcObj.AddComponent<NPCWandererDialogue>();
+        npc.stayInPlace = true;
+        npc.useCutsceneDialogueSystem = true;
+        npc.disableDialogueModal = true;
+        npc.triggerOnProximity = true;
+        npc.triggerOnTouch = true;
+        npc.triggerOnClick = true;
+        npc.triggerDistance = 3.6f;
+        npc.audioSource = npcAudio;
+        if (playerTransform != null) npc.playerTransform = playerTransform;
+        npc.dialogues = BuildPakBayuDialogues();
+
+        if (npc.onDialogueEnd == null)
+            npc.onDialogueEnd = new UnityEngine.Events.UnityEvent();
+        npc.onDialogueEnd.AddListener(TriggerPartnerWalkAndLandslide);
+        partnerShiftNpc = npc;
+
+        if (!cachedHutanObjects.Contains(root)) cachedHutanObjects.Add(root);
+        return root;
+    }
+
+    public void BuildLandslideSlopeVisuals(GameObject blockerRoot)
+    {
+        if (blockerRoot == null) return;
+
+        // Hapus child visual lama (bola/kubus atau mesh lama) tanpa menyentuh Trigger_Cek_PakBayu_Longsor / Target_LookAt_PakBayu
+        for (int i = blockerRoot.transform.childCount - 1; i >= 0; i--)
+        {
+            Transform ch = blockerRoot.transform.GetChild(i);
+            if (ch != null && (ch.name.StartsWith("Longsor_BatuTanah_") || ch.name == "Longsor_Mesh_CurvedSlope" || ch.name.StartsWith("Longsor_BatuAksen_")))
+            {
+                if (Application.isPlaying) Destroy(ch.gameObject);
+                else DestroyImmediate(ch.gameObject);
+            }
+        }
+
+        Shader earthShader = Shader.Find("Legacy Shaders/Diffuse") ?? Shader.Find("Standard");
+        Material earthMat = new Material(earthShader);
+        earthMat.name = "M_Longsor_TanahMiring";
+        earthMat.color = new Color(0.26f, 0.19f, 0.13f, 1f);
+
+        Material rockMat = new Material(earthShader);
+        rockMat.name = "M_Longsor_BatuAksen";
+        rockMat.color = new Color(0.30f, 0.29f, 0.27f, 1f);
+
+        // Bangun 1 mesh prosedural miring & melengkung cekung seperti perosotan (rendah di depan -Z, melengkung naik tinggi di belakang +Z)
+        GameObject slopeObj = new GameObject("Longsor_Mesh_CurvedSlope");
+        slopeObj.transform.SetParent(blockerRoot.transform, false);
+        slopeObj.transform.localPosition = Vector3.zero;
+        slopeObj.transform.localRotation = Quaternion.identity;
+        slopeObj.transform.localScale = Vector3.one;
+
+        MeshFilter mf = slopeObj.AddComponent<MeshFilter>();
+        MeshRenderer mr = slopeObj.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = earthMat;
+        mr.shadowCastingMode = ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        mf.sharedMesh = CreateCurvedLandslideMesh(7.2f, 5.6f, 3.6f, 14, 12);
+
+        // Tambahkan 3 batu aksen kecil di kaki lereng depan agar terasa alami seperti longsoran tanah & batu
+        Vector3[] rockOffsets = new Vector3[]
+        {
+            new Vector3(-1.6f, 0.22f, -1.9f),
+            new Vector3(1.4f, 0.28f, -1.6f),
+            new Vector3(0.2f, 0.18f, -2.3f)
+        };
+        Vector3[] rockScales = new Vector3[]
+        {
+            new Vector3(0.95f, 0.55f, 0.85f),
+            new Vector3(1.15f, 0.65f, 0.90f),
+            new Vector3(0.75f, 0.42f, 0.70f)
+        };
+        for (int i = 0; i < rockOffsets.Length; i++)
+        {
+            GameObject rk = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            rk.name = "Longsor_BatuAksen_" + (i + 1);
+            rk.transform.SetParent(blockerRoot.transform, false);
+            rk.transform.localPosition = rockOffsets[i];
+            rk.transform.localRotation = Quaternion.Euler(12f * i, 45f * i, 8f * i);
+            rk.transform.localScale = rockScales[i];
+            Collider c = rk.GetComponent<Collider>();
+            if (c != null)
+            {
+                if (Application.isPlaying) Destroy(c);
+                else DestroyImmediate(c);
+            }
+            Renderer r = rk.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = rockMat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+        }
+    }
+
+    private Mesh CreateCurvedLandslideMesh(float width, float depth, float maxHeight, int cols, int rows)
+    {
+        Mesh mesh = new Mesh();
+        mesh.name = "Procedural_CurvedLandslideSlope";
+
+        int topVertCount = (cols + 1) * (rows + 1);
+        // Tambah skirt dasar di sisi belakang, kiri, & kanan agar tidak terlihat bolong di tanah miring
+        List<Vector3> verts = new List<Vector3>(topVertCount + (cols + 1) * 2 + (rows + 1) * 2);
+        List<Vector2> uvs = new List<Vector2>(topVertCount + (cols + 1) * 2 + (rows + 1) * 2);
+        List<int> tris = new List<int>(cols * rows * 6 + (cols + rows) * 12);
+
+        float halfW = width * 0.5f;
+        float halfD = depth * 0.5f;
+
+        // 1. Permukaan lereng melengkung cekung (seperti perosotan anak)
+        for (int r = 0; r <= rows; r++)
+        {
+            float t = (float)r / rows; // 0 = depan (-Z, rendah), 1 = belakang (+Z, tinggi)
+            float z = Mathf.Lerp(-halfD, halfD, t);
+
+            // Profil melengkung cekung halus: landai di depan, melengkung curam naik di belakang
+            float curveH = maxHeight * Mathf.Pow(t, 1.6f);
+
+            for (int c = 0; c <= cols; c++)
+            {
+                float u = (float)c / cols; // 0..1
+                float x = Mathf.Lerp(-halfW, halfW, u);
+                float centered = (u - 0.5f) * 2f; // -1..1
+
+                // Sedikit lebih tinggi di tengah & melandai alami ke pinggir
+                float sideProfile = 1f - 0.22f * (centered * centered);
+                float organicBump = (Mathf.PerlinNoise(u * 3.4f + 1.2f, t * 3.1f + 0.7f) - 0.5f) * 0.34f * Mathf.Sin(t * Mathf.PI);
+
+                float y = Mathf.Max(-0.08f, curveH * sideProfile + organicBump);
+                if (r == 0) y = -0.15f; // Tepi depan tertanam rapat ke tanah
+
+                verts.Add(new Vector3(x, y, z));
+                uvs.Add(new Vector2(u * 2f, t * 2f));
+            }
+        }
+
+        for (int r = 0; r < rows; r++)
+        {
+            for (int c = 0; c < cols; c++)
+            {
+                int i0 = r * (cols + 1) + c;
+                int i1 = i0 + 1;
+                int i2 = i0 + (cols + 1);
+                int i3 = i2 + 1;
+
+                tris.Add(i0); tris.Add(i2); tris.Add(i1);
+                tris.Add(i1); tris.Add(i2); tris.Add(i3);
+            }
+        }
+
+        // 2. Dinding belakang (+Z) turun ke y = -0.8f agar kokoh dari belakang
+        int backStart = verts.Count;
+        for (int c = 0; c <= cols; c++)
+        {
+            int topIdx = rows * (cols + 1) + c;
+            Vector3 p = verts[topIdx];
+            verts.Add(new Vector3(p.x, -0.8f, p.z));
+            uvs.Add(new Vector2((float)c / cols, 0f));
+        }
+        for (int c = 0; c < cols; c++)
+        {
+            int t0 = rows * (cols + 1) + c;
+            int t1 = t0 + 1;
+            int b0 = backStart + c;
+            int b1 = b0 + 1;
+            tris.Add(t0); tris.Add(b0); tris.Add(t1);
+            tris.Add(t1); tris.Add(b0); tris.Add(b1);
+        }
+
+        // 3. Dinding samping kiri (-X) & kanan (+X) turun ke y = -0.8f
+        int leftStart = verts.Count;
+        for (int r = 0; r <= rows; r++)
+        {
+            Vector3 p = verts[r * (cols + 1)];
+            verts.Add(new Vector3(p.x, -0.8f, p.z));
+            uvs.Add(new Vector2((float)r / rows, 0f));
+        }
+        for (int r = 0; r < rows; r++)
+        {
+            int t0 = r * (cols + 1);
+            int t1 = (r + 1) * (cols + 1);
+            int b0 = leftStart + r;
+            int b1 = b0 + 1;
+            tris.Add(t0); tris.Add(b0); tris.Add(t1);
+            tris.Add(t1); tris.Add(b0); tris.Add(b1);
+        }
+
+        int rightStart = verts.Count;
+        for (int r = 0; r <= rows; r++)
+        {
+            Vector3 p = verts[r * (cols + 1) + cols];
+            verts.Add(new Vector3(p.x, -0.8f, p.z));
+            uvs.Add(new Vector2((float)r / rows, 0f));
+        }
+        for (int r = 0; r < rows; r++)
+        {
+            int t0 = r * (cols + 1) + cols;
+            int t1 = (r + 1) * (cols + 1) + cols;
+            int b0 = rightStart + r;
+            int b1 = b0 + 1;
+            tris.Add(t0); tris.Add(t1); tris.Add(b0);
+            tris.Add(t1); tris.Add(b1); tris.Add(b0);
+        }
+
+        mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    public void TriggerPartnerWalkAndLandslide()
+    {
+        if (hasTriggeredPartnerLandslide) return;
+        hasTriggeredPartnerLandslide = true;
+        StartCoroutine(PlayPartnerWalkAndLandslideRoutine());
+    }
+
+    private IEnumerator PlayPartnerWalkAndLandslideRoutine()
+    {
+        if (partnerShiftNpc == null) yield break;
+
+        // 1. Pak Bayu berjalan menjauh menuju area tong sampai tiba di titik longsor (maks 14 detik)
+        partnerShiftNpc.triggerOnProximity = false;
+        partnerShiftNpc.triggerOnTouch = false;
+        partnerShiftNpc.triggerOnClick = false;
+        partnerShiftNpc.enabled = false; // Ambil alih gerak halus menuju Target_Area_Tong_Longsor
+
+        Transform npcT = partnerShiftNpc.transform;
+        Animator npcAnim = partnerShiftNpc.GetComponentInChildren<Animator>(true);
+        if (npcAnim != null) npcAnim.SetBool("Walk", true);
+
+        Vector3 targetPos = partnerTongDestination != null
+            ? partnerTongDestination.position
+            : npcT.position + npcT.forward * 10f;
+
+        Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
+        float elapsed = 0f;
+        float speed = 2.3f;
+
+        while (elapsed < 14f && npcT != null)
+        {
+            elapsed += Time.deltaTime;
+            Vector3 toTarget = targetPos - npcT.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude <= 0.36f) break; // sudah tiba (<0.6m)
+
+            Vector3 dir = toTarget.normalized;
+            npcT.rotation = Quaternion.Slerp(npcT.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 5f);
+            Vector3 nextPos = npcT.position + dir * speed * Time.deltaTime;
+            if (activeT != null) nextPos.y = activeT.SampleHeight(nextPos) + activeT.transform.position.y;
+            npcT.position = nextPos;
+            yield return null;
+        }
+
+        // 2. TIBA-TIBA: TERIAKAN PAK BAYU + GEMURUH LONGSOR + GUNCANGAN KAMERA!
+        if (audioSource != null)
+        {
+            audioSource.spatialBlend = 0f;
+            audioSource.volume = 1f;
+            if (partnerScreamSound != null) audioSource.PlayOneShot(partnerScreamSound, 0.95f);
+            if (landslideSound == null) landslideSound = CreateProceduralLandslideClip();
+            if (landslideSound != null) audioSource.PlayOneShot(landslideSound, 1.0f);
+        }
+
+        // Aktifkan gundukan longsor (beserta Trigger_Cek_PakBayu_Longsor) & sembunyikan Pak Bayu yang tertimbun
+        if (landslideBlockerObject != null)
+        {
+            landslideBlockerObject.SetActive(true);
+        }
+        if (npcT != null)
+        {
+            npcT.gameObject.SetActive(false);
+        }
+
+        // Guncangan kamera ringan selama 1.1 detik
+        if (playerCamera != null)
+        {
+            Vector3 origCamPos = playerCamera.transform.localPosition;
+            float shakeElapsed = 0f;
+            while (shakeElapsed < 1.1f)
+            {
+                shakeElapsed += Time.deltaTime;
+                float mag = Mathf.Lerp(0.08f, 0f, shakeElapsed / 1.1f);
+                playerCamera.transform.localPosition = origCamPos + new Vector3(
+                    Mathf.Sin(shakeElapsed * 42f) * mag,
+                    Mathf.Cos(shakeElapsed * 37f) * mag,
+                    0f
+                );
+                yield return null;
+            }
+            playerCamera.transform.localPosition = origCamPos;
+        }
+
+        // 3. Monolog panik Player & objektif mendekati longsoran (dialog Pak Bayu terpicu saat player tiba di depan longsoran)
+        ShowMonologueAuto(monologuePakBayuLandslide, 5.2f);
+        if (!hasTriggeredStorm)
+        {
+            ShowObjective("[!] " + missionObjectiveApproachLandslide);
+        }
+    }
+
+    private AudioClip CreateProceduralGroanClip()
+    {
+        int sampleRate = 8000;
+        int lengthSamples = (int)(sampleRate * 1.5f);
+        float[] samples = new float[lengthSamples];
+
+        System.Random rnd = new System.Random(88);
+        float noiseLP = 0f;
+        float phase = 0f;
+        for (int i = 0; i < lengthSamples; i++)
+        {
+            float t = (float)i / sampleRate;
+            float env = Mathf.Sin(Mathf.Clamp01(t / 1.5f) * Mathf.PI);
+            // Erangan berat: nada rendah (~95 -> 70 Hz) bergetar + napas serak
+            float freq = Mathf.Lerp(95f, 70f, t / 1.5f) + Mathf.Sin(t * 11f) * 6f;
+            phase += 2f * Mathf.PI * freq / sampleRate;
+            float voiced = Mathf.Sin(phase) * 0.55f + Mathf.Sin(phase * 2f) * 0.22f;
+            float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+            noiseLP = Mathf.Lerp(noiseLP, white, 0.25f);
+            samples[i] = Mathf.Clamp((voiced * 0.8f + noiseLP * 0.35f) * env, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("ProceduralGroan", lengthSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     public void EnsureFlashlightOnBox()
@@ -1568,18 +2285,24 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // Beri fallback audio static HT prosedural jika belum diisi clip kustom
+        // Beri suara kresek HT prosedural (8kHz ringan) di setiap baris transmisi HT & saat membalas pilihan
         if (openingHTCutscene != null && openingHTCutscene.steps != null)
         {
+            if (openingHTCutscene.audioSource != null) openingHTCutscene.audioSource.spatialBlend = 0f;
             AudioClip staticClip = null;
             for (int i = 0; i < openingHTCutscene.steps.Count; i++)
             {
-                if (openingHTCutscene.steps[i] != null && openingHTCutscene.steps[i].audioClip == null && (i == 0 || i == 3))
+                if (openingHTCutscene.steps[i] != null && openingHTCutscene.steps[i].isNpcSpeaker && openingHTCutscene.steps[i].audioClip == null)
                 {
                     if (staticClip == null) staticClip = CreateProceduralRadioStaticClip();
                     openingHTCutscene.steps[i].audioClip = staticClip;
-                    openingHTCutscene.steps[i].audioVolume = 0.45f;
+                    openingHTCutscene.steps[i].audioVolume = (i == 0 || i == 3) ? 0.65f : 0.42f;
                 }
+            }
+            if (openingHTCutscene.choiceSelectAudio == null)
+            {
+                if (staticClip == null) staticClip = CreateProceduralRadioStaticClip();
+                openingHTCutscene.choiceSelectAudio = staticClip;
             }
         }
 
@@ -2300,7 +3023,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private AudioClip CreateProceduralRadioStaticClip()
     {
         int sampleRate = 8000;
-        int lengthSamples = (int)(sampleRate * 0.85f);
+        int lengthSamples = (int)(sampleRate * 0.75f);
         float[] samples = new float[lengthSamples];
 
         System.Random rnd = new System.Random(707);
@@ -2310,17 +3033,18 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             float t = (float)i / sampleRate;
             float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
-            // Band-pass kasar seperti static walkie-talkie
-            float highPass = white - prev * 0.65f;
+            // Band-pass kasar seperti kresek walkie-talkie (HT)
+            float highPass = white - prev * 0.60f;
             prev = white;
 
             float env = 1f;
-            if (t < 0.06f) env = t / 0.06f;
-            else if (t > 0.72f) env = Mathf.Max(0f, (0.85f - t) / 0.13f);
+            if (t < 0.04f) env = t / 0.04f;
+            else if (t > 0.62f) env = Mathf.Max(0f, (0.75f - t) / 0.13f);
 
-            // Nada squelch beep singkat di akhir sinyal HT
-            float beep = (t > 0.64f && t < 0.76f) ? Mathf.Sin(2f * Mathf.PI * 1150f * t) * 0.35f : 0f;
-            samples[i] = Mathf.Clamp((highPass * 0.32f + beep) * env, -1f, 1f);
+            // Nada squelch chirp singkat khas HT saat mulai & putus
+            float chirp = (t > 0.54f && t < 0.66f) ? Mathf.Sin(2f * Mathf.PI * 1250f * t) * 0.42f : 0f;
+            float crackle = (rnd.NextDouble() > 0.94) ? white * 0.85f : 0f;
+            samples[i] = Mathf.Clamp((highPass * 0.48f + crackle * 0.35f + chirp) * env, -1f, 1f);
         }
 
         AudioClip clip = AudioClip.Create("ProceduralRadioStatic", lengthSamples, 1, sampleRate, false);

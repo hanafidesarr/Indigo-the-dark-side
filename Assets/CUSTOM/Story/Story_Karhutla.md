@@ -95,29 +95,23 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
   4. **Sinyal Terputus:** *"[HT - KRESEK KERAS... BEEP...] (Sinyal terputus)"*.
   5. **Berdiri:** Monolog putih (*"Sial, HT-nya putus... Aku harus ambil senter dinas di sekitar pos dulu untuk cek arah Blok Timur."*), kamera terangkat halus ke posisi berdiri, dan kontrol bebas terbuka.
 
-#### Beat 1.1: Ambil Senter Dinas, Suara Tangisan Lirih & Siluet di Balik Gerbang
-* **Kondisi Awal:** Kontrol pemain aktif bebas di Pos Blok 2 dengan objektif: `[!] Ambil senter dinas di sekitar Pos Blok 2`.
-* **Katalisator Cerita (Dipicu saat `Flashlight Item` diambil):**
-  * Begitu pemain mengambil `Flashlight Item` (`itemID: 6`), dari arah kegelapan jalan setapak Blok Timur terdengar **suara tangisan wanita lirih 3D** (`female-crying-softly-268484.mp3`).
-  * Bersamaan dengan itu, **siluet sosok samar** muncul sesaat (~3.2 detik) bergerak menyamping di kejauhan jalan setapak lalu memudar hilang ke balik pepohonan.
-* **Monolog Batin Petugas (Alasan Menyelidiki):**
-  > *"Tunggu... suara tangisan wanita dari arah Blok Timur? Jangan-jangan ada warga tersesat... Sebagai petugas aku harus memeriksanya!"*
-* **Objektif Diperbarui:** `[!] Periksa sumber suara tangisan di arah Blok Timur`
-* **Menemukan Hambatan (Jalan Terkunci Rantai):**
-  * Pemain melangkah menuju sumber suara tangisan di jalan setapak, namun langkahnya terhenti di depan **gerbang besi tua Blok Timur** yang dililit rantai berkarat dan gembok kokoh.
-* **HUD Misi Berikutnya:**
-  * **MISI:** `[!] Cari alat pemotong rantai di sekitar Pos Blok 2`
-* **Subtitle Monolog 2:**
-  > *"Sial, gerbang menuju sumber suara ini dirantai rapat... Pasti ada tang atau alat pemotong di sekitar shelter/tenda perkemahan ini."*
+#### Beat 1.1: Ambil Senter Dinas di Atas Box Pos Blok 2
+* **Kondisi Awal:** Kontrol pemain aktif bebas di Pos Blok 2 dengan objektif: `[!] Ambil senter dinas di atas box Pos Blok 2`.
+* Begitu `Flashlight Item` (`itemID: 6`) diambil, objektif diperbarui ke **`[!] Temui rekan shift di pertigaan bukit`**.
 
-#### Beat 1.2: Mencari & Mengambil Cutter
-* Terdorong oleh rasa kemanusiaan dan rasa ingin tahu atas suara tangisan yang sesekali terdengar kembali, pemain memeriksa area shelter / kotak perkakas dekat api unggun.
-* Pemain menemukan dan berinteraksi dengan **Cutter** (Tag `"Interact"`):
-  * Audio pickup dimainkan, Cutter masuk ke dalam slot Inventory.
-  * Subtitle monolog:
-    > *"Bagus! Tang pemotong kawat ini cukup kuat untuk memotong rantai berkarat itu. Tunggu di sana, aku datang!"*
-* **Pembaruan Misi:**
-  * **MISI:** `[!] Buka rantai gerbang besi dengan cutter`
+#### Beat 1.2: Pak Bayu di Pertigaan Bukit → Longsor Area Tong → Dialog di Depan Longsoran → Mencari Gunting Rantai
+* **Dialog Kerinduan (`Event_Rekan_Shift_Longsor` → `NPC_Pak_Bayu`, dekat `Lentera TIANG 1 (1)`):**
+  * Pemain bertemu **Pak Bayu**, teman shift-nya. Dalam dialog 2 opsi (tombol pilihan + Skip), Pak Bayu bercerita tentang **anaknya yang selalu menelpon** menanyakan kapan ayahnya pulang, **sudah 1 tahun penuh** tidak bertemu keluarga, mainan pesawat yang diminta sang anak, dan **besok pagi** akhirnya cutinya mulai.
+  * Ia pamit mengecek jalan turun dekat area tong dan berjalan duluan.
+* **Tragedi Longsor:**
+  * Pak Bayu berjalan sampai ke titik longsor (3.5 m sebelum `Tong_Minyak_1`, di sisi pertigaan). Tiba-tiba terdengar **teriakan (`male-scream-85294.mp3`) + gemuruh longsor + guncangan kamera**; `Gundukan_Longsor_Area_Tong` muncul menutup jalan keluar dan Pak Bayu tertimbun.
+  * Monolog panik pemain + objektif: **`[!] Dekati longsoran & periksa kondisi Pak Bayu!`**
+* **Dialog di Depan Longsoran (`Trigger_Cek_PakBayu_Longsor`, hanya aktif setelah longsor):** dialog linear tanpa pilihan (kamera menoleh ke gundukan, suara erangan pada setiap balasan Pak Bayu):
+  1. Player: *"Pak Bayu! Pak, apa Bapak baik-baik saja?!"* → Pak Bayu: *"Ughh... uhuk... k-kakiku... tertimpa batu..."*
+  2. Player: *"Pak Bayu?! Bapak masih bisa dengar saya?! Tolong jawab, Pak!"* → Pak Bayu: *"M-masih... napasku sesak... cepat cari pertolongan... tolong bilang ke anakku... ayah pasti pulang..."*
+  3. Player: *"Tunggu, Pak! Bertahanlah, saya akan mencari pertolongan! ... Aku harus cari gunting rantai!"*
+* **Baru setelah dialog selesai** objektif berubah ke **`[!] Cari gunting rantai untuk membuka gerbang Blok Timur`** → setelah `Item_Cutter_Kemah` diambil: **`[!] Potong rantai gerbang Blok Timur untuk mencari pertolongan!`**
+* Saat menuju gerbang melewati persimpangan (`Event_Tangisan_Persimpangan`), terdengar **suara tangisan wanita lirih** yang mengarahkan pemain ke gerbang besi tua Blok Timur.
 
 #### Beat 1.3: Memotong Rantai & Membuka Gerbang Besi
 * Pemain berjalan mendekati gerbang besi dan berinteraksi dengan rantai menggunakan Cutter.
