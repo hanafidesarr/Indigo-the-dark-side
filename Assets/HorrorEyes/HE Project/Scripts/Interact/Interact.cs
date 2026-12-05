@@ -89,6 +89,22 @@ public class Interact : MonoBehaviour {
                     }
                 }
             }
+
+#if UNITY_EDITOR || UNITY_STANDALONE
+            // Tombol F di Keyboard (Desktop/Editor) untuk interaksi / ambil item di tengah layar
+            if (Input.GetKeyDown(KeyCode.F) && Camera.main != null)
+            {
+                RaycastHit hot;
+                Ray ray = Camera.main.ScreenPointToRay(new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f));
+                if (Physics.Raycast(ray, out hot, rayDistance, interactLayers))
+                {
+                    if (hot.transform.gameObject.tag == interactTag)
+                    {
+                        CheckRaycastedObject(hot.transform.gameObject, -1);
+                    }
+                }
+            }
+#endif
         }
         if (m_readPaper)
         {

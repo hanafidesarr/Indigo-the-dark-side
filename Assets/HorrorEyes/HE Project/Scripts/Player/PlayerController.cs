@@ -284,6 +284,13 @@ public class PlayerController : MonoBehaviour {
             SetCrouch();
         }
 
+#if UNITY_EDITOR || UNITY_STANDALONE
+        if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl))
+        {
+            SetCrouch();
+        }
+#endif
+
     }
 
     public void CatchPlayer(int state)
@@ -319,11 +326,23 @@ public class PlayerController : MonoBehaviour {
         float rawY = CrossPlatformInputManager.GetAxis("Vertical");
 
 #if UNITY_EDITOR || UNITY_STANDALONE
-        // Fallback keyboard WASD / Arrow Keys di Unity Editor & Standalone meski target build Android (MOBILE_INPUT)
+        // Kontrol keyboard penuh di Unity Editor & Desktop (WASD / Panah + Shift Lari) meski Build Target Android (MOBILE_INPUT)
         if (Mathf.Approximately(rawX, 0f) && Mathf.Approximately(rawY, 0f))
         {
-            rawX = Input.GetAxisRaw("Horizontal");
-            rawY = Input.GetAxisRaw("Vertical");
+            float kbX = 0f;
+            float kbY = 0f;
+            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) kbX -= 1f;
+            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) kbX += 1f;
+            if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) kbY -= 1f;
+            if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) kbY += 1f;
+
+            if (Mathf.Approximately(kbX, 0f) && Mathf.Approximately(kbY, 0f))
+            {
+                kbX = Input.GetAxisRaw("Horizontal");
+                kbY = Input.GetAxisRaw("Vertical");
+            }
+            rawX = kbX;
+            rawY = kbY;
         }
         if (Input.GetKeyDown(KeyCode.LeftShift) && !m_running)
         {
@@ -378,6 +397,38 @@ public class PlayerController : MonoBehaviour {
     {
         float mouseX = CrossPlatformInputManager.GetAxis("Mouse X") * (mouseSensetivity * 2) * Time.deltaTime;
         float mouseY = CrossPlatformInputManager.GetAxis("Mouse Y") * (mouseSensetivity * 2) * Time.deltaTime;
+
+#if UNITY_EDITOR || UNITY_STANDALONE
+        // Kontrol kamera di Unity Editor & Desktop:
+        // 1. Q / E di keyboard untuk putar kiri-kanan
+        // 2. Gerakkan cursor / touchpad langsung di dalam Game View (atau tahan klik) untuk lihat sekitar 360°
+        if (Mathf.Approximately(mouseX, 0f) && Mathf.Approximately(mouseY, 0f))
+        {
+            float keyTurn = 0f;
+            if (Input.GetKey(KeyCode.Q)) keyTurn -= 1f;
+            if (Input.GetKey(KeyCode.E)) keyTurn += 1f;
+            if (!Mathf.Approximately(keyTurn, 0f))
+            {
+                mouseX = keyTurn * 95f * Time.deltaTime;
+            }
+            else
+            {
+                Vector3 mp = Input.mousePosition;
+                bool cursorInGameView = mp.x >= 0f && mp.x <= Screen.width && mp.y >= 0f && mp.y <= Screen.height;
+                if (cursorInGameView || Cursor.lockState == CursorLockMode.Locked)
+                {
+                    float rawMX = Input.GetAxis("Mouse X");
+                    float rawMY = Input.GetAxis("Mouse Y");
+                    if (!Mathf.Approximately(rawMX, 0f) || !Mathf.Approximately(rawMY, 0f))
+                    {
+                        float sens = Mathf.Max(2.2f, mouseSensetivity * 0.045f);
+                        mouseX = rawMX * sens;
+                        mouseY = rawMY * sens;
+                    }
+                }
+            }
+        }
+#endif
 
         // Fallback swipe layar untuk Mobile saat duduk (lockMovementOnly) ketika MobileController disembunyikan
         if (lockMovementOnly && Mathf.Approximately(mouseX, 0f) && Mathf.Approximately(mouseY, 0f) && Input.touchCount > 0)

@@ -118,6 +118,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Audio teriakan pria rekan shift saat tertimbun longsor (default: male-scream-85294.mp3)")]
     public AudioClip partnerScreamSound;
 
+    [Tooltip("Model 3D karakter Pak Bayu (default: Assets/CUSTOM/Scenes/Karthulia/Character/police-officer/police-officer.fbx)")]
+    public GameObject partnerModelPrefab;
+
+    [Tooltip("Material karakter Pak Bayu (Built-in RP, otomatis dibuat dari textures/lapd1.png)")]
+    public Material partnerModelMaterial;
+
+    [Tooltip("Animator Controller karakter Pak Bayu (otomatis dibuat dari animasi di dalam police-officer.fbx)")]
+    public RuntimeAnimatorController partnerAnimatorController;
+
     [Tooltip("Tampilkan kotak visual ungu transparan Trigger di persimpangan hutan (hanya untuk debug Editor — otomatis mati di Mobile build)")]
     public bool showKuntilanakTriggerVisual = false;
 
@@ -1394,6 +1403,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 if (playerTransform != null) partnerShiftNpc.playerTransform = playerTransform;
                 partnerShiftNpc.stayInPlace = true;
                 partnerShiftNpc.useCutsceneDialogueSystem = true;
+                partnerShiftNpc.triggerDistance = 2.0f;
+                partnerShiftNpc.leaveDistanceToResume = 3.5f;
                 if (partnerShiftNpc.dialogues == null || partnerShiftNpc.dialogues.Count == 0 || partnerShiftNpc.dialogues[0].speakerName != "Pak Bayu")
                 {
                     partnerShiftNpc.dialogues = BuildPakBayuDialogues();
@@ -1402,6 +1413,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     partnerShiftNpc.onDialogueEnd = new UnityEngine.Events.UnityEvent();
                 partnerShiftNpc.onDialogueEnd.RemoveListener(TriggerPartnerWalkAndLandslide);
                 partnerShiftNpc.onDialogueEnd.AddListener(TriggerPartnerWalkAndLandslide);
+                EnsurePartnerVisualModel(partnerShiftNpc);
             }
             if (landslideBlockerObject != null && !hasTriggeredPartnerLandslide && Application.isPlaying)
             {
@@ -1576,7 +1588,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         npc.triggerOnProximity = true;
         npc.triggerOnTouch = true;
         npc.triggerOnClick = true;
-        npc.triggerDistance = 3.6f;
+        npc.triggerDistance = 2.0f;
+        npc.leaveDistanceToResume = 3.5f;
         npc.audioSource = npcAudio;
         if (playerTransform != null) npc.playerTransform = playerTransform;
         npc.dialogues = BuildPakBayuDialogues();
@@ -1584,11 +1597,392 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         if (npc.onDialogueEnd == null)
             npc.onDialogueEnd = new UnityEngine.Events.UnityEvent();
         npc.onDialogueEnd.AddListener(TriggerPartnerWalkAndLandslide);
+        EnsurePartnerVisualModel(npc);
         partnerShiftNpc = npc;
 
         if (!cachedHutanObjects.Contains(root)) cachedHutanObjects.Add(root);
         return root;
     }
+
+    private void EnsurePartnerVisualModel(NPCWandererDialogue partnerNpc)
+    {
+        if (partnerNpc == null) return;
+
+#if UNITY_EDITOR
+        const string policeFbxPath = "Assets/CUSTOM/Scenes/Karthulia/Character/police-officer/police-officer.fbx";
+        const string policeTexPath = "Assets/CUSTOM/Scenes/Karthulia/Character/police-officer/textures/lapd1.png";
+        const string policeMatPath = "Assets/CUSTOM/Scenes/Karthulia/Character/police-officer/M_PoliceOfficer.mat";
+        const string policeCtrlPath = "Assets/CUSTOM/Scenes/Karthulia/Character/police-officer/PoliceOfficer.controller";
+
+        // 1. Pastikan animasi bawaan di dalam police-officer.fbx di-import & loop aktif
+        UnityEditor.ModelImporter importer = UnityEditor.AssetImporter.GetAtPath(policeFbxPath) as UnityEditor.ModelImporter;
+        if (importer != null)
+        {
+            bool needsReimport = false;
+            if (!importer.importAnimation)
+            {
+                importer.importAnimation = true;
+                needsReimport = true;
+            }
+            if (importer.clipAnimations == null || importer.clipAnimations.Length == 0)
+            {
+                UnityEditor.ModelImporterClipAnimation[] defaultClips = importer.defaultClipAnimations;
+                if (defaultClips != null && defaultClips.Length > 0)
+                {
+                    for (int c = 0; c < defaultClips.Length; c++)
+                    {
+                        defaultClips[c].loopTime = true;
+                        defaultClips[c].loopPose = true;
+                    }
+                    importer.clipAnimations = defaultClips;
+                    needsReimport = true;
+                }
+            }
+            else
+            {
+                UnityEditor.ModelImporterClipAnimation[] clips = importer.clipAnimations;
+                bool clipChanged = false;
+                for (int c = 0; c < clips.Length; c++)
+                {
+                    if (!clips[c].loopTime)
+                    {
+                        clips[c].loopTime = true;
+                        clips[c].loopPose = true;
+                        clipChanged = true;
+                    }
+                }
+                if (clipChanged)
+                {
+                    importer.clipAnimations = clips;
+                    needsReimport = true;
+                }
+            }
+            if (needsReimport)
+            {
+                importer.SaveAndReimport();
+            }
+        }
+
+        // 2. Muat Prefab/FBX police-officer
+        GameObject loadedPoliceFbx = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(policeFbxPath);
+        if (loadedPoliceFbx != null)
+        {
+            partnerModelPrefab = loadedPoliceFbx;
+        }
+
+        // 3. Muat atau buat Material Built-in RP (Standard) dengan texture lapd1.png
+        Material loadedPoliceMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(policeMatPath);
+        Texture2D loadedPoliceTex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(policeTexPath);
+        if (loadedPoliceMat == null)
+        {
+            Shader stdShader = Shader.Find("Standard");
+            if (stdShader == null) stdShader = Shader.Find("Legacy Shaders/Diffuse");
+            if (stdShader != null)
+            {
+                loadedPoliceMat = new Material(stdShader);
+                loadedPoliceMat.name = "M_PoliceOfficer";
+                if (loadedPoliceTex != null) loadedPoliceMat.mainTexture = loadedPoliceTex;
+                if (loadedPoliceMat.HasProperty("_Glossiness")) loadedPoliceMat.SetFloat("_Glossiness", 0.2f);
+                if (loadedPoliceMat.HasProperty("_Metallic")) loadedPoliceMat.SetFloat("_Metallic", 0f);
+                UnityEditor.AssetDatabase.CreateAsset(loadedPoliceMat, policeMatPath);
+                UnityEditor.AssetDatabase.SaveAssets();
+            }
+        }
+        else if (loadedPoliceTex != null && loadedPoliceMat.mainTexture == null)
+        {
+            loadedPoliceMat.mainTexture = loadedPoliceTex;
+            UnityEditor.EditorUtility.SetDirty(loadedPoliceMat);
+        }
+        if (loadedPoliceMat != null) partnerModelMaterial = loadedPoliceMat;
+
+        // 4. Muat atau buat AnimatorController dengan 2 State:
+        //    - Default: "Idle" (berdiri tegak biasa, kedua kaki sejajar, tangan rileks di samping badan, napas pelan)
+        //    - "Walk" (aktif HANYA saat Walk == true setelah dialog selesai, dari police-officer.fbx)
+        const string idleFbxPath = "Assets/CUSTOM/Prefab/CORPSE/Old Man Idle.fbx";
+        const string oldIdleAnimPath = "Assets/CUSTOM/Scenes/Karthulia/Character/police-officer/PoliceOfficer_Idle.anim";
+        const string policeIdleAnimPath = "Assets/CUSTOM/Scenes/Karthulia/Character/police-officer/PoliceOfficer_Idle_Standing.anim";
+
+        // Hapus clip idle lama yang posenya membungkuk/akan berjalan agar folder bersih
+        if (UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(oldIdleAnimPath) != null)
+        {
+            UnityEditor.AssetDatabase.DeleteAsset(oldIdleAnimPath);
+        }
+
+        AnimationClip walkClip = null;
+        UnityEngine.Object[] fbxSubAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(policeFbxPath);
+        if (fbxSubAssets != null)
+        {
+            for (int i = 0; i < fbxSubAssets.Length; i++)
+            {
+                AnimationClip clip = fbxSubAssets[i] as AnimationClip;
+                if (clip != null && !clip.name.StartsWith("__preview__"))
+                {
+                    walkClip = clip;
+                    break;
+                }
+            }
+        }
+
+        AnimationClip idleClip = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(policeIdleAnimPath);
+        if (idleClip == null)
+        {
+            AnimationClip srcIdleClip = null;
+            UnityEngine.Object[] idleSubAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(idleFbxPath);
+            if (idleSubAssets != null)
+            {
+                for (int i = 0; i < idleSubAssets.Length; i++)
+                {
+                    AnimationClip clip = idleSubAssets[i] as AnimationClip;
+                    if (clip != null && !clip.name.StartsWith("__preview__"))
+                    {
+                        srcIdleClip = clip;
+                        break;
+                    }
+                }
+            }
+
+            idleClip = new AnimationClip();
+            idleClip.name = "PoliceOfficer_Idle_Standing";
+            idleClip.frameRate = 30f;
+            float idleDuration = 3.0f;
+
+            // 1. Salin kurva rotasi lengan, bahu & tangan dari Old Man Idle (agar tangan rileks di samping badan, tidak T-Pose)
+            if (srcIdleClip != null)
+            {
+                idleDuration = Mathf.Max(2.0f, srcIdleClip.length);
+                UnityEditor.EditorCurveBinding[] bindings = UnityEditor.AnimationUtility.GetCurveBindings(srcIdleClip);
+                for (int b = 0; b < bindings.Length; b++)
+                {
+                    string path = bindings[b].path ?? "";
+                    string prop = bindings[b].propertyName ?? "";
+                    if (!prop.StartsWith("m_LocalRotation")) continue;
+
+                    bool isUpperLimb = path.Contains("Shoulder") || path.Contains("Arm") || path.Contains("Hand");
+                    if (!isUpperLimb) continue;
+
+                    AnimationCurve curve = UnityEditor.AnimationUtility.GetEditorCurve(srcIdleClip, bindings[b]);
+                    if (curve != null)
+                    {
+                        UnityEditor.AnimationUtility.SetEditorCurve(idleClip, bindings[b], curve);
+                    }
+                }
+            }
+
+            // 2. Tegakkan pinggul, tulang belakang, kepala & kedua kaki agar BERDIRI TEGAK BIASA (tidak membungkuk / tidak posisi akan melangkah)
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips", Quaternion.identity, idleDuration);
+            SetBreathingQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:Spine", Quaternion.identity, Quaternion.Euler(1.5f, 0f, 0f), idleDuration);
+            SetBreathingQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1", Quaternion.identity, Quaternion.Euler(2.0f, 0f, 0f), idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2", Quaternion.identity, idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:Neck", Quaternion.identity, idleDuration);
+            SetBreathingQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:Neck/mixamorig:Head", Quaternion.Euler(0f, -2f, 0f), Quaternion.Euler(1.5f, 2f, 0f), idleDuration);
+
+            // Kedua kaki lurus sejajar menapak tanah (bukan langkah berjalan)
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:LeftUpLeg", new Quaternion(0f, 0f, 0.9994f, 0.035f).normalized, idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg", Quaternion.identity, idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg/mixamorig:LeftFoot", new Quaternion(0.48f, 0f, 0f, 0.877f).normalized, idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg/mixamorig:LeftFoot/mixamorig:LeftToeBase", new Quaternion(0.26f, 0f, 0f, 0.966f).normalized, idleDuration);
+
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:RightUpLeg", new Quaternion(0f, 0f, 0.9994f, -0.035f).normalized, idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg", Quaternion.identity, idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot", new Quaternion(0.48f, 0f, 0f, 0.877f).normalized, idleDuration);
+            SetConstantQuaternionCurve(idleClip, "mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot/mixamorig:RightToeBase", new Quaternion(0.26f, 0f, 0f, 0.966f).normalized, idleDuration);
+
+            UnityEditor.AnimationClipSettings clipSettings = UnityEditor.AnimationUtility.GetAnimationClipSettings(idleClip);
+            clipSettings.loopTime = true;
+            clipSettings.loopBlend = true;
+            UnityEditor.AnimationUtility.SetAnimationClipSettings(idleClip, clipSettings);
+
+            UnityEditor.AssetDatabase.CreateAsset(idleClip, policeIdleAnimPath);
+            UnityEditor.AssetDatabase.SaveAssets();
+        }
+
+        UnityEditor.Animations.AnimatorController policeCtrl =
+            UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(policeCtrlPath);
+        bool needsControllerRebuild = policeCtrl == null;
+        if (!needsControllerRebuild && policeCtrl.layers != null && policeCtrl.layers.Length > 0)
+        {
+            var smCheck = policeCtrl.layers[0].stateMachine;
+            bool hasIdle = false;
+            bool hasWalk = false;
+            if (smCheck != null && smCheck.states != null)
+            {
+                for (int s = 0; s < smCheck.states.Length; s++)
+                {
+                    var st = smCheck.states[s].state;
+                    if (st == null) continue;
+                    if (st.name == "Idle" && st.motion == idleClip) hasIdle = true;
+                    if (st.name == "Walk" && st.motion == walkClip) hasWalk = true;
+                }
+            }
+            if (!hasIdle || !hasWalk || smCheck == null || smCheck.defaultState == null || smCheck.defaultState.name != "Idle")
+            {
+                needsControllerRebuild = true;
+            }
+        }
+
+        if (needsControllerRebuild)
+        {
+            if (policeCtrl != null)
+            {
+                UnityEditor.AssetDatabase.DeleteAsset(policeCtrlPath);
+            }
+            policeCtrl = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(policeCtrlPath);
+            if (policeCtrl != null)
+            {
+                policeCtrl.AddParameter("Walk", AnimatorControllerParameterType.Bool);
+                var sm = policeCtrl.layers[0].stateMachine;
+
+                var idleState = sm.AddState("Idle", new Vector3(260f, 80f, 0f));
+                if (idleClip != null) idleState.motion = idleClip;
+                sm.defaultState = idleState;
+
+                var walkState = sm.AddState("Walk", new Vector3(260f, 200f, 0f));
+                if (walkClip != null) walkState.motion = walkClip;
+
+                var toWalk = idleState.AddTransition(walkState);
+                toWalk.hasExitTime = false;
+                toWalk.duration = 0.2f;
+                toWalk.AddCondition(UnityEditor.Animations.AnimatorConditionMode.If, 0f, "Walk");
+
+                var toIdle = walkState.AddTransition(idleState);
+                toIdle.hasExitTime = false;
+                toIdle.duration = 0.2f;
+                toIdle.AddCondition(UnityEditor.Animations.AnimatorConditionMode.IfNot, 0f, "Walk");
+
+                UnityEditor.EditorUtility.SetDirty(policeCtrl);
+                UnityEditor.AssetDatabase.SaveAssets();
+            }
+        }
+        if (policeCtrl != null) partnerAnimatorController = policeCtrl;
+#endif
+
+        // 5. Cek apakah child police-officer sudah terpasang di NPC_Pak_Bayu
+        Transform existingPolice = partnerNpc.transform.Find("police-officer");
+        if (existingPolice != null && existingPolice.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
+        {
+            ApplyPartnerVisualSettings(partnerNpc, existingPolice.gameObject);
+            return;
+        }
+
+        // 6. Hapus model lama (misal mabok-man, Capsule, placeholder) sebelum pasang police-officer
+        for (int i = partnerNpc.transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = partnerNpc.transform.GetChild(i);
+            if (child == null) continue;
+            bool isOldModel = child.name == "mabok-man" ||
+                              child.name == "Capsule" ||
+                              child.name == "Model_Character" ||
+                              child.name == "Model_Character_Placeholder" ||
+                              child.name == "police-officer" ||
+                              child.GetComponentInChildren<SkinnedMeshRenderer>(true) != null;
+            if (isOldModel)
+            {
+                if (Application.isPlaying) Destroy(child.gameObject);
+                else DestroyImmediate(child.gameObject);
+            }
+        }
+
+        // 7. Pasang model police-officer sebagai child permanen (bekerja di Editor & Android APK!)
+        if (partnerModelPrefab != null)
+        {
+            GameObject inst = Instantiate(partnerModelPrefab, partnerNpc.transform);
+            inst.name = "police-officer";
+            inst.SetActive(true);
+
+            ApplyPartnerVisualSettings(partnerNpc, inst);
+            return;
+        }
+
+        // Fallback darurat hanya jika partnerModelPrefab belum ter-assign sama sekali
+        if (partnerNpc.GetComponentInChildren<SkinnedMeshRenderer>(true) != null) return;
+        NPCWandererDialogue[] allNpcs = FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allNpcs.Length; i++)
+        {
+            NPCWandererDialogue donor = allNpcs[i];
+            if (donor == null || donor == partnerNpc) continue;
+
+            SkinnedMeshRenderer donorSmr = donor.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if (donorSmr == null) continue;
+
+            Transform modelRoot = donorSmr.transform;
+            while (modelRoot.parent != null && modelRoot.parent != donor.transform)
+            {
+                modelRoot = modelRoot.parent;
+            }
+
+            GameObject clonedModel = Instantiate(modelRoot.gameObject, partnerNpc.transform);
+            clonedModel.name = modelRoot.name;
+            clonedModel.transform.localPosition = Vector3.zero;
+            clonedModel.transform.localRotation = Quaternion.identity;
+            clonedModel.transform.localScale = modelRoot.localScale;
+            clonedModel.SetActive(true);
+            ApplyPartnerVisualSettings(partnerNpc, clonedModel);
+            break;
+        }
+    }
+
+    private void ApplyPartnerVisualSettings(NPCWandererDialogue partnerNpc, GameObject modelObj)
+    {
+        if (partnerNpc == null || modelObj == null) return;
+
+        // Skala police-officer = 130 agar proporsi tubuh Pak Bayu pas dengan tinggi kamera player
+        modelObj.transform.localPosition = Vector3.zero;
+        modelObj.transform.localRotation = Quaternion.identity;
+        modelObj.transform.localScale = modelObj.name == "police-officer"
+            ? new Vector3(130f, 130f, 130f)
+            : Vector3.one;
+
+        Renderer[] rends = modelObj.GetComponentsInChildren<Renderer>(true);
+        for (int r = 0; r < rends.Length; r++)
+        {
+            if (rends[r] == null) continue;
+            if (partnerModelMaterial != null)
+            {
+                rends[r].sharedMaterial = partnerModelMaterial;
+            }
+            // Matikan shadow pada karakter NPC agar tetap ringan 60 FPS di Mobile
+            rends[r].shadowCastingMode = ShadowCastingMode.Off;
+            rends[r].receiveShadows = false;
+            if (rends[r] is SkinnedMeshRenderer smr)
+            {
+                // Cegah karakter tiba-tiba hilang karena frustum culling saat animasi
+                smr.updateWhenOffscreen = true;
+            }
+        }
+
+        Animator anim = modelObj.GetComponentInChildren<Animator>(true);
+        if (anim == null) anim = modelObj.AddComponent<Animator>();
+        if (partnerAnimatorController != null)
+        {
+            anim.runtimeAnimatorController = partnerAnimatorController;
+        }
+        anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        anim.applyRootMotion = false;
+        if (Application.isPlaying && !hasTriggeredPartnerLandslide && anim.runtimeAnimatorController != null)
+        {
+            anim.SetBool("Walk", false);
+        }
+        partnerNpc.animator = anim;
+    }
+
+#if UNITY_EDITOR
+    private static void SetConstantQuaternionCurve(AnimationClip clip, string path, Quaternion q, float duration)
+    {
+        clip.SetCurve(path, typeof(Transform), "localRotation.x", AnimationCurve.Linear(0f, q.x, duration, q.x));
+        clip.SetCurve(path, typeof(Transform), "localRotation.y", AnimationCurve.Linear(0f, q.y, duration, q.y));
+        clip.SetCurve(path, typeof(Transform), "localRotation.z", AnimationCurve.Linear(0f, q.z, duration, q.z));
+        clip.SetCurve(path, typeof(Transform), "localRotation.w", AnimationCurve.Linear(0f, q.w, duration, q.w));
+    }
+
+    private static void SetBreathingQuaternionCurve(AnimationClip clip, string path, Quaternion qA, Quaternion qB, float duration)
+    {
+        float mid = duration * 0.5f;
+        clip.SetCurve(path, typeof(Transform), "localRotation.x", new AnimationCurve(new Keyframe(0f, qA.x), new Keyframe(mid, qB.x), new Keyframe(duration, qA.x)));
+        clip.SetCurve(path, typeof(Transform), "localRotation.y", new AnimationCurve(new Keyframe(0f, qA.y), new Keyframe(mid, qB.y), new Keyframe(duration, qA.y)));
+        clip.SetCurve(path, typeof(Transform), "localRotation.z", new AnimationCurve(new Keyframe(0f, qA.z), new Keyframe(mid, qB.z), new Keyframe(duration, qA.z)));
+        clip.SetCurve(path, typeof(Transform), "localRotation.w", new AnimationCurve(new Keyframe(0f, qA.w), new Keyframe(mid, qB.w), new Keyframe(duration, qA.w)));
+    }
+#endif
 
     public void SyncLandslideColliderToSlopeMesh(GameObject blockerRoot)
     {
