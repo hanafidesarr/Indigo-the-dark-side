@@ -6,9 +6,11 @@
 ---
 
 ## 1. Premis Utama
-Seorang **Petugas Perhutani (Tim Patroli Karhutla)** sedang piket malam di **Pos Patroli Blok 2** di tengah rimba pedalaman Kalimantan. Melalui HT, **Komandan Pos Induk** melaporkan anomali titik asap (*hotspot*) dari **Blok Timur**—zona terlarang yang gerbang besinya sudah dirantai sejak tragedi kebakaran hutan hebat (Karhutla) tahun **1997**.
+Seorang **Petugas Patroli Kehutanan (Perhutani)** sedang piket malam di **Pos Blok 2** di **Pedalaman Rimba Nusantara (Oktober 2024)** bersama rekannya, **Pak Bayu**. Melalui radio HT, **Komandan Pos Induk** memerintahkan agar Pak Bayu segera turun melapor ke Pos Induk di bawah malam itu juga untuk verifikasi laporan shift dan berkas cutinya—sekaligus melarang keras membuka **gerbang besi Blok Timur** dengan alasan banyak **binatang buas** berkeliaran di sektor sana.
 
-Saat mengecek arah Blok Timur setelah mendengar suara tangisan wanita lirih dan melihat siluet samar di balik gerbang, ia terjebak badai petir dahsyat dan terperosok ke dalam jurang terjal 13 meter.
+Saat pemain menyusul Pak Bayu yang sedang izin buang air kecil di persimpangan untuk menyampaikan perintah Komandan, Pak Bayu bercerita penuh haru tentang istri dan anaknya yang sudah **1 tahun penuh** tidak ia temui serta janji pulang besok pagi membawa mainan pesawat. Namun sesaat setelah Pak Bayu berpamitan turun melewati jalur area tong, **longsor besar** menimbunnya dan menutup jalan keluar utama. Setelah hanya sempat mengerang lalu terdiam hening (`"..."`), pemain panik dan terpaksa melanggar larangan Komandan: mencari gunting rantai untuk membuka gerbang besi Blok Timur demi mencari pertolongan.
+
+Di balik gerbang besi itulah pemain mendengar suara tangisan wanita lirih, terjebak badai petir dahsyat, dan terperosok ke dalam jurang terjal 13 meter.
 
 Saat terbangun, ia bukan hanya mendarat di sebuah pemukiman di bawah sinar matahari siang yang remang tertutup kabut asap—melainkan **terlempar kembali ke masa lalu (Oktober 1997)**, tepat sebelum tragedi kebakaran hutan meluluhlantakkan **Desa Sei Gambut**.
 
@@ -80,36 +82,39 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
 
 ### 3.3 Sekuens Alur Bagian 1 (Step-by-Step Baru)
 
-#### Beat 1.0: Opening HT di Depan Api Unggun Pos Blok 2 (Gaya Fears to Fathom)
-* **Pemicu:** Berjalan otomatis tepat setelah cutscene teks pembuka bawaan (`StartCutscenePrint`) selesai, melalui `Cutscene_Opening_HT_Karthulia` (`GlobalCutsceneController`) yang dikendalikan oleh [`KarhutlaStoryPrologue.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Story/KarhutlaStoryPrologue.cs).
-* **Posisi & Kamera:** Pemain (Petugas Perhutani) berada pada posisi **duduk di depan `Campfire_ApiUnggun_Besar`** (`useSeatedCameraHeight = true`, `allowLookAround = true`). Pemain tidak bisa berjalan, tetapi **bebas menoleh kanan-kiri** melihat Pos Blok 2, api unggun, dan rimba gelap di sekitarnya.
-* **Warna Teks:** Suara **Komandan Pos / HT** berwarna **Oranye** (`npcTextColor`), sedangkan monolog **Player** berwarna **Putih** (`playerTextColor`).
+#### Beat 1.0: Cutscene Pembuka & Opening HT di Depan Api Unggun Pos Blok 2 (Gaya Fears to Fathom)
+* **Cutscene Teks Pembuka (`StartCutscenePrint` → `karhutla_opening_cutscene`):** Menampilkan latar umum **"Pedalaman Rimba Nusantara, Oktober 2024"** (tanpa menyebut daerah spesifik dan tanpa membocorkan misteri 1997 di awal).
+* **Pemicu HT:** Berjalan otomatis tepat setelah cutscene teks pembuka selesai, melalui `Cutscene_Opening_HT_Karthulia` (`GlobalCutsceneController`) yang dikendalikan oleh [`KarhutlaStoryPrologue.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Story/KarhutlaStoryPrologue.cs).
+* **Posisi & Kamera:** Pemain berada pada posisi **duduk di depan `Campfire_ApiUnggun_Besar`** (`useSeatedCameraHeight = true`, `allowLookAround = false`, kamera terkunci dengan tombol **Skip Dialog**).
+* **Warna Teks:** Header `[Nama]` berwarna **Putih**, isi dialog **Komandan Pos / HT** berwarna **Oranye** (`npcTextColor`), sedangkan monolog **Player** berwarna **Putih** (`playerTextColor`).
 * **Percakapan HT (Pilihan Dialog 2 Opsi):**
-  1. **Static HT Masuk:** *"[HT - Kresek...] Pos Induk memanggil Pos Blok 2... monitor, ganti."*
-  2. **Pilihan Dialog #1:** Komandan Pos melaporkan anomali titik asap (*hotspot*) satelit di **Blok Timur** dan menanyakan kondisi pos:
-     * `[1]` *"Siap Komandan, saya di Pos Blok 2, sedang piket di dekat api unggun."*
-     * `[2]` *"Monitor Komandan, saya di Pos Blok 2. Tapi sinyal HP dan GPS di sini mati total."*
-  3. **Foreshadowing 1997 & Pilihan Dialog #2:** Komandan berpesan agar mengecek Blok Timur dari jauh saja karena gerbang besinya sudah dirantai sejak kebakaran besar **1997**, dan mengabaikan suara tangisan dari sana:
-     * `[1]` *"Suara menangis? Jangan-jangan ada warga tersesat di sekitar titik asap, Komandan?"* → Komandan menegaskan tidak ada warga di sana sejak tragedi 97 sebelum sinyal terputus.
-     * `[2]` *"Siap Komandan, saya hanya pantau dari luar gerbang dan tetap di pos."* → Komandan berpesan membawa senter dinas sebelum sinyal terputus.
-  4. **Sinyal Terputus:** *"[HT - KRESEK KERAS... BEEP...] (Sinyal terputus)"*.
-  5. **Berdiri:** Monolog putih (*"Sial, HT-nya putus... Aku harus ambil senter dinas di sekitar pos dulu untuk cek arah Blok Timur."*), kamera terangkat halus ke posisi berdiri, dan kontrol bebas terbuka.
+  1. **Static HT Masuk:** *"[HT - Pos Induk] Kresek... Pos Induk memanggil Pos Blok 2... monitor, ganti."*
+  2. **Pilihan Dialog #1 (Perintah Turun untuk Pak Bayu):** Komandan Pos meminta pemain menyampaikan kepada **Pak Bayu** agar segera turun melapor ke Pos Induk di bawah malam ini juga untuk verifikasi laporan shift dan berkas cutinya:
+     * `[1]` *"Siap Komandan, Pak Bayu tadi izin buang air kecil ke arah persimpangan. Saya susul sekarang."* → Komandan meminta segera disampaikan sebelum kabut makin tebal.
+     * `[2]` *"Monitor Komandan, Pak Bayu sedang di sekitar persimpangan. Saya panggilkan sekarang juga."* → Komandan berpesan agar Pak Bayu turun lewat jalur utama dekat area tong.
+  3. **Pilihan Dialog #2 (Larangan Gerbang Besi — Alasan Binatang Buas):** Komandan melarang keras membuka **gerbang besi Blok Timur** karena laporan terakhir banyak **binatang buas** berkeliaran di dalam sektor sana:
+     * `[1]` *"Siap Komandan, saya tidak akan mendekati gerbang besi Blok Timur."* → Komandan berpesan membawa senter dinas saat menyusul Pak Bayu sebelum sinyal terputus.
+     * `[2]` *"Binatang buas? Memangnya ada laporan serangan di Blok Timur, Komandan?"* → Komandan menegaskan gerbang itu dirantai demi keselamatan sebelum sinyal terputus.
+  4. **Sinyal Terputus:** *"[HT - Sinyal Terputus] KRESEK KERAS... BEEP..."*.
+  5. **Berdiri:** Monolog putih (*"Sial, HT-nya putus... Aku harus ambil senter dinas di atas box pos dulu, lalu susul Pak Bayu di persimpangan untuk menyampaikan pesan Komandan."*), kamera terangkat halus ke posisi berdiri, dan kontrol bebas terbuka.
 
 #### Beat 1.1: Ambil Senter Dinas di Atas Box Pos Blok 2
 * **Kondisi Awal:** Kontrol pemain aktif bebas di Pos Blok 2 dengan objektif: `[!] Ambil senter dinas di atas box Pos Blok 2`.
 * Begitu `Flashlight Item` (`itemID: 6`) diambil, objektif diperbarui ke **`[!] Temui rekan shift di pertigaan bukit`**.
 
 #### Beat 1.2: Pak Bayu di Pertigaan Bukit → Longsor Area Tong → Dialog di Depan Longsoran → Mencari Gunting Rantai
-* **Dialog Kerinduan (`Event_Rekan_Shift_Longsor` → `NPC_Pak_Bayu`, dekat `Lentera TIANG 1 (1)`):**
-  * Pemain bertemu **Pak Bayu**, teman shift-nya. Dalam dialog 2 opsi (tombol pilihan + Skip), Pak Bayu bercerita tentang **anaknya yang selalu menelpon** menanyakan kapan ayahnya pulang, **sudah 1 tahun penuh** tidak bertemu keluarga, mainan pesawat yang diminta sang anak, dan **besok pagi** akhirnya cutinya mulai.
-  * Ia pamit mengecek jalan turun dekat area tong dan berjalan duluan.
+* **Dialog Persimpangan (`Event_Rekan_Shift_Longsor` → `NPC_Pak_Bayu`, model `police-officer`, dekat `Lentera TIANG 1 (1)`):**
+  * Pak Bayu berdiri santai (`PoliceOfficer_Idle_Standing.anim`) setelah buang air kecil dan kaget disusul pemain (*"Waduh, bikin kaget saja! Habis buang air kecil, gelap banget malam ini..."*).
+  * **Pilihan #1:** Pemain menyampaikan perintah Komandan agar Pak Bayu segera turun melapor ke Pos Induk untuk verifikasi laporan & cuti → Pak Bayu gembira karena sudah **1 tahun penuh** bertugas di rimba tanpa pulang dan sangat merindukan istri & anaknya.
+  * **Pilihan #2:** Pak Bayu bercerita tentang **anaknya yang sempat menelpon** sebelum sinyal mati dan minta dibelikan **mainan pesawat** besok pagi → pemain mengingatkan hati-hati di jalan turun → Pak Bayu pamit turun lewat jalur area tong (`Walk == true` aktif setelah dialog selesai).
 * **Tragedi Longsor:**
-  * Pak Bayu berjalan sampai ke titik longsor (3.5 m sebelum `Tong_Minyak_1`, di sisi pertigaan). Tiba-tiba terdengar **teriakan (`male-scream-85294.mp3`) + gemuruh longsor + guncangan kamera**; `Gundukan_Longsor_Area_Tong` muncul menutup jalan keluar dan Pak Bayu tertimbun.
+  * Pak Bayu berjalan sampai ke titik longsor (3.5 m sebelum `Tong_Minyak_1`, di sisi pertigaan). Tiba-tiba terdengar **teriakan (`male-scream-85294.mp3`) + gemuruh longsor + guncangan kamera**; `Gundukan_Longsor_Area_Tong` (mesh melengkung + `Wall_Blocker_Longsor`) muncul menutup jalan keluar dan Pak Bayu tertimbun.
   * Monolog panik pemain + objektif: **`[!] Dekati longsoran & periksa kondisi Pak Bayu!`**
-* **Dialog di Depan Longsoran (`Trigger_Cek_PakBayu_Longsor`, hanya aktif setelah longsor):** dialog linear tanpa pilihan (kamera menoleh ke gundukan, suara erangan pada setiap balasan Pak Bayu):
-  1. Player: *"Pak Bayu! Pak, apa Bapak baik-baik saja?!"* → Pak Bayu: *"Ughh... uhuk... k-kakiku... tertimpa batu..."*
-  2. Player: *"Pak Bayu?! Bapak masih bisa dengar saya?! Tolong jawab, Pak!"* → Pak Bayu: *"M-masih... napasku sesak... cepat cari pertolongan... tolong bilang ke anakku... ayah pasti pulang..."*
-  3. Player: *"Tunggu, Pak! Bertahanlah, saya akan mencari pertolongan! ... Aku harus cari gunting rantai!"*
+* **Dialog di Depan Longsoran (`Trigger_Cek_PakBayu_Longsor`, hanya aktif setelah longsor):** dialog interaktif **2 opsi balasan player** (kamera menoleh ke gundukan):
+  1. Player memanggil panik: *"Pak Bayu! Pak, apa Bapak baik-baik saja?!"* → Pak Bayu **hanya mengerang** (*"Ughh... ahh... uhuk..."* + audio erangan).
+  2. **Pilihan #1:** Player memanggil / berusaha menenangkan → Pak Bayu **hanya mengerang makin lemah** (*"Hhh... uhuk... ughh..."* / *"Ughh... hhh..."*).
+  3. **Pilihan #2:** Player memanggil lagi dengan panik (*"Pak Bayu?! Tolong jawab saya, Pak!"*) → **hening total tanpa suara erangan, hanya `[Pak Bayu] "..."`**.
+  4. **Monolog Penutup:** *"Tidak ada jawaban lagi... Jalan keluar tertutup total oleh longsor. Mau tidak mau aku harus lewat gerbang besi Blok Timur meski Komandan melarang karena binatang buas... Aku harus cari gunting rantai!"*
 * **Baru setelah dialog selesai** objektif berubah ke **`[!] Cari gunting rantai untuk membuka gerbang Blok Timur`** → setelah `Item_Cutter_Kemah` diambil: **`[!] Potong rantai gerbang Blok Timur untuk mencari pertolongan!`**
 * Saat menuju gerbang melewati persimpangan (`Event_Tangisan_Persimpangan`), terdengar **suara tangisan wanita lirih** yang mengarahkan pemain ke gerbang besi tua Blok Timur.
 
@@ -173,7 +178,8 @@ Setelah terbangun di desa (Bagian 2 & 3), pemain mencari lembaran dokumen:
 ## 5. Implementasi & Referensi Kode Unity
 * **Menu Satu-Klik:**
   * `Horror Tools -> Storyline -> Setup Karhutla Prologue (Bagian 1) in Active Scene`
-  * `Horror Tools -> Storyline -> Setup Opening HT (Fears to Fathom Style) in Karthulia`
+  * `Horror Tools -> Storyline -> Setup Opening HT + Pak Bayu (Karthulia)`
+  * `Horror Tools -> Storyline -> Setup Pak Bayu & Longsor Pertigaan (Karthulia)`
 * **Skrip Pengendali Alur Cerita:**
   [`Assets/CUSTOM/Script/Story/KarhutlaStoryPrologue.cs`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Script/Story/KarhutlaStoryPrologue.cs)
 * **Trigger Cuaca Buruk (Trigger 1):**

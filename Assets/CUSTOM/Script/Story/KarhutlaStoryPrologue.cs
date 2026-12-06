@@ -1275,28 +1275,28 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             new NPCWandererDialogue.DialogueLine
             {
                 speakerName = "Pak Bayu",
-                speechText = "Nah, akhirnya kamu nyusul juga! Malam ini dingin banget ya... Tadi anakku sempat nelpon lagi sebelum sinyal mati. Dia nanya terus, kapan ayahnya pulang.",
+                speechText = "Waduh, bikin kaget saja! Habis buang air kecil, gelap banget malam ini... Ada apa kamu nyusul kemari?",
                 hasChoices = true,
-                choiceAText = "Sudah berapa lama Bapak tidak bertemu keluarga, Pak?",
-                choiceAReply = "Sudah satu tahun penuh aku tugas di rimba ini... kangen sekali sama istri dan anakku. Syukurlah, besok pagi akhirnya jadwal cutiku mulai.",
-                choiceBText = "Sabar, Pak. Tinggal malam ini saja shift kita selesai.",
-                choiceBReply = "Iya, setahun penuh aku nggak pulang... besok pagi akhirnya aku bisa peluk anakku lagi."
+                choiceAText = "Tadi Komandan Pos kontak lewat HT, Pak. Bapak diminta segera turun melapor ke Pos Induk di bawah.",
+                choiceAReply = "Wah, serius? Berarti berkas cutiku akhirnya turun juga! Sudah satu tahun penuh aku tugas di rimba ini tanpa pulang... kangen sekali sama istri dan anakku.",
+                choiceBText = "Ada perintah dari Komandan lewat HT, Pak. Bapak disuruh turun sekarang untuk verifikasi laporan dan cuti.",
+                choiceBReply = "Alhamdulillah! Sudah setahun penuh aku nggak ketemu istri dan anakku... akhirnya besok pagi aku bisa peluk mereka lagi."
             },
             new NPCWandererDialogue.DialogueLine
             {
                 speakerName = "Pak Bayu",
-                speechText = "Dia bahkan sudah minta dibelikan mainan pesawat waktu aku pulang besok. Rasanya lega sekali akhirnya bisa ketemu mereka lagi...",
+                speechText = "Tadi anakku sempat nelpon sebelum sinyal mati. Dia minta dibelikan mainan pesawat waktu aku pulang besok. Rasanya lega sekali akhirnya bisa ketemu mereka lagi...",
                 hasChoices = true,
-                choiceAText = "Ikut senang mendengarnya, Pak. Tapi hati-hati malam ini, kabutnya terasa aneh.",
-                choiceAReply = "Tenang saja. Aku mau cek jalan turun dekat area tong dulu, biar besok pagi kita bisa langsung pulang dengan aman.",
-                choiceBText = "Komandan tadi lapor ada titik asap di Blok Timur, jangan jalan terlalu jauh, Pak.",
-                choiceBReply = "Sebentar saja kok, aku cuma cek jalan keluar dekat area tong. Kalau aman, nanti aku panggil kamu."
+                choiceAText = "Ikut senang mendengarnya, Pak. Tapi hati-hati jalan turunnya, kabut malam ini terasa aneh.",
+                choiceAReply = "Tenang saja, aku sudah hafal jalur turun dekat area tong. Begitu sampai bawah, aku langsung lapor ke Pos Induk.",
+                choiceBText = "Hati-hati di jalan, Pak. Tadi sinyal HT juga mendadak terputus waktu bicara sama Komandan.",
+                choiceBReply = "Biasalah kalau kabut malam turun. Aku duluan turun lewat jalur dekat area tong ya."
             },
             new NPCWandererDialogue.DialogueLine
             {
                 speakerName = "Pak Bayu",
-                speechText = "Tunggu sebentar di sini ya, aku jalan duluan ke arah area tong...",
-                playerThought = "Baik, hati-hati, Pak Bayu!",
+                speechText = "Aku pamit duluan ke arah jalur turun area tong ya. Jaga pos baik-baik malam ini!",
+                playerThought = "Siap, hati-hati di jalan, Pak Bayu!",
                 hasChoices = false
             }
         };
@@ -1315,6 +1315,65 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 else DestroyImmediate(legacy);
             }
         }
+    }
+
+    private List<CutsceneStep> BuildPakBayuLandslideSteps(Transform lookTarget)
+    {
+        return new List<CutsceneStep>
+        {
+            new CutsceneStep
+            {
+                delay = 0.2f,
+                cameraTarget = lookTarget,
+                cameraMoveDuration = 0.7f,
+                message = "Pak Bayu! Pak, apa Bapak baik-baik saja?!",
+                isNpcSpeaker = false,
+                typingSpeed = 0.028f,
+                holdDuration = 1.4f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.5f,
+                message = "[Pak Bayu]\n\"Ughh... ahh... uhuk...\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.055f,
+                holdDuration = 1.4f,
+                clearText = false,
+                hasChoices = true,
+                isChoiceReplyNpc = true,
+                choiceAText = "Pak Bayu! Bapak masih bisa dengar saya?! Tahan, Pak!",
+                choiceAReply = "[Pak Bayu]\n\"Hhh... uhuk... ughh...\"",
+                choiceBText = "Bertahan, Pak! Saya harus cari bantuan sekarang juga!",
+                choiceBReply = "[Pak Bayu]\n\"Ughh... hhh...\"",
+                choiceReplyHoldDuration = 1.8f
+            },
+            new CutsceneStep
+            {
+                delay = 0.4f,
+                message = "Pak Bayu?! Tolong jawab saya, Pak!",
+                isNpcSpeaker = false,
+                typingSpeed = 0.028f,
+                holdDuration = 1.2f,
+                clearText = false,
+                hasChoices = true,
+                isChoiceReplyNpc = true,
+                choiceAText = "Pak Bayu! Jangan diam saja, Pak! Tolong jawab!",
+                choiceAReply = "[Pak Bayu]\n\"...\"",
+                choiceBText = "Pak?! Bapak masih sadar di sana?! Jawab saya, Pak!",
+                choiceBReply = "[Pak Bayu]\n\"...\"",
+                choiceReplyHoldDuration = 2.0f
+            },
+            new CutsceneStep
+            {
+                delay = 0.4f,
+                message = "Tidak ada jawaban lagi... Jalan keluar tertutup total oleh longsor. Mau tidak mau aku harus lewat gerbang besi Blok Timur meski Komandan melarang karena binatang buas... Aku harus cari gunting rantai!",
+                isNpcSpeaker = false,
+                typingSpeed = 0.028f,
+                holdDuration = 2.8f,
+                clearText = true
+            }
+        };
     }
 
     private void EnsurePakBayuGroanAudio(GlobalCutsceneController ctrl)
@@ -1395,6 +1454,28 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 pakBayuCheckCutscene.lockPlayer = true;
                 pakBayuCheckCutscene.allowLookAround = false;
                 pakBayuCheckCutscene.showSkipButton = true;
+
+                // Upgrade otomatis dialog longsor Pak Bayu lama ke versi terbaru (mengerang -> hening "...")
+                bool needsLandslideDialogueUpgrade = pakBayuCheckCutscene.steps == null || pakBayuCheckCutscene.steps.Count < 4;
+                if (!needsLandslideDialogueUpgrade)
+                {
+                    bool hasSilentReply = false;
+                    for (int s = 0; s < pakBayuCheckCutscene.steps.Count; s++)
+                    {
+                        var st = pakBayuCheckCutscene.steps[s];
+                        if (st != null && st.hasChoices && st.choiceAReply != null && st.choiceAReply.Contains("\"...\""))
+                        {
+                            hasSilentReply = true;
+                            break;
+                        }
+                    }
+                    if (!hasSilentReply) needsLandslideDialogueUpgrade = true;
+                }
+                if (needsLandslideDialogueUpgrade)
+                {
+                    Transform existingLook = rockT != null ? rockT.Find("Target_LookAt_PakBayu") : null;
+                    pakBayuCheckCutscene.steps = BuildPakBayuLandslideSteps(existingLook);
+                }
                 EnsurePakBayuGroanAudio(pakBayuCheckCutscene);
             }
 
@@ -1405,7 +1486,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 partnerShiftNpc.useCutsceneDialogueSystem = true;
                 partnerShiftNpc.triggerDistance = 2.0f;
                 partnerShiftNpc.leaveDistanceToResume = 3.5f;
-                if (partnerShiftNpc.dialogues == null || partnerShiftNpc.dialogues.Count == 0 || partnerShiftNpc.dialogues[0].speakerName != "Pak Bayu")
+                bool needsPartnerDialogueUpgrade = partnerShiftNpc.dialogues == null ||
+                                                   partnerShiftNpc.dialogues.Count == 0 ||
+                                                   partnerShiftNpc.dialogues[0].speakerName != "Pak Bayu" ||
+                                                   (partnerShiftNpc.dialogues[0].speechText != null &&
+                                                    partnerShiftNpc.dialogues[0].speechText.Contains("Nah, akhirnya kamu nyusul juga"));
+                if (needsPartnerDialogueUpgrade)
                 {
                     partnerShiftNpc.dialogues = BuildPakBayuDialogues();
                 }
@@ -1508,56 +1594,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         cutCtrl.useFade = false;
         cutCtrl.showSkipButton = true;
         cutCtrl.defaultTypingSpeed = 0.03f;
-        cutCtrl.steps = new List<CutsceneStep>
-        {
-            new CutsceneStep
-            {
-                delay = 0.2f,
-                cameraTarget = lookTarget.transform,
-                cameraMoveDuration = 0.7f,
-                message = "Pak Bayu! Pak, apa Bapak baik-baik saja?!",
-                isNpcSpeaker = false,
-                typingSpeed = 0.028f,
-                holdDuration = 1.6f,
-                clearText = false
-            },
-            new CutsceneStep
-            {
-                delay = 0.6f,
-                message = "[Pak Bayu]\n\"Ughh... uhuk... k-kakiku... tertimpa batu...\"",
-                isNpcSpeaker = true,
-                typingSpeed = 0.045f,
-                holdDuration = 1.8f,
-                clearText = false
-            },
-            new CutsceneStep
-            {
-                delay = 0.2f,
-                message = "Pak Bayu?! Bapak masih bisa dengar saya?! Tolong jawab, Pak!",
-                isNpcSpeaker = false,
-                typingSpeed = 0.026f,
-                holdDuration = 1.4f,
-                clearText = false
-            },
-            new CutsceneStep
-            {
-                delay = 0.7f,
-                message = "[Pak Bayu]\n\"M-masih... napasku sesak... cepat cari pertolongan... tolong bilang ke anakku... ayah pasti pulang...\"",
-                isNpcSpeaker = true,
-                typingSpeed = 0.05f,
-                holdDuration = 2.2f,
-                clearText = false
-            },
-            new CutsceneStep
-            {
-                delay = 0.3f,
-                message = "Tunggu, Pak! Bertahanlah, saya akan mencari pertolongan! Jalan keluar tertutup... satu-satunya jalan cuma lewat gerbang besi Blok Timur. Aku harus cari gunting rantai!",
-                isNpcSpeaker = false,
-                typingSpeed = 0.028f,
-                holdDuration = 2.6f,
-                clearText = true
-            }
-        };
+        cutCtrl.steps = BuildPakBayuLandslideSteps(lookTarget.transform);
         EnsurePakBayuGroanAudio(cutCtrl);
 
         CutsceneTrigger checkTrigger = checkTrigObj.AddComponent<CutsceneTrigger>();
@@ -2759,7 +2796,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 openingHTCutscene.audioSource = openingHTCutscene.GetComponent<AudioSource>();
                 if (openingHTCutscene.audioSource == null) openingHTCutscene.audioSource = openingHTCutscene.gameObject.AddComponent<AudioSource>();
             }
-            if (openingHTCutscene.steps == null || openingHTCutscene.steps.Count == 0)
+            bool needsHTUpgrade = openingHTCutscene.steps == null ||
+                                  openingHTCutscene.steps.Count == 0 ||
+                                  (openingHTCutscene.steps.Count > 1 && openingHTCutscene.steps[1] != null &&
+                                   !string.IsNullOrEmpty(openingHTCutscene.steps[1].message) &&
+                                   openingHTCutscene.steps[1].message.Contains("anomali titik asap"));
+            if (needsHTUpgrade)
             {
                 ConfigureDefaultOpeningHTCutscene(openingHTCutscene);
             }
@@ -2839,15 +2881,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             new CutsceneStep
             {
                 delay = 0.2f,
-                message = "[Komandan Pos]\n\"Monitor, Petugas. Laporan satelit mendeteksi anomali titik asap di Blok Timur. Posisi kamu sekarang sudah aman di pos?\"",
+                message = "[Komandan Pos]\n\"Monitor, Petugas. Tolong sampaikan ke Pak Bayu, dia diminta segera turun melapor ke Pos Induk di bawah malam ini juga untuk verifikasi laporan shift dan berkas cutinya.\"",
                 isNpcSpeaker = true,
                 typingSpeed = 0.03f,
                 hasChoices = true,
                 isChoiceReplyNpc = true,
-                choiceAText = "Siap Komandan, saya di Pos Blok 2, sedang piket di dekat api unggun.",
-                choiceAReply = "[Komandan Pos]\n\"Bagus. Jangan jauh-jauh dari pos, suhu kabut gambut malam ini sedang turun drastis.\"",
-                choiceBText = "Monitor Komandan, saya di Pos Blok 2. Tapi sinyal HP dan GPS di sini mati total.",
-                choiceBReply = "[Komandan Pos]\n\"Memang selalu begitu kalau kabut asap di Blok Timur mulai naik.\"",
+                choiceAText = "Siap Komandan, Pak Bayu tadi izin buang air kecil ke arah persimpangan. Saya susul sekarang.",
+                choiceAReply = "[Komandan Pos]\n\"Bagus. Sampaikan segera supaya dia bisa langsung turun sebelum kabut makin tebal.\"",
+                choiceBText = "Monitor Komandan, Pak Bayu sedang di sekitar persimpangan. Saya panggilkan sekarang juga.",
+                choiceBReply = "[Komandan Pos]\n\"Segera sampaikan. Pastikan dia turun lewat jalur utama dekat area tong.\"",
                 choiceReplyHoldDuration = 2.4f,
                 holdDuration = 0.2f,
                 clearText = false
@@ -2855,15 +2897,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             new CutsceneStep
             {
                 delay = 0.2f,
-                message = "[Komandan Pos]\n\"Dengar baik-baik... cek Blok Timur dari kejauhan saja. Gerbang besinya sudah dirantai sejak kebakaran besar tahun 1997. Kalau kamu dengar suara orang menangis dari sana, jangan pernah masuk.\"",
+                message = "[Komandan Pos]\n\"Satu hal lagi... jangan pernah membuka gerbang besi Blok Timur. Laporan terakhir banyak binatang buas berkeliaran di dalam sektor sana.\"",
                 isNpcSpeaker = true,
                 typingSpeed = 0.028f,
                 hasChoices = true,
                 isChoiceReplyNpc = true,
-                choiceAText = "Suara menangis? Jangan-jangan ada warga tersesat di sekitar titik asap, Komandan?",
-                choiceAReply = "[Komandan Pos]\n\"Tidak ada warga di sana sejak tragedi 97! Desa itu sudah habis terbakar. Pokoknya jangan— [KRESEK!]\"",
-                choiceBText = "Siap Komandan, saya hanya pantau dari luar gerbang dan tetap di pos.",
-                choiceBReply = "[Komandan Pos]\n\"Bagus. Selalu bawa senter dinasmu saat mengecek sekitar, jangan sampai— [KRESEK!]\"",
+                choiceAText = "Siap Komandan, saya tidak akan mendekati gerbang besi Blok Timur.",
+                choiceAReply = "[Komandan Pos]\n\"Bagus. Selalu bawa senter dinasmu saat menyusul Pak Bayu, jangan sampai— [KRESEK!]\"",
+                choiceBText = "Binatang buas? Memangnya ada laporan serangan di Blok Timur, Komandan?",
+                choiceBReply = "[Komandan Pos]\n\"Cukup patuhi perintah! Gerbang itu dirantai demi keselamatan kalian. Pokoknya jangan— [KRESEK!]\"",
                 choiceReplyHoldDuration = 2.6f,
                 holdDuration = 0.2f,
                 clearText = false
@@ -2881,10 +2923,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             new CutsceneStep
             {
                 delay = 0.2f,
-                message = "Sial, HT-nya putus... Aku harus ambil senter dinas di atas box pos dulu untuk cek arah Blok Timur.",
+                message = "Sial, HT-nya putus... Aku harus ambil senter dinas di atas box pos dulu, lalu susul Pak Bayu di persimpangan untuk menyampaikan pesan Komandan.",
                 isNpcSpeaker = false,
                 typingSpeed = 0.032f,
-                holdDuration = 2.0f,
+                holdDuration = 2.2f,
                 clearText = true
             }
         };
