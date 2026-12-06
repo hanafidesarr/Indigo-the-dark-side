@@ -12,3 +12,8 @@
 - File penyimpanan ide user berada di `REMEMBER_ME.md` di root project.
 - Jika USER menanyakan **"apa ide saya?"** (atau sejenisnya seperti *"lihat remember me"*, *"ingatkan ide saya"*), WAJIB baca `REMEMBER_ME.md` terlebih dahulu dan jawab berdasarkan isi file tersebut.
 - Jika USER berkata **"simpan ide ini"** (atau *"catat ke remember me"*), tambahkan ide tersebut dengan rapi (nomor urut, status `[ ]`, tanggal, ringkasan, dan detail singkat) ke `REMEMBER_ME.md`.
+
+## Aturan Menu Unity Editor (`Horror Tools/`)
+- **JANGAN membuat menu Unity Editor (`[MenuItem]`) untuk perbaikan satu kali (*one-off fix*) atau penyesuaian yang tidak bersifat fitur reusable.**
+- Jika perbaikan dapat diselesaikan langsung melalui script runtime otomatis (misal `[RuntimeInitializeOnLoadMethod]`) atau edit langsung pada script/aset terkait, kerjakan langsung tanpa menambah tab/menu baru di Unity Editor.
+- Menu di bawah `Horror Tools/` hanya boleh dibuat untuk **fitur reusable** yang memang akan dipakai berulang kali di banyak scene/level (misal spawner prefab/fitur yang perlu diposisikan manual di Scene View).

@@ -35,6 +35,11 @@ namespace UnityStandardAssets.CrossPlatformInput
             m_StartPos = transform.position;
         }
 
+        public void RefreshStartPosition()
+        {
+            m_StartPos = transform.position;
+        }
+
 		void UpdateVirtualAxes(Vector3 value)
 		{
 			var delta = m_StartPos - value;

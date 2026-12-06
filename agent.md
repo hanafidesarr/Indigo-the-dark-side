@@ -18,7 +18,8 @@
   - `Horror Tools/Fitur/` (Spawner 1-klik seluruh fitur reusable dari `docs/fitur/`: `A. UI, Dialog & Interaksi/`, `B. Cutscene, Trigger & Transisi/`, `C. Horor, AI & Lingkungan/`)
   - `Horror Tools/Storyline/` (Setup Story / Opening HT / NPC Prefab)
   - `Horror Tools/Utility/` (Audit Performance, Fix Pink Materials, Ground Snap)
-  - **DILARANG** membuat top-level menu baru di luar `Horror Tools/` (kecuali menu klik-kanan Hierarchy `GameObject/Nightmare Side/...`). Script *one-off* yang sudah selesai dipakai tidak boleh meninggalkan `[MenuItem]` menumpuk di menu bar.
+  - **DILARANG** membuat top-level menu baru di luar `Horror Tools/` (kecuali menu klik-kanan Hierarchy `GameObject/Nightmare Side/...`).
+  - **Hanya untuk Fitur Reusable (Wajib):** **JANGAN** membuat `[MenuItem]` / tab menu Unity Editor untuk perbaikan satu kali (*one-off fix*) atau penyesuaian yang bisa otomatis berjalan di runtime (misal lewat `[RuntimeInitializeOnLoadMethod]` seperti `ResponsiveCanvasAutoFix.cs`). Menu di `Horror Tools/` hanya boleh dibuat jika benar-benar fitur yang akan dipakai berulang kali di banyak scene/level (seperti spawner objek yang perlu digeser di Scene View). Script *one-off* yang sudah selesai dipakai tidak boleh meninggalkan `[MenuItem]` menumpuk di menu bar.
 
 Before making changes, read the relevant documents in `docs/` and inspect the actual Unity scene/prefab/script references involved in the requested change.
 
