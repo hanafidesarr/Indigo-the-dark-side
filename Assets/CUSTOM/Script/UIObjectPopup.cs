@@ -31,8 +31,8 @@ public class UIObjectPopup : MonoBehaviour
     public bool isShowing = false;
 
     [Header("Responsive Layout")]
-    [Tooltip("Otomatis mengatur CanvasScaler (ScaleWithScreenSize 1920x1080) & anchor responsif + Safe Area agar rapi di semua HP/tablet.")]
-    public bool autoResponsiveLayout = true;
+    [Tooltip("Jika dicentang, menimpa posisi anak saat runtime. Matikan (default) agar posisi yang sudah di-bake & diedit di Scene View tetap dihormati.")]
+    public bool autoResponsiveLayout = false;
 
     private Font defaultTitleFont;
     private Font defaultDescFont;
