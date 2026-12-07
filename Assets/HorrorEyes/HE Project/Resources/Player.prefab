@@ -2406,7 +2406,7 @@ MonoBehaviour:
   m_staminaConsumptionSpeed: 10
   m_staminaRecoverySpeed: 7
   m_running: 0
-  mouseSensetivity: 100
+  mouseSensetivity: 80
   cameraTransform: {fileID: 1083282279553371524}
   cameraAnimation: {fileID: 1083282279758788715}
   cameraHitAnimName: PlayerHitAnimation

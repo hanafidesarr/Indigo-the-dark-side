@@ -409,7 +409,7 @@ public class PlayerController : MonoBehaviour {
             if (Input.GetKey(KeyCode.E)) keyTurn += 1f;
             if (!Mathf.Approximately(keyTurn, 0f))
             {
-                mouseX = keyTurn * 95f * Time.deltaTime;
+                mouseX = keyTurn * 70f * Time.deltaTime;
             }
             else
             {
@@ -421,7 +421,7 @@ public class PlayerController : MonoBehaviour {
                     float rawMY = Input.GetAxis("Mouse Y");
                     if (!Mathf.Approximately(rawMX, 0f) || !Mathf.Approximately(rawMY, 0f))
                     {
-                        float sens = Mathf.Max(2.2f, mouseSensetivity * 0.045f);
+                        float sens = Mathf.Clamp(mouseSensetivity * 0.018f, 0.6f, 6.0f);
                         mouseX = rawMX * sens;
                         mouseY = rawMY * sens;
                     }
@@ -441,7 +441,7 @@ public class PlayerController : MonoBehaviour {
                     if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(t.fingerId))
                         continue;
 
-                    float touchSens = Mathf.Max(0.12f, mouseSensetivity * 0.004f);
+                    float touchSens = Mathf.Clamp(mouseSensetivity * 0.0018f, 0.08f, 0.6f);
                     mouseX = t.deltaPosition.x * touchSens;
                     mouseY = t.deltaPosition.y * touchSens;
                     break;

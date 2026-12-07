@@ -160,7 +160,10 @@ public class MainMenu : MonoBehaviour {
         }
         else
         {
-            sensitivitySlider.value = sensitivitySlider.maxValue / 2f;
+            if (sensitivitySlider != null)
+            {
+                sensitivitySlider.value = Mathf.Clamp(80f, sensitivitySlider.minValue, sensitivitySlider.maxValue);
+            }
         }
 
         int controllerType = PlayerPrefs.GetInt("ControllerType", 0);

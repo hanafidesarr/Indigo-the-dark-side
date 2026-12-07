@@ -264,14 +264,16 @@ public class GameControll : MonoBehaviour {
         }
         else
         {
+            const float defaultSensitivity = 80f;
             if (sensitivitySlider != null)
             {
-                sensitivitySlider.value = sensitivitySlider.maxValue / 2f;
-                if (player != null) player.mouseSensetivity = sensitivitySlider.value;
+                float val = Mathf.Clamp(defaultSensitivity, sensitivitySlider.minValue, sensitivitySlider.maxValue);
+                sensitivitySlider.value = val;
+                if (player != null) player.mouseSensetivity = val;
             }
             else if (player != null)
             {
-                player.mouseSensetivity = 2f;
+                player.mouseSensetivity = defaultSensitivity;
             }
         }
 
