@@ -131,6 +131,9 @@ public class GlobalCutsceneController : MonoBehaviour
     [Tooltip("Warna teks monolog / ucapan Player (default: Putih).")]
     public Color playerTextColor = Color.white;
 
+    [Tooltip("Jika aktif, pemain cukup tap layar (atau klik/Space/Enter) untuk menyelesaikan ketikan & lanjut ke kalimat dialog berikutnya seperti game mobile umumnya.")]
+    public bool tapToAdvanceDialogue = true;
+
 
     // =========================================================
     // AUDIO
@@ -283,6 +286,7 @@ public class GlobalCutsceneController : MonoBehaviour
     private int selectedChoiceIndex = -1;
     private bool skipRequested = false;
     private RectTransform skipButtonRect;
+    private Text tapContinueText;
 
     public void RequestSkipDialogue()
     {
@@ -306,6 +310,8 @@ public class GlobalCutsceneController : MonoBehaviour
         // -----------------------------------------------------
         // CUTSCENE TEXT
         // -----------------------------------------------------
+
+        SetTapPromptVisible(false);
 
         if (cutsceneText != null)
         {
@@ -551,6 +557,8 @@ public class GlobalCutsceneController : MonoBehaviour
         // HIDE CUTSCENE TEXT
         // =====================================================
 
+        SetTapPromptVisible(false);
+
         if (cutsceneText != null)
         {
             defaultCutsceneFont = cutsceneText.font;
@@ -785,14 +793,22 @@ public class GlobalCutsceneController : MonoBehaviour
 
 
         // =====================================================
-        // HOLD
+        // HOLD / TAP TO CONTINUE
         // =====================================================
 
-        if (step.holdDuration > 0f && !skipRequested)
+        if (!skipRequested)
         {
-            yield return StartCoroutine(
-                WaitSkippable(step.holdDuration)
-            );
+            bool hasDialogueText = !string.IsNullOrEmpty(step.message) && cutsceneText != null;
+            if (tapToAdvanceDialogue && hasDialogueText && !step.hasChoices)
+            {
+                yield return StartCoroutine(WaitForTapToContinue());
+            }
+            else if (step.holdDuration > 0f)
+            {
+                yield return StartCoroutine(
+                    WaitSkippable(step.holdDuration)
+                );
+            }
         }
 
 
@@ -1455,14 +1471,26 @@ public class GlobalCutsceneController : MonoBehaviour
             }
         }
 
+        float typingElapsed = 0f;
         foreach (char c in bodyToType)
         {
             if (skipRequested) yield break;
             cutsceneText.text += c;
 
-            yield return new WaitForSeconds(
-                typingSpeed
-            );
+            float charTimer = 0f;
+            while (charTimer < typingSpeed)
+            {
+                if (skipRequested) yield break;
+                if (tapToAdvanceDialogue && typingElapsed > 0.14f && IsDialogueAdvanceTap())
+                {
+                    // Tap saat masih mengetik -> tampilkan seluruh kalimat seketika
+                    cutsceneText.text = headerPrefix + bodyToType;
+                    yield break;
+                }
+                charTimer += Time.deltaTime;
+                typingElapsed += Time.deltaTime;
+                yield return null;
+            }
         }
     }
 
@@ -1876,9 +1904,16 @@ public class GlobalCutsceneController : MonoBehaviour
             float typingSpeed = step.typingSpeed > 0f ? step.typingSpeed : defaultTypingSpeed;
             yield return StartCoroutine(TypeText(LocalizationManager.Get(reply), typingSpeed));
 
-            if (step.choiceReplyHoldDuration > 0f && !skipRequested)
+            if (!skipRequested)
             {
-                yield return StartCoroutine(WaitSkippable(step.choiceReplyHoldDuration));
+                if (tapToAdvanceDialogue)
+                {
+                    yield return StartCoroutine(WaitForTapToContinue());
+                }
+                else if (step.choiceReplyHoldDuration > 0f)
+                {
+                    yield return StartCoroutine(WaitSkippable(step.choiceReplyHoldDuration));
+                }
             }
         }
     }
@@ -1890,6 +1925,134 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             elapsed += Time.deltaTime;
             yield return null;
+        }
+    }
+
+    private IEnumerator WaitForTapToContinue()
+    {
+        // Tunggu 1 frame + jeda singkat agar tap sebelumnya tidak langsung melewati kalimat ini
+        yield return null;
+        float debounce = 0.16f;
+        float elapsed = 0f;
+        SetTapPromptVisible(true);
+
+        while (!skipRequested)
+        {
+            elapsed += Time.deltaTime;
+
+            if (tapContinueText != null)
+            {
+                float alpha = 0.45f + 0.50f * Mathf.Abs(Mathf.Sin(elapsed * 3.2f));
+                Color c = tapContinueText.color;
+                c.a = alpha;
+                tapContinueText.color = c;
+            }
+
+            if (elapsed >= debounce && IsDialogueAdvanceTap())
+            {
+                break;
+            }
+            yield return null;
+        }
+
+        SetTapPromptVisible(false);
+    }
+
+    private bool IsDialogueAdvanceTap()
+    {
+        if (skipRequested) return false;
+
+        // Cek tap sentuh Mobile
+        if (Input.touchCount > 0)
+        {
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Began)
+                {
+                    if (!IsPointOnSkipButton(t.position))
+                        return true;
+                }
+            }
+        }
+
+        // Cek klik Mouse / Keyboard (Desktop & Unity Editor)
+        if (Input.GetMouseButtonDown(0))
+        {
+            if (!IsPointOnSkipButton(Input.mousePosition))
+                return true;
+        }
+
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool IsPointOnSkipButton(Vector2 screenPos)
+    {
+        if (skipButtonRect == null || !skipButtonRect.gameObject.activeInHierarchy) return false;
+        Canvas c = skipButtonRect.GetComponentInParent<Canvas>();
+        Camera cam = (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay) ? c.worldCamera : null;
+        return RectTransformUtility.RectangleContainsScreenPoint(skipButtonRect, screenPos, cam);
+    }
+
+    private void EnsureTapPromptUI()
+    {
+        if (tapContinueText != null)
+        {
+            tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
+            return;
+        }
+
+        Canvas targetCanvas = cutsceneText != null ? cutsceneText.GetComponentInParent<Canvas>() : null;
+        if (targetCanvas == null) return;
+
+        Transform existing = targetCanvas.transform.Find("Text_TapToContinue");
+        if (existing != null)
+        {
+            tapContinueText = existing.GetComponent<Text>();
+            if (tapContinueText != null)
+            {
+                tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
+                return;
+            }
+        }
+
+        GameObject obj = new GameObject("Text_TapToContinue");
+        obj.transform.SetParent(targetCanvas.transform, false);
+
+        RectTransform rt = obj.AddComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, 16f);
+        rt.sizeDelta = new Vector2(640f, 38f);
+
+        tapContinueText = obj.AddComponent<Text>();
+        tapContinueText.font = defaultCutsceneFont != null ? defaultCutsceneFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        tapContinueText.fontSize = 22;
+        tapContinueText.fontStyle = FontStyle.Italic;
+        tapContinueText.alignment = TextAnchor.MiddleCenter;
+        tapContinueText.color = new Color(1f, 0.92f, 0.72f, 0.85f);
+        tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
+        tapContinueText.raycastTarget = false;
+
+        Shadow shadow = obj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+
+        obj.SetActive(false);
+    }
+
+    private void SetTapPromptVisible(bool visible)
+    {
+        if (visible) EnsureTapPromptUI();
+        if (tapContinueText != null && tapContinueText.gameObject.activeSelf != visible)
+        {
+            tapContinueText.gameObject.SetActive(visible);
         }
     }
 
