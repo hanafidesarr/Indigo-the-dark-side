@@ -99,11 +99,79 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Audio jumpscare Kuntilanak singkat di persimpangan hutan (default: Assets/CUSTOM/Sfx/kuntilanak (mp3cut.net).mp3)")]
     public AudioClip villageKuntilanakSfx;
 
+    [Header("=== BEAT 1.2A: TRIGGER AREA KEMUNCULAN PAK BAYU & ANTI POP-IN ===")]
+    [Tooltip("Jika aktif, Pak Bayu disembunyikan di awal sampai player menyentuh area trigger eksplorasi")]
+    public bool requireExplorationTriggerForPakBayu = true;
+
+    [Tooltip("Cube Trigger Area yang memicu HT Pak Bayu & memunculkan Pak Bayu (otomatis dibuat jika kosong)")]
+    public Collider pakBayuAppearanceTrigger;
+
+    [Tooltip("Opsional: Titik spawn Pak Bayu di tenda. Jika kosong, Pak Bayu muncul di posisinya saat ini di Scene")]
+    public Transform pakBayuSpawnPoint;
+
+    [Tooltip("Tempelkan otomatis posisi Y Pak Bayu ke permukaan Terrain saat muncul")]
+    public bool snapPakBayuSpawnToTerrain = true;
+
+    [Tooltip("Cegah Pak Bayu muncul tiba-tiba di depan pandangan kamera player (Anti Pop-in)")]
+    public bool enableAntiPopIn = true;
+
+    [Tooltip("Jarak minimal dari player agar Pak Bayu dianggap aman langsung muncul")]
+    public float minSafeSpawnDistance = 10f;
+
+    [Tooltip("Sudut pandang kamera (derajat) yang dianggap sedang melihat titik spawn")]
+    public float antiPopInViewAngle = 65f;
+
+    [Tooltip("Jika titik spawn terhalang objek/tenda/bukit, tetap dianggap aman untuk muncul")]
+    public bool checkLineOfSightOcclusion = true;
+
+    [Tooltip("Layer penghalang untuk cek Line-of-Sight Anti Pop-in")]
+    public LayerMask antiPopInObstacleMask = ~0;
+
+    [Tooltip("Batas waktu maksimal menunggu kondisi Anti Pop-in agar tidak pernah softlock (detik)")]
+    public float maxAntiPopInWaitTime = 4f;
+
+    [Header("=== HT PAK BAYU (SETELAH TRIGGER AKTIF) ===")]
+    [Tooltip("Cutscene HT saat Pak Bayu menghubungi player dan memberi tahu posisinya di tenda (otomatis dibuat jika kosong)")]
+    public GlobalCutsceneController pakBayuHTCutscene;
+
+    [Tooltip("Kunci gerakan player selama mendengarkan HT Pak Bayu (matikan jika ingin player tetap bebas jalan)")]
+    public bool lockPlayerDuringPakBayuHT = false;
+
+    [Tooltip("Opsional: Audio kresek HT Pak Bayu (fallback ke kresek radio prosedural jika kosong)")]
+    public AudioClip pakBayuHTStaticClip;
+
     [Header("=== BEAT 1.2B: REKAN SHIFT & LONGSOR AREA TONG ===")]
-    [Tooltip("NPC Rekan Shift di pertigaan bukit (otomatis dibuat jika belum ada)")]
+    [Tooltip("NPC Rekan Shift (otomatis dibuat jika belum ada; posisikan di tenda jika diinginkan)")]
     public NPCWandererDialogue partnerShiftNpc;
 
-    [Tooltip("Titik tujuan rekan shift berjalan ke arah area tong sebelum longsor")]
+    [Tooltip("Daftar Waypoint berurutan yang dilewati Pak Bayu dari tenda menuju titik longsor (agar tidak menembus objek)")]
+    public List<Transform> partnerWalkWaypoints = new List<Transform>();
+
+    [Tooltip("Jumlah titik waypoint awal yang otomatis dibuatkan jika daftar waypoint masih kosong")]
+    public int defaultPartnerWaypointCount = 4;
+
+    [Tooltip("Kecepatan jalan Pak Bayu saat mengikuti waypoint menuju area longsor")]
+    public float partnerWalkSpeed = 2.3f;
+
+    [Tooltip("Kecepatan putar badan Pak Bayu saat berbelok mengikuti waypoint")]
+    public float partnerTurnSpeed = 6f;
+
+    [Tooltip("Jarak toleransi dianggap sudah mencapai satu titik waypoint")]
+    public float waypointReachDistance = 0.6f;
+
+    [Tooltip("Batas waktu maksimal perjalanan Pak Bayu melewati seluruh waypoint sebelum longsor (detik)")]
+    public float maxPartnerWalkDuration = 30f;
+
+    [Tooltip("Tempelkan otomatis ketinggian kaki Pak Bayu ke Terrain saat berjalan")]
+    public bool snapPartnerWalkToTerrain = true;
+
+    [Tooltip("Tampilkan garis & bola gizmo jalur waypoint Pak Bayu di Scene View")]
+    public bool drawWaypointGizmos = true;
+
+    [Tooltip("Warna garis gizmo jalur waypoint Pak Bayu")]
+    public Color waypointGizmoColor = new Color(0.25f, 1f, 0.55f, 0.9f);
+
+    [Tooltip("Titik tujuan akhir rekan shift berjalan ke arah area tong sebelum longsor")]
     public Transform partnerTongDestination;
 
     [Tooltip("Objek gundukan tanah/batu longsoran yang menutup jalan keluar dekat tong setelah teriakan")]
@@ -151,6 +219,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public string monologueWakeUpVillage = "Unghh... Di mana... aku...? Kenapa jadi siang hari...?";
 
     public string missionObjectiveFlashlight = "Ambil senter dinas di atas box Pos Blok 2";
+    public string missionObjectiveExploreBeforePakBayu = "Eksplorasi area sekitar terlebih dahulu";
+    public string monologueExploreBeforePakBayu = "HT masih mati total... Sebaiknya aku periksa area sekitar dulu sebelum mencari Pak Bayu.";
+    public string missionObjectiveMeetPakBayuAtTent = "Temui Pak Bayu di tenda";
     public string missionObjectiveMeetPartner = "Temui Pak Bayu di pertigaan bukit";
     public string missionObjectiveApproachLandslide = "Dekati longsoran & periksa kondisi Pak Bayu!";
     public string missionObjectiveFindCutter = "Cari gunting rantai untuk membuka gerbang Blok Timur";
@@ -170,6 +241,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private bool hasTriggeredStorm = false;
     private bool hasTriggeredCliff = false;
     private bool hasTriggeredPartnerLandslide = false;
+    private bool hasTriggeredPakBayuAppearance = false;
+    private bool hasPakBayuSpawned = false;
+    private bool hasPickedUpFlashlight = false;
     private Quaternion initialCameraRotation;
     private bool isProloguePlaying = false;
     private Coroutine monologueHideRoutine;
@@ -182,6 +256,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private Material cachedDaySkybox;
 
     public bool IsProloguePlaying() => isProloguePlaying;
+    public bool IsFlashlightPickedUp() => hasPickedUpFlashlight || flashlightItemObject == null || !flashlightItemObject.activeInHierarchy;
 
     private void Awake()
     {
@@ -501,6 +576,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         foreach (var go in cachedHutanObjects)
         {
             if (go != null) go.SetActive(isHutan);
+        }
+
+        // Jaga agar NPC Pak Bayu tetap tersembunyi sampai area trigger eksplorasi terpicu
+        if (isHutan && Application.isPlaying && requireExplorationTriggerForPakBayu && !hasPakBayuSpawned && partnerShiftNpc != null)
+        {
+            partnerShiftNpc.gameObject.SetActive(false);
         }
 
         foreach (var go in cachedDesaObjects)
@@ -1223,12 +1304,21 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 yield return null;
             }
         }
+        hasPickedUpFlashlight = true;
 
-        // 5. BEAT 1.2: Temui Rekan Shift di Pertigaan Bukit -> Longsor Area Tong -> Dialog Pak Bayu -> Cari Gunting Rantai
+        // 5. BEAT 1.2: Eksplorasi area -> Trigger HT Pak Bayu -> Temui Pak Bayu di Tenda -> Longsor Area Tong -> Cari Gunting Rantai
         if (!hasTriggeredStorm)
         {
-            ShowObjective("[!] " + missionObjectiveMeetPartner);
-            ShowMonologueAuto(monologueAfterFlashlight, 4.5f);
+            if (requireExplorationTriggerForPakBayu && !hasTriggeredPakBayuAppearance)
+            {
+                ShowObjective("[!] " + missionObjectiveExploreBeforePakBayu);
+                ShowMonologueAuto(monologueExploreBeforePakBayu, 4.5f);
+            }
+            else
+            {
+                ShowObjective("[!] " + (requireExplorationTriggerForPakBayu ? missionObjectiveMeetPakBayuAtTent : missionObjectiveMeetPartner));
+                ShowMonologueAuto(monologueAfterFlashlight, 4.5f);
+            }
             StartCoroutine(TrackHillBranchAndCutterObjectives());
         }
     }
@@ -1512,6 +1602,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 EnsureTriggerVisualMesh(checkTrig.gameObject, new Color(1f, 0.82f, 0.12f, 0.35f));
             }
+            EnsurePakBayuExplorationTriggerAndHT(existingRoot);
+            if (partnerShiftNpc != null && requireExplorationTriggerForPakBayu && !hasPakBayuSpawned && Application.isPlaying)
+            {
+                partnerShiftNpc.gameObject.SetActive(false);
+            }
             if (!cachedHutanObjects.Contains(existingRoot)) cachedHutanObjects.Add(existingRoot);
             return existingRoot;
         }
@@ -1639,8 +1734,314 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         EnsurePartnerVisualModel(npc);
         partnerShiftNpc = npc;
 
+        EnsurePakBayuExplorationTriggerAndHT(root);
+        if (requireExplorationTriggerForPakBayu && !hasPakBayuSpawned && Application.isPlaying)
+        {
+            npcObj.SetActive(false);
+        }
+
         if (!cachedHutanObjects.Contains(root)) cachedHutanObjects.Add(root);
         return root;
+    }
+
+    private void EnsurePakBayuExplorationTriggerAndHT(GameObject eventRoot)
+    {
+        if (eventRoot == null) return;
+
+        // 1. Cube Trigger Area untuk memicu HT & kemunculan Pak Bayu
+        if (pakBayuAppearanceTrigger == null)
+        {
+            Transform existingTrig = eventRoot.transform.Find("Cube_Trigger_Muncul_PakBayu");
+            if (existingTrig == null)
+            {
+                GameObject existingGlobal = FindGameObjectIncludingInactive("Cube_Trigger_Muncul_PakBayu");
+                if (existingGlobal != null) existingTrig = existingGlobal.transform;
+            }
+
+            if (existingTrig == null)
+            {
+                GameObject trigObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                trigObj.name = "Cube_Trigger_Muncul_PakBayu";
+                trigObj.transform.SetParent(eventRoot.transform, false);
+
+                Vector3 defaultTrigPos = partnerShiftNpc != null
+                    ? partnerShiftNpc.transform.position + new Vector3(0f, 1.5f, 4f)
+                    : eventRoot.transform.position + new Vector3(0f, 1.5f, 4f);
+                Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
+                if (activeT != null)
+                {
+                    defaultTrigPos.y = activeT.SampleHeight(defaultTrigPos) + activeT.transform.position.y + 1.5f;
+                }
+                trigObj.transform.position = defaultTrigPos;
+                trigObj.transform.localScale = new Vector3(4.5f, 3.2f, 4.5f);
+                existingTrig = trigObj.transform;
+            }
+
+            BoxCollider box = existingTrig.GetComponent<BoxCollider>();
+            if (box == null) box = existingTrig.gameObject.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            pakBayuAppearanceTrigger = box;
+        }
+
+        if (pakBayuAppearanceTrigger != null)
+        {
+            pakBayuAppearanceTrigger.isTrigger = true;
+            PakBayuAppearanceTrigger trigComp = pakBayuAppearanceTrigger.GetComponent<PakBayuAppearanceTrigger>();
+            if (trigComp == null) trigComp = pakBayuAppearanceTrigger.gameObject.AddComponent<PakBayuAppearanceTrigger>();
+            trigComp.prologueManager = this;
+            EnsureTriggerVisualMesh(pakBayuAppearanceTrigger.gameObject, new Color(0.20f, 0.90f, 0.45f, 0.35f));
+        }
+
+        // 2. Cutscene HT Pak Bayu (memberi tahu posisinya di tenda)
+        if (pakBayuHTCutscene == null)
+        {
+            Transform existingHT = eventRoot.transform.Find("Cutscene_HT_PakBayu_Tenda");
+            if (existingHT == null)
+            {
+                GameObject htObj = new GameObject("Cutscene_HT_PakBayu_Tenda");
+                htObj.transform.SetParent(eventRoot.transform, false);
+                AudioSource htAudio = htObj.AddComponent<AudioSource>();
+                htAudio.playOnAwake = false;
+                htAudio.spatialBlend = 0f;
+
+                GlobalCutsceneController htCtrl = htObj.AddComponent<GlobalCutsceneController>();
+                htCtrl.playerController = playerController;
+                htCtrl.playerCamera = playerCamera;
+                GameObject mcObj = GameObject.Find("MobileControll");
+                if (mcObj != null) htCtrl.mobileController = mcObj;
+                htCtrl.cutsceneText = GetOrCreateHTCutsceneText();
+                htCtrl.audioSource = htAudio;
+                htCtrl.stopAudioOnStart = true;
+                htCtrl.playAudioOnCutsceneStart = false;
+                htCtrl.fadeOutAudioOnCutsceneEnd = true;
+                htCtrl.audioFadeOutDuration = 0.4f;
+                htCtrl.lockPlayer = lockPlayerDuringPakBayuHT;
+                htCtrl.allowLookAround = true;
+                htCtrl.useSeatedCameraHeight = false;
+                htCtrl.restoreCameraAfterCutscene = false;
+                htCtrl.useFade = false;
+                htCtrl.showSkipButton = true;
+                htCtrl.defaultTypingSpeed = 0.03f;
+                htCtrl.steps = BuildPakBayuHTSteps();
+                pakBayuHTCutscene = htCtrl;
+            }
+            else
+            {
+                pakBayuHTCutscene = existingHT.GetComponent<GlobalCutsceneController>();
+            }
+        }
+
+        if (pakBayuHTCutscene != null)
+        {
+            if (pakBayuHTCutscene.playerController == null) pakBayuHTCutscene.playerController = playerController;
+            if (pakBayuHTCutscene.playerCamera == null) pakBayuHTCutscene.playerCamera = playerCamera;
+            if (pakBayuHTCutscene.cutsceneText == null) pakBayuHTCutscene.cutsceneText = GetOrCreateHTCutsceneText();
+            if (pakBayuHTCutscene.audioSource == null)
+            {
+                pakBayuHTCutscene.audioSource = pakBayuHTCutscene.GetComponent<AudioSource>();
+                if (pakBayuHTCutscene.audioSource == null)
+                    pakBayuHTCutscene.audioSource = pakBayuHTCutscene.gameObject.AddComponent<AudioSource>();
+            }
+            pakBayuHTCutscene.audioSource.spatialBlend = 0f;
+            pakBayuHTCutscene.lockPlayer = lockPlayerDuringPakBayuHT;
+            if (pakBayuHTCutscene.steps == null || pakBayuHTCutscene.steps.Count == 0)
+            {
+                pakBayuHTCutscene.steps = BuildPakBayuHTSteps();
+            }
+
+            AudioClip staticClip = pakBayuHTStaticClip;
+            for (int i = 0; i < pakBayuHTCutscene.steps.Count; i++)
+            {
+                var st = pakBayuHTCutscene.steps[i];
+                if (st != null && st.isNpcSpeaker && st.audioClip == null)
+                {
+                    if (staticClip == null) staticClip = CreateProceduralRadioStaticClip();
+                    st.audioClip = staticClip;
+                    st.audioVolume = i == 0 ? 0.6f : 0.42f;
+                }
+            }
+        }
+
+        // 3. Container Waypoint Pak Bayu (agar mudah diatur di Hierarchy / Scene View)
+        Transform wpContainer = eventRoot.transform.Find("Waypoints_PakBayu_Ke_Longsor");
+        if (wpContainer == null)
+        {
+            GameObject wpRoot = new GameObject("Waypoints_PakBayu_Ke_Longsor");
+            wpRoot.transform.SetParent(eventRoot.transform, false);
+            wpContainer = wpRoot.transform;
+        }
+
+        // Bersihkan entri null jika ada di Inspector
+        if (partnerWalkWaypoints == null) partnerWalkWaypoints = new List<Transform>();
+        partnerWalkWaypoints.RemoveAll(t => t == null);
+
+        // Jika belum ada waypoint sama sekali, buatkan titik awal (WP_1..WP_N) di antara posisi Pak Bayu dan Target_Area_Tong_Longsor
+        if (wpContainer.childCount == 0 && partnerWalkWaypoints.Count == 0)
+        {
+            Vector3 startPos = pakBayuSpawnPoint != null
+                ? pakBayuSpawnPoint.position
+                : (partnerShiftNpc != null ? partnerShiftNpc.transform.position : eventRoot.transform.position);
+            Vector3 endPos = partnerTongDestination != null
+                ? partnerTongDestination.position
+                : startPos + Vector3.forward * 12f;
+
+            Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
+            int count = Mathf.Clamp(defaultPartnerWaypointCount, 1, 12);
+
+            for (int i = 1; i <= count; i++)
+            {
+                float t = (float)i / (count + 1);
+                Vector3 pos = Vector3.Lerp(startPos, endPos, t);
+                if (activeT != null)
+                {
+                    pos.y = activeT.SampleHeight(pos) + activeT.transform.position.y;
+                }
+
+                GameObject wpObj = new GameObject("WP_" + i + "_PakBayu");
+                wpObj.transform.SetParent(wpContainer, false);
+                wpObj.transform.position = pos;
+                partnerWalkWaypoints.Add(wpObj.transform);
+            }
+        }
+        else if (partnerWalkWaypoints.Count == 0 && wpContainer.childCount > 0)
+        {
+            for (int i = 0; i < wpContainer.childCount; i++)
+            {
+                Transform child = wpContainer.GetChild(i);
+                if (child != null) partnerWalkWaypoints.Add(child);
+            }
+        }
+    }
+
+    private List<CutsceneStep> BuildPakBayuHTSteps()
+    {
+        return new List<CutsceneStep>
+        {
+            new CutsceneStep
+            {
+                delay = 0.15f,
+                message = "[HT - Pak Bayu]\n\"Kresek... Halo, monitor? Sinyalnya baru nyambung lagi nih...\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.028f,
+                holdDuration = 1.6f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.25f,
+                message = "[HT - Pak Bayu]\n\"Saya sudah balik ke area tenda. Kalau ada pesan dari Komandan, langsung temui saya di tenda ya, ganti.\"",
+                isNpcSpeaker = true,
+                typingSpeed = 0.028f,
+                holdDuration = 2.2f,
+                clearText = false
+            },
+            new CutsceneStep
+            {
+                delay = 0.2f,
+                message = "Akhirnya HT Pak Bayu masuk juga. Aku harus segera menemuinya di tenda!",
+                isNpcSpeaker = false,
+                typingSpeed = 0.028f,
+                holdDuration = 1.8f,
+                clearText = true
+            }
+        };
+    }
+
+    public void TriggerPakBayuAppearance()
+    {
+        if (hasTriggeredPakBayuAppearance) return;
+        hasTriggeredPakBayuAppearance = true;
+        StartCoroutine(PlayPakBayuHTAndSpawnRoutine());
+    }
+
+    private IEnumerator PlayPakBayuHTAndSpawnRoutine()
+    {
+        // 1. Putar komunikasi HT Pak Bayu memberi tahu posisinya di tenda
+        if (pakBayuHTCutscene != null)
+        {
+            pakBayuHTCutscene.lockPlayer = lockPlayerDuringPakBayuHT;
+            pakBayuHTCutscene.PlayCutscene();
+            while (pakBayuHTCutscene.IsPlaying())
+            {
+                yield return null;
+            }
+        }
+
+        // 2. Tentukan posisi spawn Pak Bayu (di tenda)
+        if (partnerShiftNpc != null)
+        {
+            Vector3 spawnPos = pakBayuSpawnPoint != null
+                ? pakBayuSpawnPoint.position
+                : partnerShiftNpc.transform.position;
+
+            if (snapPakBayuSpawnToTerrain)
+            {
+                Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
+                if (activeT != null)
+                {
+                    spawnPos.y = activeT.SampleHeight(spawnPos) + activeT.transform.position.y;
+                }
+            }
+
+            // 3. Anti Pop-in: tunggu sampai player tidak melihat langsung ke titik spawn (dengan timeout agar tidak softlock)
+            if (enableAntiPopIn)
+            {
+                float waited = 0f;
+                float maxWait = Mathf.Max(0.1f, maxAntiPopInWaitTime);
+                while (waited < maxWait && !IsSpawnPointSafeFromPopIn(spawnPos))
+                {
+                    waited += Time.deltaTime;
+                    yield return null;
+                }
+            }
+
+            partnerShiftNpc.transform.position = spawnPos;
+            if (pakBayuSpawnPoint != null)
+            {
+                partnerShiftNpc.transform.rotation = pakBayuSpawnPoint.rotation;
+            }
+            partnerShiftNpc.gameObject.SetActive(true);
+            hasPakBayuSpawned = true;
+        }
+
+        // 4. Perbarui objektif misi ke tenda Pak Bayu
+        if (!hasTriggeredPartnerLandslide && !hasTriggeredStorm)
+        {
+            ShowObjective("[!] " + missionObjectiveMeetPakBayuAtTent);
+        }
+    }
+
+    private bool IsSpawnPointSafeFromPopIn(Vector3 spawnPos)
+    {
+        if (playerCamera == null) return true;
+
+        Vector3 camPos = playerCamera.transform.position;
+        Vector3 targetEyePos = spawnPos + Vector3.up * 1.2f;
+        Vector3 toSpawn = targetEyePos - camPos;
+        float dist = toSpawn.magnitude;
+
+        // Cukup jauh dari player -> aman langsung spawn
+        if (dist >= minSafeSpawnDistance) return true;
+
+        // Di luar sudut pandang kamera -> aman langsung spawn
+        float angle = Vector3.Angle(playerCamera.transform.forward, toSpawn.normalized);
+        if (angle > antiPopInViewAngle) return true;
+
+        // Terhalang objek/tenda/bukit (Line-of-Sight occlusion) -> aman langsung spawn
+        if (checkLineOfSightOcclusion && dist > 0.5f)
+        {
+            if (Physics.Linecast(camPos + toSpawn.normalized * 0.4f, targetEyePos, out RaycastHit hit, antiPopInObstacleMask, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider != null &&
+                    (playerTransform == null || !hit.transform.IsChildOf(playerTransform)) &&
+                    (partnerShiftNpc == null || !hit.transform.IsChildOf(partnerShiftNpc.transform)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private void EnsurePartnerVisualModel(NPCWandererDialogue partnerNpc)
@@ -2314,37 +2715,64 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (partnerShiftNpc == null) yield break;
 
-        // 1. Pak Bayu berjalan menjauh menuju area tong sampai tiba di titik longsor (maks 14 detik)
+        // 1. Pak Bayu berjalan mengikuti daftar waypoint dari tenda menuju titik longsor (tidak menembus objek)
         partnerShiftNpc.triggerOnProximity = false;
         partnerShiftNpc.triggerOnTouch = false;
         partnerShiftNpc.triggerOnClick = false;
-        partnerShiftNpc.enabled = false; // Ambil alih gerak halus menuju Target_Area_Tong_Longsor
+        partnerShiftNpc.enabled = false; // Ambil alih gerak halus mengikuti waypoint
 
         Transform npcT = partnerShiftNpc.transform;
         Animator npcAnim = partnerShiftNpc.GetComponentInChildren<Animator>(true);
         if (npcAnim != null) npcAnim.SetBool("Walk", true);
 
-        Vector3 targetPos = partnerTongDestination != null
-            ? partnerTongDestination.position
-            : npcT.position + npcT.forward * 10f;
+        List<Vector3> routePoints = new List<Vector3>();
+        if (partnerWalkWaypoints != null)
+        {
+            for (int i = 0; i < partnerWalkWaypoints.Count; i++)
+            {
+                if (partnerWalkWaypoints[i] != null)
+                {
+                    routePoints.Add(partnerWalkWaypoints[i].position);
+                }
+            }
+        }
+
+        if (partnerTongDestination != null)
+        {
+            routePoints.Add(partnerTongDestination.position);
+        }
+        else if (routePoints.Count == 0)
+        {
+            routePoints.Add(npcT.position + npcT.forward * 10f);
+        }
 
         Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
         float elapsed = 0f;
-        float speed = 2.3f;
+        float speed = Mathf.Max(0.2f, partnerWalkSpeed);
+        float turnSpd = Mathf.Max(0.5f, partnerTurnSpeed);
+        float reachSqr = Mathf.Max(0.05f, waypointReachDistance) * Mathf.Max(0.05f, waypointReachDistance);
+        float maxDuration = Mathf.Max(3f, maxPartnerWalkDuration);
 
-        while (elapsed < 14f && npcT != null)
+        for (int wpIdx = 0; wpIdx < routePoints.Count && elapsed < maxDuration && npcT != null; wpIdx++)
         {
-            elapsed += Time.deltaTime;
-            Vector3 toTarget = targetPos - npcT.position;
-            toTarget.y = 0f;
-            if (toTarget.sqrMagnitude <= 0.36f) break; // sudah tiba (<0.6m)
+            Vector3 currentTarget = routePoints[wpIdx];
+            while (elapsed < maxDuration && npcT != null)
+            {
+                elapsed += Time.deltaTime;
+                Vector3 toTarget = currentTarget - npcT.position;
+                toTarget.y = 0f;
+                if (toTarget.sqrMagnitude <= reachSqr) break;
 
-            Vector3 dir = toTarget.normalized;
-            npcT.rotation = Quaternion.Slerp(npcT.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 5f);
-            Vector3 nextPos = npcT.position + dir * speed * Time.deltaTime;
-            if (activeT != null) nextPos.y = activeT.SampleHeight(nextPos) + activeT.transform.position.y;
-            npcT.position = nextPos;
-            yield return null;
+                Vector3 dir = toTarget.normalized;
+                npcT.rotation = Quaternion.Slerp(npcT.rotation, Quaternion.LookRotation(dir), Time.deltaTime * turnSpd);
+                Vector3 nextPos = npcT.position + dir * speed * Time.deltaTime;
+                if (snapPartnerWalkToTerrain && activeT != null)
+                {
+                    nextPos.y = activeT.SampleHeight(nextPos) + activeT.transform.position.y;
+                }
+                npcT.position = nextPos;
+                yield return null;
+            }
         }
 
         // 2. TIBA-TIBA: TERIAKAN PAK BAYU + GEMURUH LONGSOR + GUNCANGAN KAMERA!
@@ -3574,6 +4002,42 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         AudioClip clip = AudioClip.Create("ProceduralRadioStatic", lengthSamples, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (!drawWaypointGizmos) return;
+
+        List<Vector3> pts = new List<Vector3>();
+        if (pakBayuSpawnPoint != null) pts.Add(pakBayuSpawnPoint.position);
+        else if (partnerShiftNpc != null) pts.Add(partnerShiftNpc.transform.position);
+
+        if (partnerWalkWaypoints != null)
+        {
+            for (int i = 0; i < partnerWalkWaypoints.Count; i++)
+            {
+                if (partnerWalkWaypoints[i] != null)
+                    pts.Add(partnerWalkWaypoints[i].position);
+            }
+        }
+
+        if (partnerTongDestination != null) pts.Add(partnerTongDestination.position);
+        if (pts.Count < 2) return;
+
+        Gizmos.color = waypointGizmoColor;
+        for (int i = 0; i < pts.Count; i++)
+        {
+            Vector3 p = pts[i] + Vector3.up * 0.5f;
+            bool isEndpoint = (i == 0 || i == pts.Count - 1);
+            Gizmos.color = isEndpoint ? new Color(1f, 0.85f, 0.15f, 0.95f) : waypointGizmoColor;
+            Gizmos.DrawSphere(p, isEndpoint ? 0.38f : 0.30f);
+            if (i + 1 < pts.Count)
+            {
+                Vector3 next = pts[i + 1] + Vector3.up * 0.5f;
+                Gizmos.color = waypointGizmoColor;
+                Gizmos.DrawLine(p, next);
+            }
+        }
     }
     #endregion
 }
