@@ -238,6 +238,133 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public float lookDownDuration = 0.8f;
     public float fadeDuration = 1.0f;
 
+    [System.Serializable]
+    public class CliffFallCreditSlide
+    {
+        [Tooltip("Teks judul / baris utama")]
+        public string headerText = "";
+        [Tooltip("Teks subjudul / keterangan di bawah judul (opsional)")]
+        [TextArea(1, 3)]
+        public string subText = "";
+        [Tooltip("Total durasi tampilan slide ini (detik)")]
+        public float duration = 3.3f;
+        [Tooltip("Durasi fade in teks (detik)")]
+        public float fadeInTime = 0.6f;
+        [Tooltip("Durasi fade out teks (detik)")]
+        public float fadeOutTime = 0.6f;
+        [Tooltip("Ukuran font teks utama")]
+        public int headerFontSize = 54;
+        [Tooltip("Ukuran font teks subjudul")]
+        public int subFontSize = 28;
+        [Tooltip("Warna teks utama")]
+        public Color headerColor = Color.white;
+        [Tooltip("Warna teks subjudul")]
+        public Color subColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+    }
+
+    [Header("=== CLIFF FALL CREDITS & MUSIC (FALLING TITLE SEQUENCE) ===")]
+    [Tooltip("Aktifkan credits & musik sambil player terus terjatuh (kaki tetap terlihat sebelum fade hitam akhir)")]
+    public bool enableFallingCreditsSequence = true;
+
+    [Tooltip("Opsional: Model 3D kaki/badan player yang ditampilkan khusus saat jatuh agar kaki terlihat di bawah kamera")]
+    public GameObject playerFallingLegsObject;
+
+    [Tooltip("Kecepatan jatuh ke bawah pada benturan awal (m/detik)")]
+    public float cliffFallSpeed = 6.5f;
+
+    [Tooltip("Kecepatan meluncur maju pada benturan awal (m/detik)")]
+    public float cliffFallForwardSpeed = 2.0f;
+
+    [Tooltip("Faktor pelambatan gerak jatuh saat credits tampil (0.2 - 0.5 memberi efek slow-motion dramatis & anti-pusing)")]
+    [Range(0.05f, 1f)]
+    public float cliffCreditsSlowMoFactor = 0.32f;
+
+    [Tooltip("Durasi jatuh kencang awal sebelum teks credits mulai masuk (detik)")]
+    public float cliffInitialImpactDuration = 2.0f;
+
+    [Tooltip("Tingkat gelap semi-transparan selama credits agar kaki & jurang tetap terlihat tapi teks mudah dibaca")]
+    [Range(0f, 0.85f)]
+    public float cliffCreditsOverlayAlpha = 0.38f;
+
+    [Tooltip("Durasi fade to black penuh di akhir credits sebelum pindah ke Desa (detik)")]
+    public float cliffEndFadeToBlackDuration = 1.8f;
+
+    [Tooltip("Pengali durasi seluruh slide credits (1.0 = normal sesuai durasi tiap slide, 1.5 = 1.5x lebih lama)")]
+    [Range(0.25f, 3f)]
+    public float cliffCreditsDurationMultiplier = 1.0f;
+
+    [Tooltip("Jeda layar hitam total setelah fade to black sebelum terbangun di dipan desa (detik)")]
+    public float cliffCreditsBlackoutHold = 1.0f;
+
+    [Tooltip("Musik sinematik yang diputar selama jatuh & credits")]
+    public AudioClip cliffCreditsMusicClip;
+
+    [Tooltip("Volume maksimal musik credits saat jatuh")]
+    [Range(0f, 1f)]
+    public float cliffCreditsMusicVolume = 0.8f;
+
+    [Tooltip("Durasi fade in musik credits (detik)")]
+    public float cliffCreditsMusicFadeIn = 1.2f;
+
+    [Tooltip("Durasi fade out musik credits menjelang bangun di desa (detik)")]
+    public float cliffCreditsMusicFadeOut = 1.5f;
+
+    [Tooltip("Izinkan tombol Skip muncul agar player yang replay bisa melewati credits jatuh")]
+    public bool allowSkipFallingCredits = true;
+
+    [Tooltip("Jeda sebelum tombol Skip muncul (detik setelah credits mulai)")]
+    public float skipFallingCreditsDelay = 2.0f;
+
+    [Tooltip("UI Credits (otomatis dibuat di CANVAS_STORY_PROLOGUE jika kosong)")]
+    public CanvasGroup fallingCreditsCanvasGroup;
+    public Text fallingCreditsHeaderText;
+    public Text fallingCreditsSubText;
+
+    [Tooltip("Daftar slide teks credits & narasi yang tampil bergantian selama player terjatuh (~15 detik total)")]
+    public List<CliffFallCreditSlide> cliffFallCreditsSlides = new List<CliffFallCreditSlide>
+    {
+        new CliffFallCreditSlide
+        {
+            headerText = "AXEONSOFT PRESENTS",
+            subText = "A Nusantara Horror Experience",
+            duration = 5.0f,
+            fadeInTime = 0.9f,
+            fadeOutTime = 0.9f,
+            headerFontSize = 46,
+            subFontSize = 26,
+            headerColor = new Color(0.95f, 0.90f, 0.78f, 1f),
+            subColor = new Color(0.82f, 0.82f, 0.82f, 1f)
+        },
+        new CliffFallCreditSlide
+        {
+            headerText = "NIGHTMARE SIDE NUSANTARA",
+            subText = "Episode: KARHUTLA",
+            duration = 5.5f,
+            fadeInTime = 1.0f,
+            fadeOutTime = 1.0f,
+            headerFontSize = 58,
+            subFontSize = 32,
+            headerColor = Color.white,
+            subColor = new Color(1.0f, 0.72f, 0.35f, 1f)
+        },
+        new CliffFallCreditSlide
+        {
+            headerText = "",
+            subText = "Entah berapa lama aku jatuh ke dalam gelap...",
+            duration = 4.5f,
+            fadeInTime = 0.9f,
+            fadeOutTime = 0.9f,
+            headerFontSize = 44,
+            subFontSize = 30,
+            headerColor = Color.white,
+            subColor = new Color(0.90f, 0.90f, 0.92f, 1f)
+        }
+    };
+
+    private bool skipFallingCreditsRequested = false;
+    private Button fallingCreditsSkipButton;
+    private AudioSource cliffCreditsMusicSource;
+
     private bool hasTriggeredStorm = false;
     private bool hasTriggeredCliff = false;
     private bool hasTriggeredPartnerLandslide = false;
@@ -3510,6 +3637,385 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
     }
 
+    private void EnsureFallingCreditsUI()
+    {
+        EnsureUIReferences();
+        if (storyCanvas == null) return;
+
+        if (fallingCreditsCanvasGroup == null)
+        {
+            Transform existingPanel = storyCanvas.transform.Find("Panel_FallingCredits");
+            GameObject panelObj;
+            if (existingPanel == null)
+            {
+                panelObj = new GameObject("Panel_FallingCredits");
+                panelObj.transform.SetParent(storyCanvas.transform, false);
+                RectTransform panelRt = panelObj.AddComponent<RectTransform>();
+                panelRt.anchorMin = Vector2.zero;
+                panelRt.anchorMax = Vector2.one;
+                panelRt.sizeDelta = Vector2.zero;
+                fallingCreditsCanvasGroup = panelObj.AddComponent<CanvasGroup>();
+            }
+            else
+            {
+                panelObj = existingPanel.gameObject;
+                fallingCreditsCanvasGroup = panelObj.GetComponent<CanvasGroup>();
+                if (fallingCreditsCanvasGroup == null)
+                    fallingCreditsCanvasGroup = panelObj.AddComponent<CanvasGroup>();
+            }
+            fallingCreditsCanvasGroup.alpha = 0f;
+            fallingCreditsCanvasGroup.blocksRaycasts = false;
+        }
+
+        if (fallingCreditsHeaderText == null && fallingCreditsCanvasGroup != null)
+        {
+            Transform headerT = fallingCreditsCanvasGroup.transform.Find("Text_FallingCredits_Header");
+            if (headerT == null)
+            {
+                GameObject headerObj = new GameObject("Text_FallingCredits_Header");
+                headerObj.transform.SetParent(fallingCreditsCanvasGroup.transform, false);
+                fallingCreditsHeaderText = headerObj.AddComponent<Text>();
+                fallingCreditsHeaderText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                fallingCreditsHeaderText.fontSize = 54;
+                fallingCreditsHeaderText.fontStyle = FontStyle.Bold;
+                fallingCreditsHeaderText.alignment = TextAnchor.MiddleCenter;
+                fallingCreditsHeaderText.color = Color.white;
+                fallingCreditsHeaderText.raycastTarget = false;
+
+                RectTransform rt = fallingCreditsHeaderText.rectTransform;
+                rt.anchorMin = new Vector2(0.1f, 0.52f);
+                rt.anchorMax = new Vector2(0.9f, 0.72f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+
+                Shadow sh = headerObj.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.92f);
+                sh.effectDistance = new Vector2(2f, -2f);
+            }
+            else
+            {
+                fallingCreditsHeaderText = headerT.GetComponent<Text>();
+            }
+        }
+
+        if (fallingCreditsSubText == null && fallingCreditsCanvasGroup != null)
+        {
+            Transform subT = fallingCreditsCanvasGroup.transform.Find("Text_FallingCredits_Sub");
+            if (subT == null)
+            {
+                GameObject subObj = new GameObject("Text_FallingCredits_Sub");
+                subObj.transform.SetParent(fallingCreditsCanvasGroup.transform, false);
+                fallingCreditsSubText = subObj.AddComponent<Text>();
+                fallingCreditsSubText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                fallingCreditsSubText.fontSize = 28;
+                fallingCreditsSubText.fontStyle = FontStyle.Italic;
+                fallingCreditsSubText.alignment = TextAnchor.MiddleCenter;
+                fallingCreditsSubText.color = new Color(0.88f, 0.88f, 0.88f, 1f);
+                fallingCreditsSubText.raycastTarget = false;
+
+                RectTransform rt = fallingCreditsSubText.rectTransform;
+                rt.anchorMin = new Vector2(0.12f, 0.36f);
+                rt.anchorMax = new Vector2(0.88f, 0.54f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+
+                Shadow sh = subObj.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.92f);
+                sh.effectDistance = new Vector2(1.8f, -1.8f);
+            }
+            else
+            {
+                fallingCreditsSubText = subT.GetComponent<Text>();
+            }
+        }
+
+        if (allowSkipFallingCredits && fallingCreditsSkipButton == null)
+        {
+            Transform existingSkip = storyCanvas.transform.Find("Button_SkipFallingCredits");
+            if (existingSkip == null)
+            {
+                GameObject btnObj = new GameObject("Button_SkipFallingCredits");
+                btnObj.transform.SetParent(storyCanvas.transform, false);
+                RectTransform brt = btnObj.AddComponent<RectTransform>();
+                brt.anchorMin = new Vector2(1f, 0f);
+                brt.anchorMax = new Vector2(1f, 0f);
+                brt.pivot = new Vector2(1f, 0f);
+                brt.anchoredPosition = new Vector2(-42f, 36f);
+                brt.sizeDelta = new Vector2(160f, 48f);
+
+                Image img = btnObj.AddComponent<Image>();
+                img.color = new Color(0f, 0f, 0f, 0.55f);
+
+                fallingCreditsSkipButton = btnObj.AddComponent<Button>();
+                fallingCreditsSkipButton.onClick.AddListener(RequestSkipFallingCredits);
+
+                GameObject lblObj = new GameObject("Text");
+                lblObj.transform.SetParent(btnObj.transform, false);
+                Text lbl = lblObj.AddComponent<Text>();
+                lbl.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                lbl.text = "SKIP >>";
+                lbl.fontSize = 22;
+                lbl.fontStyle = FontStyle.Bold;
+                lbl.alignment = TextAnchor.MiddleCenter;
+                lbl.color = new Color(1f, 1f, 1f, 0.9f);
+                RectTransform lrt = lbl.rectTransform;
+                lrt.anchorMin = Vector2.zero;
+                lrt.anchorMax = Vector2.one;
+                lrt.offsetMin = Vector2.zero;
+                lrt.offsetMax = Vector2.zero;
+
+                btnObj.SetActive(false);
+            }
+            else
+            {
+                fallingCreditsSkipButton = existingSkip.GetComponent<Button>();
+                if (fallingCreditsSkipButton != null)
+                {
+                    fallingCreditsSkipButton.onClick.RemoveListener(RequestSkipFallingCredits);
+                    fallingCreditsSkipButton.onClick.AddListener(RequestSkipFallingCredits);
+                }
+                existingSkip.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    public void RequestSkipFallingCredits()
+    {
+        skipFallingCreditsRequested = true;
+    }
+
+    private void ApplyContinuousFallMotion(float elapsed, float slowMoBlend, Vector3 camOriginalLocalPos, Quaternion baseFallRot)
+    {
+        float speedFactor = Mathf.Lerp(1f, Mathf.Clamp(cliffCreditsSlowMoFactor, 0.05f, 1f), slowMoBlend);
+
+        if (playerTransform != null)
+        {
+            playerTransform.position += (Vector3.down * (cliffFallSpeed * speedFactor) +
+                                         playerTransform.forward * (cliffFallForwardSpeed * speedFactor)) * Time.deltaTime;
+        }
+
+        if (playerCamera != null)
+        {
+            // Transisi halus dari guncangan keras awal -> ayunan slow-motion lembut saat credits agar kaki tetap terlihat & tidak bikin pusing
+            float shakeIntensity = Mathf.Lerp(1f, 0.28f, slowMoBlend);
+            float freqScale = Mathf.Lerp(1f, 0.35f, slowMoBlend);
+
+            float shakePitch = Mathf.Sin(elapsed * 24f * freqScale) * 7.5f * shakeIntensity;
+            float shakeYaw = Mathf.Cos(elapsed * 19f * freqScale) * 5.0f * shakeIntensity;
+            float shakeRoll = Mathf.Sin(elapsed * 13f * freqScale) * 14f * shakeIntensity;
+
+            playerCamera.transform.localRotation = Quaternion.Euler(
+                baseFallRot.eulerAngles.x + shakePitch,
+                baseFallRot.eulerAngles.y + shakeYaw,
+                shakeRoll
+            );
+
+            float jitterScale = Mathf.Lerp(1f, 0.22f, slowMoBlend);
+            float jitterX = (Mathf.PerlinNoise(elapsed * 20f * freqScale, 0f) - 0.5f) * 0.22f * jitterScale;
+            float jitterY = (Mathf.PerlinNoise(0f, elapsed * 20f * freqScale) - 0.5f) * 0.30f * jitterScale;
+            float jitterZ = (Mathf.PerlinNoise(elapsed * 20f * freqScale, elapsed * 20f * freqScale) - 0.5f) * 0.22f * jitterScale;
+            playerCamera.transform.localPosition = camOriginalLocalPos + new Vector3(jitterX, jitterY, jitterZ);
+        }
+    }
+
+    private IEnumerator PlayContinuousFallingCreditsRoutine(Vector3 camOriginalLocalPos, Quaternion baseFallRot)
+    {
+        EnsureFallingCreditsUI();
+        skipFallingCreditsRequested = false;
+
+        if (fadeBlackPanel != null)
+        {
+            fadeBlackPanel.gameObject.SetActive(true);
+            fadeBlackPanel.alpha = 0f;
+        }
+
+        if (fallingCreditsCanvasGroup != null)
+        {
+            fallingCreditsCanvasGroup.gameObject.SetActive(true);
+            fallingCreditsCanvasGroup.transform.SetAsLastSibling();
+            fallingCreditsCanvasGroup.alpha = 0f;
+        }
+        if (fallingCreditsSkipButton != null)
+        {
+            fallingCreditsSkipButton.transform.SetAsLastSibling();
+            fallingCreditsSkipButton.gameObject.SetActive(false);
+        }
+
+        // Siapkan AudioSource khusus musik credits jatuh
+        if (cliffCreditsMusicClip != null)
+        {
+            if (cliffCreditsMusicSource == null)
+            {
+                GameObject musicObj = new GameObject("Audio_CliffCreditsMusic");
+                musicObj.transform.SetParent(transform, false);
+                cliffCreditsMusicSource = musicObj.AddComponent<AudioSource>();
+                cliffCreditsMusicSource.playOnAwake = false;
+                cliffCreditsMusicSource.loop = false;
+                cliffCreditsMusicSource.spatialBlend = 0f;
+            }
+            cliffCreditsMusicSource.clip = cliffCreditsMusicClip;
+            cliffCreditsMusicSource.volume = 0f;
+            cliffCreditsMusicSource.Play();
+        }
+
+        float totalFallElapsed = 0f;
+        float impactDur = Mathf.Max(0.5f, cliffInitialImpactDuration);
+
+        // Fase A: Benturan awal jatuh kencang sebelum teks credits masuk (kaki & jurang terlihat penuh)
+        float phaseAElapsed = 0f;
+        while (phaseAElapsed < impactDur)
+        {
+            phaseAElapsed += Time.deltaTime;
+            totalFallElapsed += Time.deltaTime;
+            float tA = Mathf.Clamp01(phaseAElapsed / impactDur);
+
+            ApplyContinuousFallMotion(totalFallElapsed, Mathf.SmoothStep(0f, 0.7f, tA), camOriginalLocalPos, baseFallRot);
+
+            if (fadeBlackPanel != null)
+            {
+                fadeBlackPanel.alpha = Mathf.Lerp(0f, cliffCreditsOverlayAlpha, tA);
+            }
+            if (cliffCreditsMusicSource != null && cliffCreditsMusicFadeIn > 0.05f)
+            {
+                cliffCreditsMusicSource.volume = Mathf.Clamp01(totalFallElapsed / cliffCreditsMusicFadeIn) * cliffCreditsMusicVolume;
+            }
+
+            yield return null;
+        }
+
+        HideMonologue();
+
+        // Fase B: Credits (~10 detik) tampil bergantian SEMENTARA player masih terus terjatuh (slow-motion)
+        float creditsElapsed = 0f;
+        List<CliffFallCreditSlide> slides = cliffFallCreditsSlides;
+        if (slides == null || slides.Count == 0)
+        {
+            slides = new List<CliffFallCreditSlide>
+            {
+                new CliffFallCreditSlide { headerText = "NIGHTMARE SIDE NUSANTARA", subText = "Episode: KARHUTLA", duration = 10f }
+            };
+        }
+
+        for (int s = 0; s < slides.Count && !skipFallingCreditsRequested; s++)
+        {
+            CliffFallCreditSlide slide = slides[s];
+            if (slide == null) continue;
+
+            if (fallingCreditsHeaderText != null)
+            {
+                fallingCreditsHeaderText.text = slide.headerText ?? "";
+                fallingCreditsHeaderText.fontSize = Mathf.Max(16, slide.headerFontSize);
+                fallingCreditsHeaderText.color = slide.headerColor;
+            }
+            if (fallingCreditsSubText != null)
+            {
+                fallingCreditsSubText.text = slide.subText ?? "";
+                fallingCreditsSubText.fontSize = Mathf.Max(14, slide.subFontSize);
+                fallingCreditsSubText.color = slide.subColor;
+            }
+
+            float durMult = Mathf.Max(0.25f, cliffCreditsDurationMultiplier);
+            float slideDur = Mathf.Max(0.5f, slide.duration * durMult);
+            float fadeIn = Mathf.Clamp(slide.fadeInTime * durMult, 0.05f, slideDur * 0.45f);
+            float fadeOut = Mathf.Clamp(slide.fadeOutTime * durMult, 0.05f, slideDur * 0.45f);
+            float slideElapsed = 0f;
+
+            while (slideElapsed < slideDur && !skipFallingCreditsRequested)
+            {
+                slideElapsed += Time.deltaTime;
+                creditsElapsed += Time.deltaTime;
+                totalFallElapsed += Time.deltaTime;
+
+                ApplyContinuousFallMotion(totalFallElapsed, 1f, camOriginalLocalPos, baseFallRot);
+
+                if (cliffCreditsMusicSource != null && cliffCreditsMusicFadeIn > 0.05f)
+                {
+                    cliffCreditsMusicSource.volume = Mathf.Clamp01(totalFallElapsed / cliffCreditsMusicFadeIn) * cliffCreditsMusicVolume;
+                }
+
+                if (allowSkipFallingCredits && creditsElapsed >= skipFallingCreditsDelay)
+                {
+                    if (fallingCreditsSkipButton != null && !fallingCreditsSkipButton.gameObject.activeSelf)
+                    {
+                        fallingCreditsSkipButton.gameObject.SetActive(true);
+                    }
+                    if (Input.GetKeyDown(KeyCode.Space))
+                    {
+                        skipFallingCreditsRequested = true;
+                    }
+                }
+
+                // Hitung alpha teks slide (fade in -> hold -> fade out)
+                float textAlpha = 1f;
+                if (slideElapsed < fadeIn)
+                {
+                    textAlpha = Mathf.Clamp01(slideElapsed / fadeIn);
+                }
+                else if (slideElapsed > slideDur - fadeOut)
+                {
+                    textAlpha = Mathf.Clamp01((slideDur - slideElapsed) / fadeOut);
+                }
+
+                if (fallingCreditsCanvasGroup != null)
+                {
+                    fallingCreditsCanvasGroup.alpha = textAlpha;
+                }
+
+                yield return null;
+            }
+        }
+
+        if (fallingCreditsSkipButton != null)
+        {
+            fallingCreditsSkipButton.gameObject.SetActive(false);
+        }
+
+        // Fase C: Fade to black penuh di akhir credits sambil tetap meluncur jatuh & musik fade out
+        float endFadeDur = Mathf.Max(0.3f, cliffEndFadeToBlackDuration);
+        float startOverlayAlpha = fadeBlackPanel != null ? fadeBlackPanel.alpha : cliffCreditsOverlayAlpha;
+        float startTextAlpha = fallingCreditsCanvasGroup != null ? fallingCreditsCanvasGroup.alpha : 0f;
+        float startMusicVol = cliffCreditsMusicSource != null ? cliffCreditsMusicSource.volume : 0f;
+        float endElapsed = 0f;
+
+        while (endElapsed < endFadeDur)
+        {
+            endElapsed += Time.deltaTime;
+            totalFallElapsed += Time.deltaTime;
+            float tEnd = Mathf.Clamp01(endElapsed / endFadeDur);
+
+            ApplyContinuousFallMotion(totalFallElapsed, 1f, camOriginalLocalPos, baseFallRot);
+
+            if (fadeBlackPanel != null)
+            {
+                fadeBlackPanel.alpha = Mathf.Lerp(startOverlayAlpha, 1f, tEnd);
+            }
+            if (fallingCreditsCanvasGroup != null)
+            {
+                fallingCreditsCanvasGroup.alpha = Mathf.Lerp(startTextAlpha, 0f, tEnd);
+            }
+            if (cliffCreditsMusicSource != null)
+            {
+                float musicFadeT = cliffCreditsMusicFadeOut > 0.05f
+                    ? Mathf.Clamp01(endElapsed / Mathf.Max(endFadeDur, cliffCreditsMusicFadeOut))
+                    : tEnd;
+                cliffCreditsMusicSource.volume = Mathf.Lerp(startMusicVol, 0f, musicFadeT);
+            }
+
+            yield return null;
+        }
+
+        if (fallingCreditsCanvasGroup != null)
+        {
+            fallingCreditsCanvasGroup.alpha = 0f;
+            fallingCreditsCanvasGroup.gameObject.SetActive(false);
+        }
+        if (cliffCreditsMusicSource != null)
+        {
+            cliffCreditsMusicSource.volume = 0f;
+            cliffCreditsMusicSource.Stop();
+        }
+    }
+
     /// <summary>
     /// Dipanggil oleh Trigger 2 (CliffFallTrigger) saat disentuh player di bibir jurang.
     /// Mengunci kontrol, kamera menunduk lambat, guncangan kamera jatuh hebat dan lama ke jurang dalam,
@@ -3557,53 +4063,75 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // 4. Goyangan Kamera Jatuh Cukup Lama (Terjatuh ke jurang yang tinggi: ~4.8 detik)
-        float fallDuration = 4.8f;
-        float fallElapsed = 0f;
+        // 4. Goyangan Kamera Jatuh & Credits Sequence
+        bool didActivateCustomLegs = false;
+        if (playerFallingLegsObject != null && !playerFallingLegsObject.activeSelf)
+        {
+            playerFallingLegsObject.SetActive(true);
+            didActivateCustomLegs = true;
+        }
+
         Quaternion baseFallRot = playerCamera != null ? playerCamera.transform.localRotation : Quaternion.identity;
 
-        while (fallElapsed < fallDuration)
+        if (enableFallingCreditsSequence)
         {
-            fallElapsed += Time.deltaTime;
-            float tFall = fallElapsed / fallDuration;
+            yield return StartCoroutine(PlayContinuousFallingCreditsRoutine(camOriginalLocalPos, baseFallRot));
+        }
+        else
+        {
+            // Mode klasik: jatuh ~4.8 detik lalu blackout
+            float fallDuration = 4.8f;
+            float fallElapsed = 0f;
 
-            // Karakter meluncur terperosok ke bawah jurang
-            if (playerTransform != null)
+            while (fallElapsed < fallDuration)
             {
-                playerTransform.position += (Vector3.down * 6.5f + playerTransform.forward * 2.2f) * Time.deltaTime;
+                fallElapsed += Time.deltaTime;
+                float tFall = fallElapsed / fallDuration;
+
+                if (playerTransform != null)
+                {
+                    playerTransform.position += (Vector3.down * cliffFallSpeed + playerTransform.forward * cliffFallForwardSpeed) * Time.deltaTime;
+                }
+
+                if (playerCamera != null)
+                {
+                    float shakePitch = Mathf.Sin(fallElapsed * 24f) * 7.5f;
+                    float shakeYaw = Mathf.Cos(fallElapsed * 19f) * 5.0f;
+                    float shakeRoll = Mathf.Sin(fallElapsed * 13f) * (12f + tFall * 8f);
+
+                    playerCamera.transform.localRotation = Quaternion.Euler(
+                        baseFallRot.eulerAngles.x + shakePitch,
+                        baseFallRot.eulerAngles.y + shakeYaw,
+                        shakeRoll
+                    );
+
+                    float jitterX = (Mathf.PerlinNoise(fallElapsed * 28f, 0f) - 0.5f) * 0.22f;
+                    float jitterY = (Mathf.PerlinNoise(0f, fallElapsed * 28f) - 0.5f) * 0.32f;
+                    float jitterZ = (Mathf.PerlinNoise(fallElapsed * 28f, fallElapsed * 28f) - 0.5f) * 0.22f;
+                    playerCamera.transform.localPosition = camOriginalLocalPos + new Vector3(jitterX, jitterY, jitterZ);
+                }
+
+                if (fallElapsed >= 3.0f && fadeBlackPanel != null)
+                {
+                    if (!fadeBlackPanel.gameObject.activeSelf) fadeBlackPanel.gameObject.SetActive(true);
+                    fadeBlackPanel.alpha = Mathf.Clamp01((fallElapsed - 3.0f) / 1.8f);
+                }
+
+                yield return null;
             }
+        }
 
-            // Guncangan & putaran kamera jatuh hebat (seperti berguling/terhempas di bebatuan jurang)
-            if (playerCamera != null)
-            {
-                float shakePitch = Mathf.Sin(fallElapsed * 24f) * 7.5f;
-                float shakeYaw = Mathf.Cos(fallElapsed * 19f) * 5.0f;
-                float shakeRoll = Mathf.Sin(fallElapsed * 13f) * (12f + tFall * 8f); // Berguling miring hingga 20 derajat
-
-                playerCamera.transform.localRotation = Quaternion.Euler(
-                    baseFallRot.eulerAngles.x + shakePitch,
-                    baseFallRot.eulerAngles.y + shakeYaw,
-                    shakeRoll
-                );
-
-                // Getaran posisi kamera (tremor benturan tebing)
-                float jitterX = (Mathf.PerlinNoise(fallElapsed * 28f, 0f) - 0.5f) * 0.22f;
-                float jitterY = (Mathf.PerlinNoise(0f, fallElapsed * 28f) - 0.5f) * 0.32f;
-                float jitterZ = (Mathf.PerlinNoise(fallElapsed * 28f, fallElapsed * 28f) - 0.5f) * 0.22f;
-                playerCamera.transform.localPosition = camOriginalLocalPos + new Vector3(jitterX, jitterY, jitterZ);
-            }
-
-            // Mulai meredup gelap secara halus di detik ke 3.0 hingga hitam pekat total di detik 4.8
-            if (fallElapsed >= 3.0f && fadeBlackPanel != null)
-            {
-                fadeBlackPanel.alpha = Mathf.Clamp01((fallElapsed - 3.0f) / 1.8f);
-            }
-
-            yield return null;
+        if (didActivateCustomLegs && playerFallingLegsObject != null)
+        {
+            playerFallingLegsObject.SetActive(false);
         }
 
         // 5. Layar Gelap Gulita Total (Pingsan tidak sadarkan diri)
-        if (fadeBlackPanel != null) fadeBlackPanel.alpha = 1f;
+        if (fadeBlackPanel != null)
+        {
+            if (!fadeBlackPanel.gameObject.activeSelf) fadeBlackPanel.gameObject.SetActive(true);
+            fadeBlackPanel.alpha = 1f;
+        }
         if (playerCamera != null) playerCamera.transform.localPosition = camOriginalLocalPos;
         HideMonologue();
 
@@ -3617,8 +4145,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             rainAudioSource.Stop();
         }
 
-        // Jeda hening dalam kegelapan total (1.8 detik)
-        yield return new WaitForSeconds(1.8f);
+        // Jeda hening dalam kegelapan total sebelum terbangun di desa
+        float blackoutWait = enableFallingCreditsSequence ? Mathf.Max(0.2f, cliffCreditsBlackoutHold) : 1.8f;
+        yield return new WaitForSeconds(blackoutWait);
 
         // 6. Ganti Terrain & Suasana ke Siang Hari Desa saat layar masih gelap gulita
         SetZoneActive(false); // Nonaktifkan Hutan total, aktifkan Desa & props desa
