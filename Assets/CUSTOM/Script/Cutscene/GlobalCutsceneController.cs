@@ -287,6 +287,8 @@ public class GlobalCutsceneController : MonoBehaviour
     private bool skipRequested = false;
     private RectTransform skipButtonRect;
     private Text tapContinueText;
+    private Vector2 originalCutsceneTextPos;
+    private bool hasSavedCutsceneTextPos = false;
 
     public void RequestSkipDialogue()
     {
@@ -312,6 +314,7 @@ public class GlobalCutsceneController : MonoBehaviour
         // -----------------------------------------------------
 
         SetTapPromptVisible(false);
+        SetCutsceneTextRaisedForChoices(false);
 
         if (cutsceneText != null)
         {
@@ -558,6 +561,7 @@ public class GlobalCutsceneController : MonoBehaviour
         // =====================================================
 
         SetTapPromptVisible(false);
+        SetCutsceneTextRaisedForChoices(false);
 
         if (cutsceneText != null)
         {
@@ -1766,14 +1770,14 @@ public class GlobalCutsceneController : MonoBehaviour
         GameObject panel = new GameObject("Panel_CutsceneChoices");
         panel.transform.SetParent(targetCanvas.transform, false);
         RectTransform panelRt = panel.AddComponent<RectTransform>();
-        panelRt.anchorMin = new Vector2(0.5f, 0f);
-        panelRt.anchorMax = new Vector2(0.5f, 0f);
+        panelRt.anchorMin = new Vector2(0.12f, 0f);
+        panelRt.anchorMax = new Vector2(0.88f, 0f);
         panelRt.pivot = new Vector2(0.5f, 0f);
-        panelRt.anchoredPosition = new Vector2(0f, 250f);
-        panelRt.sizeDelta = new Vector2(1260f, 216f);
+        panelRt.anchoredPosition = new Vector2(0f, 26f);
+        panelRt.sizeDelta = new Vector2(0f, 196f);
 
         VerticalLayoutGroup vlg = panel.AddComponent<VerticalLayoutGroup>();
-        vlg.spacing = 18f;
+        vlg.spacing = 14f;
         vlg.childAlignment = TextAnchor.MiddleCenter;
         vlg.childControlWidth = true;
         vlg.childControlHeight = false;
@@ -1792,7 +1796,7 @@ public class GlobalCutsceneController : MonoBehaviour
         btnObj.transform.SetParent(parent, false);
 
         RectTransform rt = btnObj.AddComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(1220f, 96f);
+        rt.sizeDelta = new Vector2(1220f, 86f);
 
         Image bg = btnObj.AddComponent<Image>();
         bg.color = new Color(0.06f, 0.06f, 0.08f, 0.90f);
@@ -1814,9 +1818,12 @@ public class GlobalCutsceneController : MonoBehaviour
 
         labelText = txtObj.AddComponent<Text>();
         labelText.font = defaultCutsceneFont != null ? defaultCutsceneFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        labelText.fontSize = 32;
+        labelText.fontSize = 30;
         labelText.fontStyle = FontStyle.Bold;
-        labelText.alignment = TextAnchor.MiddleLeft;
+        labelText.resizeTextForBestFit = true;
+        labelText.resizeTextMinSize = 20;
+        labelText.resizeTextMaxSize = 30;
+        labelText.alignment = TextAnchor.MiddleCenter;
         labelText.color = new Color(0.98f, 0.96f, 0.90f, 1f);
         labelText.raycastTarget = false;
 
@@ -1862,6 +1869,7 @@ public class GlobalCutsceneController : MonoBehaviour
             if (wasLookAround) playerController.locked = true;
         }
 
+        SetCutsceneTextRaisedForChoices(true);
         UpdateSkipButtonPosition(true);
         choicePanelContainer.SetActive(true);
 
@@ -1876,6 +1884,7 @@ public class GlobalCutsceneController : MonoBehaviour
         }
 
         choicePanelContainer.SetActive(false);
+        SetCutsceneTextRaisedForChoices(false);
         UpdateSkipButtonPosition(false);
 
         if (skipRequested) yield break;
@@ -2126,10 +2135,32 @@ public class GlobalCutsceneController : MonoBehaviour
         btnObj.SetActive(false);
     }
 
+    private void SetCutsceneTextRaisedForChoices(bool raised)
+    {
+        if (cutsceneText == null) return;
+        RectTransform rt = cutsceneText.rectTransform;
+        if (!hasSavedCutsceneTextPos)
+        {
+            originalCutsceneTextPos = rt.anchoredPosition;
+            hasSavedCutsceneTextPos = true;
+        }
+
+        if (raised)
+        {
+            // Naikkan pertanyaan lawan bicara tepat di atas Panel_CutsceneChoices (yang berada di y=26..222)
+            rt.anchoredPosition = new Vector2(originalCutsceneTextPos.x, Mathf.Max(originalCutsceneTextPos.y + 190f, 240f));
+        }
+        else
+        {
+            rt.anchoredPosition = originalCutsceneTextPos;
+        }
+    }
+
     private void UpdateSkipButtonPosition(bool choicesVisible)
     {
         if (skipButtonRect == null) return;
-        skipButtonRect.anchoredPosition = choicesVisible ? new Vector2(0f, 480f) : new Vector2(0f, 236f);
+        // Saat pilihan tampil di bawah & pertanyaan naik ke atasnya, tombol Skip ikut naik rapi di atas pertanyaan
+        skipButtonRect.anchoredPosition = choicesVisible ? new Vector2(0f, 445f) : new Vector2(0f, 236f);
     }
 }
 

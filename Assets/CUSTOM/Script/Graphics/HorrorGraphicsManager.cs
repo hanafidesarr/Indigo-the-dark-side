@@ -28,10 +28,23 @@ public class HorrorGraphicsManager : MonoBehaviour
         }
     }
 
+    private static bool _sceneLoadedRegistered;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void AutoInitialize()
     {
+        if (!_sceneLoadedRegistered)
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoadedStatic;
+            _sceneLoadedRegistered = true;
+        }
         ApplyOptimalHorrorGraphics();
+    }
+
+    private static void OnSceneLoadedStatic(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        OptimizeAllTerrainsInScene();
+        OptimizeMobileParticlesInScene();
     }
 
     private void OnEnable()
@@ -47,11 +60,13 @@ public class HorrorGraphicsManager : MonoBehaviour
     private void Start()
     {
         OptimizeAllTerrainsInScene();
+        OptimizeMobileParticlesInScene();
     }
 
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
         OptimizeAllTerrainsInScene();
+        OptimizeMobileParticlesInScene();
     }
 
     /// <summary>
@@ -148,9 +163,16 @@ public class HorrorGraphicsManager : MonoBehaviour
         // Mobile Ultra-Light Terrain Settings (Dijamin 60 FPS di RAM 3GB & Mali/Adreno GPU)
         t.heightmapPixelError = isHutan ? 18f : 14f;
         t.basemapDistance = isHutan ? 25f : 35f;
-        t.detailObjectDistance = 45f;
+#if UNITY_ANDROID || UNITY_IOS
+        // Hutan malam jarak efektif senter ~20-25m; pangkas overdraw semak alpha-cutout jauh di mobile
+        t.detailObjectDistance = isHutan ? 26f : 38f;
+        t.detailObjectDensity = isHutan ? 0.65f : 0.85f;
+        t.treeDistance = isHutan ? 32f : 45f;
+#else
+        t.detailObjectDistance = isHutan ? 36f : 50f;
         t.detailObjectDensity = 1.0f;
         t.treeDistance = isHutan ? 40f : 50f;
+#endif
         t.treeBillboardDistance = isHutan ? 12f : 16f;
         t.treeCrossFadeLength = 4f;
         t.treeMaximumFullLODCount = 3;
@@ -161,6 +183,35 @@ public class HorrorGraphicsManager : MonoBehaviour
 #if UNITY_EDITOR
         t.bakeLightProbesForTrees = false;
         t.deringLightProbesForTrees = false;
+#endif
+    }
+
+    /// <summary>
+    /// Caps heavy full-screen transparent particle systems (e.g. rain) on mobile to prevent fillrate spikes.
+    /// </summary>
+    public static void OptimizeMobileParticlesInScene()
+    {
+#if UNITY_ANDROID || UNITY_IOS
+        ParticleSystem[] systems = UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (systems == null || systems.Length == 0) return;
+
+        foreach (var ps in systems)
+        {
+            if (ps == null) continue;
+            if (ps.name.IndexOf("Rain", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var main = ps.main;
+                if (main.maxParticles > 60)
+                {
+                    main.maxParticles = 60;
+                }
+                var emission = ps.emission;
+                if (emission.rateOverTimeMultiplier > 60f)
+                {
+                    emission.rateOverTimeMultiplier = 60f;
+                }
+            }
+        }
 #endif
     }
 
