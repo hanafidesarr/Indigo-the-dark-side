@@ -458,6 +458,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         string[] desaNames = new string[]
         {
             "Rumah_Warga_Desa",
+            "Desa_VillageProps_Group",
             "Fitur_Air_Desa",
             "Sawah_Berundak_Karthulia",
             "Kolam_Ikan_Warga",

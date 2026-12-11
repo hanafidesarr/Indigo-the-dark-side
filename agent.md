@@ -20,6 +20,10 @@
   - `Horror Tools/Utility/` (Audit Performance, Fix Pink Materials, Ground Snap)
   - **DILARANG** membuat top-level menu baru di luar `Horror Tools/` (kecuali menu klik-kanan Hierarchy `GameObject/Nightmare Side/...`).
   - **Hanya untuk Fitur Reusable (Wajib):** **JANGAN** membuat `[MenuItem]` / tab menu Unity Editor untuk perbaikan satu kali (*one-off fix*) atau penyesuaian yang bisa otomatis berjalan di runtime (misal lewat `[RuntimeInitializeOnLoadMethod]` seperti `ResponsiveCanvasAutoFix.cs`). Menu di `Horror Tools/` hanya boleh dibuat jika benar-benar fitur yang akan dipakai berulang kali di banyak scene/level (seperti spawner objek yang perlu digeser di Scene View). Script *one-off* yang sudah selesai dipakai tidak boleh meninggalkan `[MenuItem]` menumpuk di menu bar.
+- **Sumber Aset & Master Asset Library (`Axeonsoft_AssetLibrary` — Wajib):** Setiap kali ada instruksi untuk menambah objek, props, bangunan, karakter, atau audio ke dalam game, **WAJIB periksa aset lokal terlebih dahulu** sebelum mencari aset eksternal atau membuat mesh baru:
+  1. Cek aset eksisting di dalam project (`Assets/CUSTOM/` & `Assets/HorrorEyes/`).
+  2. Cek gudang aset pusat di `/Users/hanafidesar/Axeonsoft_AssetLibrary/` (baca katalognya di `/Users/hanafidesar/Axeonsoft_AssetLibrary/CATALOG_&_LICENSES.md`).
+  3. Jika aset tersedia di `Axeonsoft_AssetLibrary`, lakukan **copy selektif dari folder `GameReady/`** ke project (jangan di-symlink dan jangan import mentah folder `_Raw/`).
 
 Before making changes, read the relevant documents in `docs/` and inspect the actual Unity scene/prefab/script references involved in the requested change.
 

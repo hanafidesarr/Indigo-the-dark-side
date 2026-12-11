@@ -193,41 +193,40 @@ public class NPCWandererDialogue : MonoBehaviour
 #if UNITY_EDITOR
         if (GetComponentInChildren<SkinnedMeshRenderer>(true) == null)
         {
-            GameObject mabokPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/SCHOOLL/Prefeb/Character/mabok-man/mabok-man.fbx");
-            Material redneckMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/SCHOOLL/Prefeb/Character/mabok-man/Materials/redneck_tex.mat");
-            RuntimeAnimatorController mabokCtrl = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/CUSTOM/SCHOOLL/Prefeb/Character/mabok-man/mabok-man.controller");
-            if (mabokPrefab != null)
+            GameObject psxPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Scenes/Karthulia/Character/PSX_NPCs/Character_01.fbx");
+            Material psxMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/Scenes/Karthulia/Character/PSX_NPCs/Materials/M_PSX_Warga.mat");
+            RuntimeAnimatorController humanoidCtrl = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/CUSTOM/Scenes/Karthulia/Character/PSX_NPCs/PSX_NPC_Humanoid.controller");
+            if (psxPrefab != null)
             {
                 Transform[] oldChildren = GetComponentsInChildren<Transform>(true);
                 for (int i = oldChildren.Length - 1; i >= 0; i--)
                 {
                     Transform c = oldChildren[i];
                     if (c == null || c == transform) continue;
-                    if (c.name == "Capsule" || c.name == "Model_Character" || c.name == "Model_Character_Placeholder")
+                    if (c.name == "Capsule" || c.name == "Model_Character" || c.name == "Model_Character_Placeholder" || c.name == "mabok-man")
                     {
                         if (Application.isPlaying) Destroy(c.gameObject);
                         else DestroyImmediate(c.gameObject);
                     }
                 }
 
-                GameObject inst = Instantiate(mabokPrefab, transform);
-                inst.name = "mabok-man";
+                GameObject inst = Instantiate(psxPrefab, transform);
+                inst.name = "Character_01";
                 inst.transform.localPosition = Vector3.zero;
                 inst.transform.localRotation = Quaternion.identity;
                 inst.transform.localScale = Vector3.one;
 
-                if (redneckMat != null)
+                if (psxMat != null)
                 {
                     foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
                     {
-                        if (r != null) r.sharedMaterial = redneckMat;
+                        if (r != null) r.sharedMaterial = psxMat;
                     }
                 }
 
                 animator = inst.GetComponent<Animator>();
                 if (animator == null) animator = inst.AddComponent<Animator>();
-                animator.avatar = null;
-                if (mabokCtrl != null) animator.runtimeAnimatorController = mabokCtrl;
+                if (humanoidCtrl != null) animator.runtimeAnimatorController = humanoidCtrl;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 animator.applyRootMotion = false;
             }

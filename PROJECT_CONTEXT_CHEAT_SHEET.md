@@ -87,6 +87,7 @@ Hierarki Scene:
 3. **Targeted Lookup:** Gunakan tabel di Bagian 2 untuk langsung melompat ke file scene/script yang relevan (hindari full-repo grep).
 4. **Preserve Coordinates:** Saat memindahkan objek di hierarki, gunakan selalu `transform.SetParent(target, true)` atau `worldPositionStays = true`.
 5. **Validasi Cepat:** Pastikan tidak ada syntax error C# dan periksa `git status` sebelum menyelesaikan tugas.
+6. **Cek Gudang Aset Pusat Sebelum Menambah Objek Baru:** Sebelum mencari aset eksternal atau membuat mesh/prop baru, **WAJIB** cek dulu aset yang sudah ada di `Assets/` dan di Master Asset Library lokal `/Users/hanafidesar/Axeonsoft_AssetLibrary/` (katalog: `/Users/hanafidesar/Axeonsoft_AssetLibrary/CATALOG_&_LICENSES.md`), lalu copy selektif dari folder `GameReady/`.
 
 ---
 

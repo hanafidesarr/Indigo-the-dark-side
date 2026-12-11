@@ -17,3 +17,9 @@
 - **JANGAN membuat menu Unity Editor (`[MenuItem]`) untuk perbaikan satu kali (*one-off fix*) atau penyesuaian yang tidak bersifat fitur reusable.**
 - Jika perbaikan dapat diselesaikan langsung melalui script runtime otomatis (misal `[RuntimeInitializeOnLoadMethod]`) atau edit langsung pada script/aset terkait, kerjakan langsung tanpa menambah tab/menu baru di Unity Editor.
 - Menu di bawah `Horror Tools/` hanya boleh dibuat untuk **fitur reusable** yang memang akan dipakai berulang kali di banyak scene/level (misal spawner prefab/fitur yang perlu diposisikan manual di Scene View).
+
+## Sumber Aset & Master Asset Library (`Axeonsoft_AssetLibrary`)
+- **WAJIB cek lokal dulu sebelum mencari/membuat objek baru:** Setiap kali ada instruksi untuk menambah objek, props, bangunan, karakter, atau audio ke dalam game, **selalu periksa terlebih dahulu**:
+  1. Aset yang sudah ada di dalam project (`Assets/CUSTOM/` & `Assets/HorrorEyes/`).
+  2. Gudang aset pusat di `/Users/hanafidesar/Axeonsoft_AssetLibrary/` (baca katalognya di `/Users/hanafidesar/Axeonsoft_AssetLibrary/CATALOG_&_LICENSES.md`).
+- **Copy selektif dari `GameReady/`:** Jika aset ditemukan di `Axeonsoft_AssetLibrary`, salin hanya file yang dibutuhkan dari folder `GameReady/` ke project (jangan di-symlink dan jangan import mentah folder `_Raw/`).
