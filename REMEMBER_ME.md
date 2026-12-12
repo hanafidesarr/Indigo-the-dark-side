@@ -15,3 +15,12 @@ File ini menyimpan ide-ide fitur, otomasi, dan rencana pengembangan yang ingin d
 - **Aturan Permanen:** Seluruh menu custom Unity Editor **WAJIB** disimpan di bawah top-level tunggal **`Horror Tools/`** berdasarkan kategori (`Build/`, `Ads/`, `Scene/`, `UI/`, `Fitur/`, `Storyline/`, `Utility/`).
 - **Lanjutan Opsional (Belum Dikerjakan):** `[ ]` Membuat Antigravity Skill Auto-Builder di `.agents/skills/` jika nanti ingin spawn fitur langsung lewat 1 perintah chat.
 - **Referensi:** `docs/fitur/README.md`, `Assets/CUSTOM/Script/Editor/HorrorReusableFeatureSpawner.cs`, `agent.md`
+
+### 2. [ ] Ide Lore Besar / Game Baru: Identitas "Makhluk Itu" = Rahwana (Dasamuka)
+- **Tanggal dicatat:** 2026-12-12
+- **Status:** `[ ]` Ide konsep *overarching universe* (potensi dikembangkan ke sekuel / game besar tersendiri).
+- **Ringkasan:** Sosok villain terakhir **"Makhluk Itu"** yang sedang dipersiapkan kedatangannya oleh Sang Dukun ("Mbah") dan Pak Bayu direncanakan adalah **Rahwana (Dasamuka)** dari kisah pewayangan Nusantara.
+- **Detail & Kaitan Lore:**
+  - Sangat cocok dengan aturan tumbal **dendam & rasa bersalah** (Dasamuka = 10 wajah / simbol amarah, keserakahan, dan nafsu).
+  - Karena skalanya sangat besar dan bisa melebar luas, di *Indigo: The Dark Side* Chapter 1 cukup disebut samar sebagai **"Makhluk Itu"** terlebih dahulu, sementara pengungkapan penuh & klimaks Rahwana bisa dikembangkan untuk kisah besar / game baru berikutnya.
+- **Referensi:** `Assets/CUSTOM/Story/Story_Karhutla.md`

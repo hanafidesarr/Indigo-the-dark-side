@@ -1,36 +1,53 @@
 # STORYLINE & SCENE SCRIPT: KARHUTLA (SCENE: KARTHULIA)
 **Nightmare Side Nusantara**
 
-> **Catatan Sinkronisasi:** Dokumen ini adalah acuan resmi kanonikal untuk level **Karhutla** yang ada di scene Unity [`Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity).
+> **Catatan Sinkronisasi & Guardrail Flow:** Dokumen ini adalah acuan resmi kanonikal untuk level **Karhutla** yang ada di scene Unity [`Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity`](file:///Users/hanafidesar/Nightmare%20Side%20Nusantara/Assets/CUSTOM/Scenes/Karthulia/Karthulia.unity). Segala perubahan/implementasi wajib mengikuti alur di bawah ini; jika ada permintaan baru yang menyimpang dari flow kanonikal ini, wajib diingatkan terlebih dahulu sebelum mengubah cerita.
+
+---
+
+## 0. Ringkasan Kanonikal Lintas Chapter (Lore Bible & Guardrail)
+* **Protagonis:** **Anwar** — Petugas Patroli Kehutanan (Perhutani) muda. Tanpa ia sadari di awal, Anwar adalah seorang **INDIGO** (baru terungkap di kalimat terakhir Epilog Chapter 1).
+* **Villain Chapter 1 (Korban):** **Hantu Anak Kecil** — **1 hantu fokus** (tanpa hantu kiriman dukun di Chapter 1). Ia dihasut oleh Sang Dukun dengan imbalan untuk membakar tepi hutan. Karena **rasa bersalah yang amat dalam** (mengira seluruh warga desa membenci dan menyalahkannya), ia berubah menjadi hantu menyeramkan dan mengejar Anwar. Ia berhenti mengejar & terbebas setelah Anwar mengumpulkan **5 Kertas Kenangan** yang membuktikan warga tidak pernah menyalahkannya.
+* **Antagonis Berulang (*Recurring Villain*):** **Sang Dukun ("Mbah")** — bekerja sama dengan Penjahat Utama untuk menyiapkan ritual menyambut **"Makhluk Itu"**.
+* **Penjahat Utama (Manusia — Plot Twist Lintas Chapter):** **Pak Bayu** *(identitasnya **WAJIB dirahasiakan** di Chapter 1; di Epilog hanya tampil sebagai **Pria Misterius** dalam siluet/bayangan dan baru terungkap di chapter berikutnya)*.
+  * **Motif Pak Bayu Pura-Pura Mati di Longsor (*Playing Victim*):**
+    1. **Alibi Sempurna dengan Anwar sebagai Saksi Hidup:** Dengan pura-pura tertimbun longsor tepat di depan Anwar (tanpa jasad terlihat), Anwar menjadi saksi mata bahwa Pak Bayu adalah "korban", sehingga Pak Bayu tidak akan pernah dicurigai sebagai dalang di balik proyek pembakaran hutan.
+    2. **Pak Bayu TIDAK Pernah Berniat Memasukkan Anwar ke Desa Gaib:** Pak Bayu justru mengira Anwar akan tetap aman di pos atau mencari bantuan seperti orang biasa (dan gerbang Blok Timur memang sudah dilarang dibuka oleh Komandan).
+* **Kenapa Anwar Bisa Masuk ke Desa Gaib:** **Tidak sengaja — murni karena Anwar adalah seorang INDIGO.** Karena panik ingin menolong Pak Bayu, Anwar nekat melanggar larangan dan membuka gerbang Blok Timur. Di sanalah kepekaan Indigonya tanpa sadar membuatnya mendengar tangisan Hantu Anak Kecil, melihat penampakannya di bibir jurang, lalu tertarik masuk ke alam Desa Sei Gambut saat terjatuh. *(Orang biasa tidak akan bisa masuk ke alam desa tersebut—itulah alasan di Epilog Pak Bayu kaget dan Sang Dukun langsung sadar bahwa Anwar adalah **INDIGO**).*
+* **Villain Terakhir (*Ultimate Threat*):** **"Makhluk Itu"** — entitas tertinggi yang kedatangannya sedang dipersiapkan lintas chapter.
+* **Aturan Lore Tumbal (Wajib Konsisten Lintas Chapter):** Tumbal untuk menyambut **"Makhluk Itu"** hanya sah didapatkan jika korban **mati dan terikat dalam keadaan dendam atau rasa bersalah**. Karena Anwar membebaskan rasa bersalah si anak kecil (dan menenangkan warga desa), tumbal Desa Sei Gambut **gagal dipanen** meski hutan tetap terbakar.
+* **Alur Besar Chapter 1 (Urutan Baku):**
+  `Prologue Hutan (HT → Senter → Pak Bayu & Longsor → Cutter → Gerbang Blok Timur → Tangisan Anak Kecil → Badai Kilat → Penampakan Hantu Anak Kecil di Bibir Jurang → Jatuh)` → `Bangun di Dipan Desa` → `Dialog Warga (Kisah Karhutla & Dukun)` → `Kumpulkan 5 Kertas Kenangan sambil Dikejar Hantu Anak Kecil` → `Bebaskan Hantu Anak Kecil & Keluar Desa` → `Epilog Ruangan Ritual (Dukun & Pria Misterius + Reveal "INDIGO")`.
 
 ---
 
 ## 1. Premis Utama
-Seorang **Petugas Patroli Kehutanan (Perhutani)** sedang piket malam di **Pos Blok 2** di **Pedalaman Rimba Nusantara (Oktober 2024)** bersama rekannya, **Pak Bayu**. Melalui radio HT, **Komandan Pos Induk** memerintahkan agar Pak Bayu segera turun melapor ke Pos Induk di bawah malam itu juga untuk verifikasi laporan shift dan berkas cutinya—sekaligus melarang keras membuka **gerbang besi Blok Timur** dengan alasan banyak **binatang buas** berkeliaran di sektor sana.
+**Anwar**, seorang **Petugas Patroli Kehutanan (Perhutani)** muda, sedang piket malam di **Pos Blok 2** di **Pedalaman Rimba Nusantara (Oktober 2024)** bersama rekannya, **Pak Bayu**. Melalui radio HT, **Komandan Pos Induk** memerintahkan agar Pak Bayu segera turun melapor ke Pos Induk di bawah malam itu juga untuk verifikasi laporan shift dan berkas cutinya—sekaligus melarang keras membuka **gerbang besi Blok Timur** dengan alasan banyak **binatang buas** berkeliaran di sektor sana.
 
 Saat pemain menyusul Pak Bayu yang sedang izin buang air kecil di persimpangan untuk menyampaikan perintah Komandan, Pak Bayu bercerita penuh haru tentang istri dan anaknya yang sudah **1 tahun penuh** tidak ia temui serta janji pulang besok pagi membawa mainan pesawat. Namun sesaat setelah Pak Bayu berpamitan turun melewati jalur area tong, **longsor besar** menimbunnya dan menutup jalan keluar utama. Setelah hanya sempat mengerang lalu terdiam hening (`"..."`), pemain panik dan terpaksa melanggar larangan Komandan: mencari gunting rantai untuk membuka gerbang besi Blok Timur demi mencari pertolongan.
 
-Di balik gerbang besi itulah pemain mendengar suara tangisan wanita lirih, terjebak badai petir dahsyat, dan terperosok ke dalam jurang terjal 13 meter.
+Di balik gerbang besi itulah pemain mendengar **suara tangisan anak kecil** yang lirih, terjebak badai petir dahsyat, dan saat kilat menyambar ia dikejutkan oleh **sosok Hantu Anak Kecil** berdiri di bibir tebing sebelum tanah amblas dan ia terperosok ke dalam jurang terjal 13 meter.
 
-Saat terbangun, ia bukan hanya mendarat di sebuah pemukiman di bawah sinar matahari siang yang remang tertutup kabut asap—melainkan **terlempar kembali ke masa lalu (Oktober 1997)**, tepat sebelum tragedi kebakaran hutan meluluhlantakkan **Desa Sei Gambut**.
+Saat terbangun, ia mendarat di **Desa Sei Gambut**—sebuah pemukiman sunyi di bawah sinar matahari siang yang terasa janggal, tanpa sinyal seluler maupun perangkat modern. Pelan-pelan terungkap bahwa kebakaran hutan (Karhutla) yang pernah meluluhlantakkan desa ini bukanlah bencana biasa: seorang **Dukun ("Mbah")** atas suruhan **Penjahat Utama (Manusia)** menghasut seorang **anak kecil** di desa untuk membakar tepi hutan dengan imbalan tertentu. Api membesar tak terkendali dan menewaskan si anak.
 
-Penduduk desa hidup bersahaja tanpa sinyal seluler maupun perangkat modern, dan mereka mengira pemain adalah **petugas bantuan Perhutani** yang akhirnya datang menolong mereka. Sementara itu, sosok gaib utama yang mengintai di balik kabut asap adalah **Kuntilanak Merah (Arwah Korban Hutan)** yang bersuara tawa dan tangisan lirih di antara pepohonan mati.
+Karena **rasa bersalah yang amat dalam**—mengira seluruh warga desa membenci dan menyalahkannya—arwah anak kecil itu berubah menjadi **hantu menyeramkan**. Sang Dukun memanfaatkan rasa bersalah dan amarah tersebut untuk menguasai arwahnya sebagai bagian dari ritual besar menyambut kedatangan **"Makhluk Itu"** (villian utama lintas chapter). Pemain harus bertahan dari kejaran si Hantu Anak Kecil sambil mengumpulkan **5 kertas kenangan & bukti bahwa warga desa tidak pernah menyalahkannya**, agar arwah anak kecil itu terbebas dari rasa bersalah dan kendali Sang Dukun patah.
 
 ---
 
 ## 2. Struktur Episode Karhutla / Karthulia (Multi-Bagian)
 Alur cerita Karhutla dipecah menjadi beberapa babak modular agar rapi dan mudah diimplementasikan per bagian:
-* **BAGIAN 1: Prologue (Cutscene Teks Bawaan, Opening HT Duduk Bebas Menoleh & Pilihan Dialog 2 Opsi di Depan Api Unggun, Ambil Senter, Cari Cutter, Buka Gerbang Besi Terantai, Badai Kilat & Hujan Deras, Jurang, & Transisi ke Desa)** *(Revisi Flow Aktif)*
-* **BAGIAN 2: Memasuki Desa Tersembunyi (Siang Hari Asap Gambut) & Bertemu Warga Gaib** *(Tahap Selanjutnya)*
-* **BAGIAN 3: Eksplorasi Rumah Panggung & Pengumpulan Sobekan Catatan (Lore 1–5/10)**
-* **BAGIAN 4: Teror Kuntilanak Merah & Pelarian Menuju Gerbang Evakuasi**
+* **BAGIAN 1: Prologue (Cutscene Teks Bawaan, Opening HT & Pilihan Dialog, Ambil Senter, Pak Bayu & Longsor, Cari Cutter, Buka Gerbang Besi Terantai, Tangisan Anak Kecil, Badai Kilat, Penampakan Anak Kecil di Bibir Jurang, Jatuh & Transisi ke Desa)** *(Revisi Flow Aktif)*
+* **BAGIAN 2: Memasuki Desa Sei Gambut (Siang Hari) & Bertemu Warga Desa** *(Rencana Kanonikal Baru)*
+* **BAGIAN 3: Eksplorasi Desa, Dikejar Hantu Anak Kecil & Mengumpulkan 5 Kertas Kenangan** *(Rencana Kanonikal Baru)*
+* **BAGIAN 4: Membebaskan Hantu Anak Kecil dari Rasa Bersalah & Keluar dari Desa** *(Rencana Kanonikal Baru)*
+* **EPILOG / CUTSCENE ENDING: Ruangan Ritual — Dialog Sang Dukun ("Mbah") & Penjahat Utama (*Cliffhanger* "Makhluk Itu" & "INDIGO")** *(Penghubung Chapter Selanjutnya)*
 
 ---
 
 ## 3. Detail Skenario BAGIAN 1: PROLOGUE (REVISI FLOW)
 
 ### 3.1 Karakter & Objek Lingkungan
-* **Player:** Petugas Perhutani / Tim Patroli Karhutla (POV First-Person).
+* **Player (Anwar):** Petugas Perhutani / Tim Patroli Karhutla muda (POV First-Person). Tanpa ia sadari di awal, Anwar memiliki kemampuan **Indigo**.
 * **Topografi Terrain 200x200m:**
   * **Terrain Hutan (200x200m):** Dataran shelter perkemahan tinggi (Z: 0-84m, ketinggian ~18m), pembatas gerbang besi berantai (Z: ~65m), jurang tebing curam sedalam 15m (Z: 84-114m), dan dasar lembah jurang (Z: 114-200m).
   * **Terrain Desa (200x200m):** Berada di samping hutan (offset X: 300-500m, Z: 0-200m) dengan lembah pemukiman bertingkat, kanal sungai gambut kering, dan pegunungan pembatas alami.
@@ -116,7 +133,7 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
   3. **Pilihan #2:** Player memanggil lagi dengan panik (*"Pak Bayu?! Tolong jawab saya, Pak!"*) → **hening total tanpa suara erangan, hanya `[Pak Bayu] "..."`**.
   4. **Monolog Penutup:** *"Tidak ada jawaban lagi... Jalan keluar tertutup total oleh longsor. Mau tidak mau aku harus lewat gerbang besi Blok Timur meski Komandan melarang karena binatang buas... Aku harus cari gunting rantai!"*
 * **Baru setelah dialog selesai** objektif berubah ke **`[!] Cari gunting rantai untuk membuka gerbang Blok Timur`** → setelah `Item_Cutter_Kemah` diambil: **`[!] Potong rantai gerbang Blok Timur untuk mencari pertolongan!`**
-* Saat menuju gerbang melewati persimpangan (`Event_Tangisan_Persimpangan`), terdengar **suara tangisan wanita lirih** yang mengarahkan pemain ke gerbang besi tua Blok Timur.
+* Saat menuju gerbang melewati persimpangan (`Event_Tangisan_Persimpangan`), terdengar **suara tangisan anak kecil lirih** yang mengarahkan pemain ke gerbang besi tua Blok Timur.
 
 #### Beat 1.3: Memotong Rantai & Membuka Gerbang Besi
 * Pemain berjalan mendekati gerbang besi dan berinteraksi dengan rantai menggunakan Cutter.
@@ -140,8 +157,9 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
   7. **Pembaruan Misi:**
      * **MISI:** `[!] Lari mencari tempat berteduh dari hujan badai!`
 
-#### Beat 1.5: Berlari Panik, Trigger 2 Aktif (Jatuh ke Jurang & Pingsan)
-* Dalam kepanikan terhalang kabut tebal dan hujan lebat, pemain berlari maju hingga menginjak `Cube_Jurang_Trigger` di bibir tebing (Z: 86).
+#### Beat 1.5: Berlari Panik, Penampakan Hantu Anak Kecil di Bibir Jurang & Trigger 2 Aktif (Jatuh ke Jurang & Pingsan)
+* Dalam kepanikan terhalang kabut tebal dan hujan lebat, pemain berlari maju hingga mendekati `Cube_Jurang_Trigger` di bibir tebing (Z: 86).
+* **Momen Kaget Sebelum Jatuh:** Tepat saat kilat menyambar menerangi bibir tebing, **sosok Hantu Anak Kecil** muncul mendadak di depan / bibir jurang (membelakangi lalu menoleh tajam dengan tatapan mengerikan). Pemain tersentak kaget saat tanah di bawah kakinya langsung amblas.
 * **Aksi Sekuens Jatuh:**
   1. Kontrol dikunci seketika.
   2. Monolog: *"Tunggu... tanahnya amblas?! JURAANG...!! AARGH!"*
@@ -165,13 +183,71 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
 
 ---
 
-## 4. Konsep Lembaran Lore untuk Bagian Lanjutan (Kertas 1–5)
-Setelah terbangun di desa (Bagian 2 & 3), pemain mencari lembaran dokumen:
-1. **Lembar 1 (Papan Informasi Pendakian):** Peringatan bahaya kebakaran hutan musim kemarau tahun 1997.
-2. **Lembar 2 (Buku Tamu Desa):** Catatan nama-nama warga desa Sei Gambut yang tidak pernah dievakuasi.
-3. **Lembar 3 (Surat Warga):** Surat permohonan bantuan masker dan helikopter air yang tak kunjung datang.
-4. **Lembar 4 (Peta Lahan Gambut):** Peta jalur sungai yang kini telah mengering dan dipenuhi asap.
-5. **Lembar 5 (Sobekan Doa Adat):** Ritual adat tolak bala meminta hujan padamkan api rimba.
+## 4. Detail Rencana Alur Bagian 2 – 4 & Epilog (Revisi Kanonikal)
+
+### 4.1 BAGIAN 2: Memasuki Desa Sei Gambut & Bertemu Warga
+* Player bangkit dari `Dipan_Kayu_Warga`, keluar dari `Rumah_Warga_Desa`, dan bertemu warga desa.
+* Warga menceritakan bahwa desa mereka pernah dilanda kebakaran hutan hebat (Karhutla) dan belakangan teror kembali muncul sejak datangnya seorang **Dukun asing**.
+* Player mengetahui kisah tragis **seorang anak kecil** yang dulu dihasut oleh sang Dukun dengan imbalan tertentu untuk menyalakan api di tepi hutan. Api membesar tak terkendali hingga menewaskan si anak. Kini arwahnya gentayangan penuh ketakutan dan amarah karena **merasa sangat bersalah**, mengira seluruh warga desa membenci dan menyalahkannya.
+
+### 4.2 BAGIAN 3: Eksplorasi Desa, Dikejar Hantu Anak Kecil & Mengumpulkan 5 Kertas Kenangan
+* **Ancaman Utama (1 Hantu Fokus):** **Hantu Anak Kecil** (menggunakan model karakter anak horor di desa) berpatroli dan **mengejar player** karena pikirannya sedang dikuasai rasa bersalah dan hasutan Sang Dukun—ia mengira siapa pun yang mendekat ingin menghukum atau menyalahkannya.
+* **Objektif Player:** Menghindari kejaran si Hantu Anak Kecil sambil menjelajahi rumah-rumah panggung desa untuk mengumpulkan **5 Kertas Kenangan & Bukti Pengampunan Warga**:
+  1. **Lembar 1 (Catatan Orang Tua / Keluarga):** Ungkapan kasih sayang dan kepedihan kehilangan si anak, menegaskan bahwa mereka tidak pernah marah padanya.
+  2. **Lembar 2 (Kesaksian Warga Desa):** Catatan warga yang melihat langsung seorang **orang asing / Dukun** membujuk si anak di tepi hutan dengan imbalan sebelum api muncul.
+  3. **Lembar 3 (Surat Warga Sei Gambut):** Pernyataan bersama warga bahwa si anak hanyalah korban tipu daya—bukan penyebab bencana—dan warga sudah mengikhlaskan serta memaafkannya.
+  4. **Lembar 4 (Gambar / Kenangan Masa Kecil):** Kertas kenangan hangat si anak bersama teman-teman/warga desa sebelum tragedi terjadi.
+  5. **Lembar 5 (Doa Pengampunan Warga):** Doa tulus warga desa agar arwah si anak tenang, tidak lagi menyalahkan diri sendiri, dan terlepas dari belenggu orang jahat yang memanfaatkannya.
+
+### 4.3 BAGIAN 4: Membebaskan Hantu Anak Kecil & Keluar dari Desa
+* Setelah kelima kertas kenangan terkumpul, player menemui **Hantu Anak Kecil** (atau titik ritualnya) untuk menunjukkan bukti bahwa warga desa **tidak pernah menyalahkannya**.
+* Hantu Anak Kecil berhenti mengejar, wujud dan auranya perlahan menjadi tenang, **kendali Sang Dukun patah**, dan si anak terbebas dari rasa bersalah.
+* Sebagai bentuk terima kasih, jalan keluar desa (`Locked_Door_To_Exit` → `WinTrigger`) terbuka sehingga player dapat keluar dari Desa Sei Gambut dengan selamat.
+
+### 4.4 EPILOG / CUTSCENE ENDING: Ruangan Ritual (Dukun & Pria Misterius)
+Setelah Anwar keluar dari desa, layar berpindah ke sebuah **ruangan ritual remang** tempat **2 orang sedang duduk berhadapan**: **Sang Dukun ("Mbah")** dan **Pria Misterius** (wajah disembunyikan dalam siluet/bayangan/kamera dari belakang).
+
+> **Aturan Lore Tumbal (Lintas Chapter):** Untuk menyambut kedatangan **"Makhluk Itu"**, Sang Dukun harus memanen arwah tumbal yang mati/terperangkap dalam **dendam atau rasa bersalah**. Karena Anwar berhasil membebaskan si anak kecil dari rasa bersalah (dan menenangkan warga desa), tumbal Desa Sei Gambut **gagal didapatkan** meski hutan tetap terbakar.
+>
+> **Rahasia Kanonikal (Plot Twist untuk Chapter Selanjutnya):** Identitas **Pria Misterius / Penjahat Utama** ini sebenarnya adalah **Pak Bayu** yang selamat/memalsukan insiden longsor di Bagian 1. Di Chapter 1, identitasnya **sengaja dirahasiakan** (hanya tampil dalam bayangan + *clue* samar seperti cara bicara/kalimat *"saya lihat seperti anak biasa"*), agar pengungkapannya meledak di chapter berikutnya.
+
+> **Dukun:** *"Sial, sepertinya misiku gagal."*
+>
+> **Pria Misterius:** *"Gagal? Bagaimana dengan hutannya, Mbah? Apa sudah terbakar?"*
+>
+> **Dukun:** *"Hutannya sudah... tapi tumbalnya lepas. Anak kecil dan warga desa itu gagal aku ambil."*
+>
+> **Pria Misterius:** *"Bagaimana bisa lepas, Mbah? Bukannya mereka sudah jadi korban di sana?"*
+>
+> **Dukun:** *"Tumbal hanya bisa didapatkan jika mereka mati dan terikat dalam dendam atau rasa bersalah. Seseorang berhasil membebaskan rasa bersalah anak itu..."*
+>
+> **Pria Misterius:** *"Hmm... syukurlah setidaknya hutannya terbakar dan project saya tetap berjalan lancar. Lalu apa rencana selanjutnya untuk menyambut kedatangan 'Makhluk Itu', Mbah?"*
+>
+> **Dukun:** *"Masih ada cara lain, tapi ini akan berdampak besar. Kita harus mulai serius dan..."*
+>
+> **Pria Misterius:** *"Dan? Dan apa, Mbah?"*
+>
+> **Dukun:** *"Kita harus mewaspadai anak itu."*
+>
+> **Pria Misterius:** *"Anak itu? Anak itu saya lihat seperti anak biasa, mungkin dia hanya beruntung."*
+>
+> **Dukun:** *"Tidak, sepertinya... dia adalah **'INDIGO'**."*
+
+*(Layar fade to black — menjadi penghubung langsung menuju Chapter selanjutnya di mana Sang Dukun mulai bergerak serius mencari tumbal dendam/rasa bersalah baru untuk menyambut **"Makhluk Itu"** sambil mengincar Anwar).*
+
+---
+
+### 4.5 Daftar Clue & Environmental Props (Lintas Chapter & Spesifik Scene)
+Digunakan sebagai referensi penempatan props interaktif (*Inspectable*) maupun visual lingkungan (*environmental storytelling*) agar misteri terbangun alami di Karhutla maupun chapter-chapter selanjutnya:
+
+1. **Clue Lintas Chapter (*Overarching Lore* — Menyebar di Berbagai Scene):**
+   * **Buku Catatan / Sobekan Kitab tentang "Makhluk Itu":** Catatan tua yang bagian nama/wujud "Makhluk Itu"-nya **disobek atau hangus terbakar**, hanya menyisakan potongan kalimat samar (misal tentang syarat tumbal dendam & rasa bersalah). Potongan halaman lainnya tersebar di chapter-chapter berikutnya.
+   * **Baju / Jubah & Perlengkapan Ritual Sang Dukun:** Pakaian/kain jubah khas Dukun yang tertinggal atau tergantung, kendi/dupa/kemenyan bekas ritual, serta **simbol ritual yang sama** di setiap chapter sebagai penanda jejak kehadiran Sang Dukun.
+   * **Clue Samar Pak Bayu (*Foreshadowing* Halus — Tidak Boleh Langsung Membocorkan Twist di Chapter 1):** Dokumen proyek pembukaan lahan dengan inisial/tanda tangan samar, atau benda kecil pengingat (misal mainan pesawat / lencana Perhutani) yang muncul sekilas di area ritual/epilog untuk pemain yang jeli.
+2. **Clue Spesifik Scene Karhutla (*Local Story Props*):**
+   * **5 Kertas Kenangan & Bukti Pengampunan Warga** *(Objektif Bagian 3)* yang tersebar di rumah-rumah warga Desa Sei Gambut.
+   * **Bekas Titik Hasutan & Pembakaran:** Sisa korek/obor kecil, bungkusan imbalan dari Dukun, atau barang pribadi milik si anak kecil di dekat pepohonan hangus.
+   * **Penanda Waktu & Kondisi Desa:** Papan informasi/koran lama (`koran-lama.png`), kalender usang, dan bekas area ritual Dukun di pinggir desa (`Horror_Props_PinggirDesa`).
 
 ---
 

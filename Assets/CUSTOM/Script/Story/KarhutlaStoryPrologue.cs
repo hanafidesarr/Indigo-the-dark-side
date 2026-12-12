@@ -84,8 +84,38 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Objek Flashlight Item di shelter/pos (otomatis diletakkan di atas box agar mudah diambil)")]
     public GameObject flashlightItemObject;
 
-    [Tooltip("Audio tangisan wanita lirih untuk EventStartStopTrigger persimpangan (default: female-crying-softly-268484.mp3)")]
+    [Tooltip("Audio tangisan anak kecil lirih untuk EventStartStopTrigger persimpangan (default: female-crying-softly-268484.mp3 dengan pitch anak kecil)")]
     public AudioClip weepingSound;
+
+    [Tooltip("Pitch audio tangisan persimpangan agar terdengar seperti anak kecil (1.28 untuk clip default, 1.0 jika memakai rekaman anak kecil asli)")]
+    [Range(0.75f, 1.6f)]
+    public float childWeepingPitch = 1.28f;
+
+    [Header("=== BEAT 1.5: PENAMPAKAN HANTU ANAK KECIL DI BIBIR JURANG ===")]
+    [Tooltip("Aktifkan momen kilat & penampakan Hantu Anak Kecil di bibir tebing tepat sebelum Anwar jatuh ke jurang")]
+    public bool enableCliffChildGhostScare = true;
+
+    [Tooltip("Prefab/Model Hantu Anak Kecil untuk bibir jurang (jika kosong, otomatis clone dari objek 'Ghost girl' / YoungMarceline_Horror)")]
+    public GameObject cliffChildGhostPrefab;
+
+    [Tooltip("Audio jumpscare sting saat Hantu Anak Kecil menoleh di bibir jurang (otomatis fallback jika kosong)")]
+    public AudioClip cliffChildScareSfx;
+
+    [Tooltip("Jarak wajah Hantu Anak Kecil tepat di depan kamera Anwar saat jumpscare bibir jurang (meter, ~0.40m = sangat dekat di depan wajah)")]
+    [Range(0.25f, 1.5f)]
+    public float cliffChildCloseUpDistance = 0.40f;
+
+    [Tooltip("Pengali skala Hantu Anak Kecil saat jumpscare close-up agar wajah seramnya memenuhi layar")]
+    [Range(0.8f, 2.5f)]
+    public float cliffChildCloseUpScale = 1.45f;
+
+    [Tooltip("Penyesuaian vertikal tambahan posisi wajah Ghost Girl (meter; positif = lebih tinggi, negatif = lebih rendah)")]
+    [Range(-1.0f, 1.0f)]
+    public float cliffChildFaceHeightOffset = 0f;
+
+    [Tooltip("Durasi momen kaget wajah Hantu Anak Kecil tepat di depan wajah Anwar sebelum tanah amblas & jatuh (detik)")]
+    [Range(0.5f, 2.5f)]
+    public float cliffChildScareDuration = 0.95f;
 
     [Tooltip("Sprite Kuntilanak 2D untuk penampakan di EventStartStopTrigger persimpangan (default: Assets/CUSTOM/Image/kuntilanak-2d.png)")]
     public Sprite distantKuntilanakSprite;
@@ -207,13 +237,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     [Header("=== STORY NARRATIVE TEXTS ===")]
     [TextArea(2, 4)]
-    public string monologueInitial = "Tunggu... suara tangisan wanita dari arah Blok Timur? Jangan-jangan ada warga tersesat... Sebagai petugas aku harus memeriksanya!";
+    public string monologueInitial = "Tunggu... suara tangisan anak kecil dari arah Blok Timur? Jangan-jangan ada anak warga yang tersesat... Aku harus memeriksanya!";
 
     [TextArea(2, 4)]
     public string monologueStorm = "Sial! Tangisan tadi mendadak hilang, dan sekarang petir serta hujan turun deras sekali! Aku harus cepat cari tempat berteduh!";
 
     [TextArea(2, 4)]
-    public string monologueCliff = "Tunggu... tanahnya amblas?! JURAANG...!! AARGH!";
+    public string monologueCliff = "A-anak kecil?! Tunggu... tanahnya amblas?! JURAANG...!! AARGH!";
 
     [TextArea(2, 4)]
     public string monologueWakeUpVillage = "Unghh... Di mana... aku...? Kenapa jadi siang hari...?";
@@ -364,6 +394,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private bool skipFallingCreditsRequested = false;
     private Button fallingCreditsSkipButton;
     private AudioSource cliffCreditsMusicSource;
+    private GameObject spawnedCliffChildGhost;
+    private bool cliffChildGhostWasReusedFromScene = false;
+    private Light cliffChildTempFaceLight;
 
     private bool hasTriggeredStorm = false;
     private bool hasTriggeredCliff = false;
@@ -986,6 +1019,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         SetZoneActive(startInHutan);
         if (startInHutan)
         {
+            // Sembunyikan Ghost girl sejak awal agar baru muncul mendadak saat trigger bibir jurang
+            if (enableCliffChildGhostScare && !hasTriggeredCliff)
+            {
+                GameObject initialGhostGirl = FindGameObjectIncludingInactive("Ghost girl");
+                if (initialGhostGirl != null) initialGhostGirl.SetActive(false);
+            }
             StartCoroutine(PlayPrologueSequence());
         }
     }
@@ -3130,6 +3169,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                         {
                             EnsureTriggerVisualMesh(existingStop.gameObject, new Color(0.95f, 0.25f, 0.20f, 0.35f));
                         }
+
+                        // Pastikan pitch tangisan persimpangan sesuai suara anak kecil
+                        if (intersectionWeepingEvent.eventAudioSource != null)
+                        {
+                            intersectionWeepingEvent.eventAudioSource.pitch = Mathf.Clamp(childWeepingPitch, 0.5f, 2.0f);
+                        }
                         return intersectionWeepingEvent;
                     }
                 }
@@ -3224,11 +3269,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         stopCol.isTrigger = true;
         EnsureTriggerVisualMesh(stopTrigObj, new Color(0.95f, 0.25f, 0.20f, 0.35f));
 
-        // 3. AudioSource Tangisan Wanita Lirih (Hanya suara tangisan — tanpa sprite Kuntilanak & tanpa tarik kamera)
+        // 3. AudioSource Tangisan Anak Kecil Lirih (Hanya suara tangisan — tanpa sprite Kuntilanak & tanpa tarik kamera)
         AudioSource weepSrc = eventRoot.AddComponent<AudioSource>();
         weepSrc.playOnAwake = false;
         weepSrc.loop = true;
         weepSrc.spatialBlend = 0f;
+        weepSrc.pitch = Mathf.Clamp(childWeepingPitch, 0.5f, 2.0f);
 
         // Hubungkan ke komponen EventStartStopTrigger (fitur existing!)
         intersectionWeepingEvent.startTrigger = startCol;
@@ -4018,10 +4064,353 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     }
 
     /// <summary>
+    /// Sekuens penampakan Hantu Anak Kecil close-up tepat di depan wajah Anwar saat menyentuh bibir jurang:
+    /// Menggunakan langsung objek 'Ghost girl' yang ada di scene (tidak menduplikasi), melompat tepat di depan
+    /// kamera sejajar wajah disertai kilat, lampu wajah dingin, audio screamer, & guncangan kaget sebelum jatuh.
+    /// </summary>
+    private IEnumerator PlayCliffChildGhostScareRoutine(Vector3 camOriginalLocalPos)
+    {
+        if (playerTransform == null || playerCamera == null) yield break;
+
+        Transform camTr = playerCamera.transform;
+        Vector3 camPos = camTr.position;
+        Vector3 camForward = camTr.forward;
+        if (camForward.sqrMagnitude < 0.001f) camForward = playerTransform.forward;
+        camForward.Normalize();
+
+        // Arah horizontal menghadap lurus ke wajah kamera Anwar
+        Vector3 flatToCam = -camForward;
+        flatToCam.y = 0f;
+        if (flatToCam.sqrMagnitude < 0.001f) flatToCam = -playerTransform.forward;
+        flatToCam.Normalize();
+        Quaternion facingAnwarRot = Quaternion.LookRotation(flatToCam, Vector3.up);
+
+        float closeDist = Mathf.Clamp(cliffChildCloseUpDistance, 0.25f, 1.5f);
+        float startDist = closeDist + 0.38f;
+
+        spawnedCliffChildGhost = ResolveOrSpawnCliffChildGhost(camPos + camForward * startDist, facingAnwarRot);
+        if (spawnedCliffChildGhost == null) yield break;
+
+        // Turunkan sementara nearClipPlane kamera agar wajah close-up (0.35-0.45m) tidak terpotong clipping!
+        float originalNearClip = playerCamera.nearClipPlane;
+        if (playerCamera.nearClipPlane > 0.05f)
+        {
+            playerCamera.nearClipPlane = 0.05f;
+        }
+
+        // Perbesar sedikit agar wajah seram memenuhi layar di depan wajah Anwar
+        Vector3 baseScale = spawnedCliffChildGhost.transform.localScale;
+        float mult = Mathf.Clamp(cliffChildCloseUpScale, 0.8f, 2.5f);
+        spawnedCliffChildGhost.transform.localScale = baseScale * mult;
+
+        // Evaluasi pose Animator 1 tick agar posisi tulang kepala (Head bone) 100% akurat setelah dipindah & di-scale
+        Animator ghostAnim = spawnedCliffChildGhost.GetComponentInChildren<Animator>(true);
+        if (ghostAnim != null)
+        {
+            ghostAnim.Update(0f);
+        }
+
+        // Hitung offset dari root ghost ke titik tengah wajah/kepalanya supaya WAJAHNYA tepat sejajar kamera!
+        Vector3 faceOffsetFromRoot = EstimateGhostFaceOffsetFromRoot(spawnedCliffChildGhost, mult);
+        faceOffsetFromRoot.y -= cliffChildFaceHeightOffset;
+
+        // Pasang lampu pucat terang tepat di antara kamera & wajah hantu agar ekspresi seram terlihat sangat jelas di malam hari
+        if (cliffChildTempFaceLight != null)
+        {
+            Destroy(cliffChildTempFaceLight.gameObject);
+            cliffChildTempFaceLight = null;
+        }
+        GameObject lightObj = new GameObject("Temp_CliffChild_FaceLight");
+        lightObj.transform.position = camPos + camForward * Mathf.Max(0.12f, closeDist * 0.45f);
+        cliffChildTempFaceLight = lightObj.AddComponent<Light>();
+        cliffChildTempFaceLight.type = LightType.Point;
+        cliffChildTempFaceLight.color = new Color(0.86f, 0.92f, 1.0f);
+        cliffChildTempFaceLight.range = 4.0f;
+        cliffChildTempFaceLight.intensity = 4.8f;
+        cliffChildTempFaceLight.shadows = LightShadows.None;
+
+        // 1. Kilat petir + guntur + audio screamer serentak!
+        StartCoroutine(DoLightningFlash());
+        if (thunderSound == null) thunderSound = CreateProceduralThunderClip();
+        if (thunderSound != null && audioSource != null)
+        {
+            audioSource.spatialBlend = 0f;
+            audioSource.PlayOneShot(thunderSound, 0.85f);
+        }
+
+        if (cliffChildScareSfx == null)
+        {
+#if UNITY_EDITOR
+            cliffChildScareSfx = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Enemy/Catch/PlayerCatch_ScreamerSound.wav");
+#endif
+            if (cliffChildScareSfx == null) cliffChildScareSfx = CreateProceduralScareStingClip();
+        }
+        if (cliffChildScareSfx != null && audioSource != null)
+        {
+            audioSource.spatialBlend = 0f;
+            audioSource.PlayOneShot(cliffChildScareSfx, 1.0f);
+        }
+
+        ShowMonologue(monologueCliff);
+
+        // 2. Menerjang cepat (0.14s) tepat ke depan wajah Anwar + guncangan kaget keras
+        Quaternion shockBaseLocalRot = camTr.localRotation;
+        float lungeDuration = 0.14f;
+        float lungeElapsed = 0f;
+        while (lungeElapsed < lungeDuration)
+        {
+            lungeElapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, lungeElapsed / lungeDuration);
+            float curDist = Mathf.Lerp(startDist, closeDist, t);
+
+            Vector3 desiredFaceWorld = camPos + camForward * curDist;
+            spawnedCliffChildGhost.transform.position = desiredFaceWorld - faceOffsetFromRoot;
+            spawnedCliffChildGhost.transform.rotation = facingAnwarRot;
+
+            float jolt = Mathf.Sin(t * Mathf.PI);
+            camTr.localPosition = camOriginalLocalPos + new Vector3(
+                (Mathf.PerlinNoise(lungeElapsed * 75f, 1f) - 0.5f) * 0.16f,
+                (Mathf.PerlinNoise(2f, lungeElapsed * 75f) - 0.5f) * 0.16f,
+                -0.10f * jolt
+            );
+            camTr.localRotation = shockBaseLocalRot * Quaternion.Euler(-5.0f * jolt, 0f, 7.5f * jolt);
+            yield return null;
+        }
+
+        // 3. Tahan wajah seram tepat di depan wajah Anwar dengan getaran horor sebelum lenyap & jatuh ke jurang
+        float holdDuration = Mathf.Max(0.30f, cliffChildScareDuration - lungeDuration);
+        float holdElapsed = 0f;
+        while (holdElapsed < holdDuration)
+        {
+            holdElapsed += Time.deltaTime;
+            float fadeT = holdElapsed / holdDuration;
+
+            Vector3 twitch = new Vector3(
+                (Mathf.PerlinNoise(holdElapsed * 35f, 9f) - 0.5f) * 0.03f,
+                (Mathf.PerlinNoise(8f, holdElapsed * 35f) - 0.5f) * 0.03f,
+                0f
+            );
+            spawnedCliffChildGhost.transform.position = (camPos + camForward * closeDist + twitch) - faceOffsetFromRoot;
+            spawnedCliffChildGhost.transform.rotation = facingAnwarRot * Quaternion.Euler(
+                0f,
+                0f,
+                Mathf.Sin(holdElapsed * 28f) * 4.5f
+            );
+
+            if (cliffChildTempFaceLight != null)
+            {
+                cliffChildTempFaceLight.intensity = Mathf.Lerp(4.2f, 1.5f, fadeT);
+            }
+
+            float jitter = (1f - fadeT * 0.35f) * 0.09f;
+            camTr.localPosition = camOriginalLocalPos + new Vector3(
+                (Mathf.PerlinNoise(holdElapsed * 55f, 3f) - 0.5f) * jitter,
+                (Mathf.PerlinNoise(4f, holdElapsed * 55f) - 0.5f) * jitter,
+                0f
+            );
+            camTr.localRotation = shockBaseLocalRot * Quaternion.Euler(
+                (Mathf.PerlinNoise(holdElapsed * 40f, 5f) - 0.5f) * 5.0f,
+                (Mathf.PerlinNoise(6f, holdElapsed * 40f) - 0.5f) * 4.0f,
+                (Mathf.PerlinNoise(holdElapsed * 45f, 7f) - 0.5f) * 6.5f
+            );
+            yield return null;
+        }
+
+        // 4. Lenyapkan hantu, kembalikan nearClipPlane, & matikan lampu sesaat tepat sebelum kamera menunduk jatuh ke jurang
+        camTr.localPosition = camOriginalLocalPos;
+        camTr.localRotation = shockBaseLocalRot;
+        playerCamera.nearClipPlane = originalNearClip;
+
+        if (cliffChildTempFaceLight != null)
+        {
+            Destroy(cliffChildTempFaceLight.gameObject);
+            cliffChildTempFaceLight = null;
+        }
+        if (spawnedCliffChildGhost != null)
+        {
+            spawnedCliffChildGhost.SetActive(false);
+        }
+    }
+
+    private Vector3 EstimateGhostFaceOffsetFromRoot(GameObject ghost, float appliedScaleMult)
+    {
+        float fallbackHeight = 1.18f * Mathf.Max(0.5f, appliedScaleMult);
+        if (ghost == null) return new Vector3(0f, fallbackHeight, 0f);
+
+        Vector3 rootPos = ghost.transform.position;
+
+        // 1. Cek Humanoid Head bone (wajib punya tinggi > 0.5m dari root agar tidak tertukar pivot mesh di kaki)
+        Animator anim = ghost.GetComponentInChildren<Animator>(true);
+        if (anim != null && anim.isHuman)
+        {
+            Transform headBone = anim.GetBoneTransform(HumanBodyBones.Head);
+            if (headBone != null)
+            {
+                Vector3 boneOffset = (headBone.position + Vector3.up * 0.08f) - rootPos;
+                if (boneOffset.y > 0.5f)
+                {
+                    return boneOffset;
+                }
+            }
+        }
+
+        // 2. Cari tulang kepala asli (ABAIKAN objek MeshRenderer/SkinnedMeshRenderer seperti "YMr-Head" yang pivotnya di kaki 0,0,0!)
+        Transform[] children = ghost.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+        {
+            Transform tr = children[i];
+            if (tr.GetComponent<Renderer>() != null) continue;
+            string n = tr.name.ToLowerInvariant();
+            if (n == "head" || n.EndsWith(":head") || n.EndsWith("_head") || n.Contains("head"))
+            {
+                Vector3 boneOffset = (tr.position + Vector3.up * 0.08f) - rootPos;
+                if (boneOffset.y > 0.5f)
+                {
+                    return boneOffset;
+                }
+            }
+        }
+
+        // 3. Fallback: ukur tinggi aktual dari SkinnedMeshRenderer / Renderer bounds (dengan updateWhenOffscreen aktif)
+        Renderer[] rends = ghost.GetComponentsInChildren<Renderer>(true);
+        if (rends.Length > 0)
+        {
+            bool hasBounds = false;
+            Bounds worldB = new Bounds();
+            for (int i = 0; i < rends.Length; i++)
+            {
+                if (rends[i] is SkinnedMeshRenderer smr)
+                {
+                    smr.updateWhenOffscreen = true;
+                }
+                Bounds wb = rends[i].bounds;
+                if (wb.size.y > 0.1f)
+                {
+                    if (!hasBounds) { worldB = wb; hasBounds = true; }
+                    else worldB.Encapsulate(wb);
+                }
+            }
+            if (hasBounds)
+            {
+                float approxY = Mathf.Lerp(worldB.min.y, worldB.max.y, 0.86f) - rootPos.y;
+                if (approxY > 0.5f)
+                {
+                    return new Vector3(0f, approxY, 0f);
+                }
+            }
+        }
+
+        // 4. Fallback pasti: tinggi standar Ghost girl (1.35m * scaleMult, wajah di ~87% tinggi)
+        return new Vector3(0f, fallbackHeight, 0f);
+    }
+
+    private GameObject ResolveOrSpawnCliffChildGhost(Vector3 spawnPos, Quaternion spawnRot)
+    {
+        if (spawnedCliffChildGhost != null && !cliffChildGhostWasReusedFromScene)
+        {
+            Destroy(spawnedCliffChildGhost);
+            spawnedCliffChildGhost = null;
+        }
+
+        cliffChildGhostWasReusedFromScene = false;
+
+        // 1. Prioritaskan memakai LANGSUNG objek "Ghost girl" di scene agar TIDAK PERNAH muncul ganda (2 Ghost girl)!
+        GameObject existingSceneGhost = FindGameObjectIncludingInactive("Ghost girl");
+        if (existingSceneGhost != null)
+        {
+            cliffChildGhostWasReusedFromScene = true;
+            existingSceneGhost.SetActive(true);
+            existingSceneGhost.transform.position = spawnPos;
+            existingSceneGhost.transform.rotation = spawnRot;
+
+            Collider[] cols = existingSceneGhost.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < cols.Length; i++) cols[i].enabled = false;
+
+            Animator anim = existingSceneGhost.GetComponentInChildren<Animator>(true);
+            if (anim != null)
+            {
+                anim.enabled = true;
+                anim.applyRootMotion = false;
+            }
+            return existingSceneGhost;
+        }
+
+        // 2. Fallback: hanya instantiate jika "Ghost girl" memang tidak ada di scene
+        GameObject template = cliffChildGhostPrefab;
+#if UNITY_EDITOR
+        if (template == null)
+        {
+            template = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Scenes/Karthulia/Character/YoungMarceline_Horror/YMr.FBX");
+        }
+#endif
+
+        if (template == null)
+        {
+            Debug.LogWarning("[KarhutlaPrologue] Model Hantu Anak Kecil untuk bibir jurang tidak ditemukan (assign cliffChildGhostPrefab atau pastikan 'Ghost girl' ada di scene).");
+            return null;
+        }
+
+        GameObject clone = Instantiate(template, spawnPos, spawnRot);
+        clone.name = "Cliff_ChildGhost_Apparition";
+        clone.SetActive(true);
+
+        Collider[] cloneCols = clone.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < cloneCols.Length; i++) cloneCols[i].enabled = false;
+
+        AudioSource[] srcs = clone.GetComponentsInChildren<AudioSource>(true);
+        for (int i = 0; i < srcs.Length; i++) srcs[i].enabled = false;
+
+        Animator cloneAnim = clone.GetComponentInChildren<Animator>(true);
+        if (cloneAnim != null)
+        {
+            cloneAnim.enabled = true;
+            cloneAnim.applyRootMotion = false;
+        }
+
+        Renderer[] rends = clone.GetComponentsInChildren<Renderer>(true);
+        if (rends.Length > 0)
+        {
+            Bounds combined = rends[0].bounds;
+            for (int i = 1; i < rends.Length; i++) combined.Encapsulate(rends[i].bounds);
+            if (combined.size.y > 0.01f)
+            {
+                float scaleFactor = 1.35f / combined.size.y;
+                clone.transform.localScale *= scaleFactor;
+            }
+        }
+
+        return clone;
+    }
+
+    private AudioClip CreateProceduralScareStingClip()
+    {
+        int sampleRate = 22050;
+        float duration = 0.85f;
+        int samples = Mathf.CeilToInt(sampleRate * duration);
+        float[] data = new float[samples];
+        System.Random rng = new System.Random(1997);
+
+        for (int i = 0; i < samples; i++)
+        {
+            float t = (float)i / sampleRate;
+            float env = Mathf.Exp(-t * 4.2f) * Mathf.Clamp01(t / 0.015f);
+            // Dissonant horror string/violin screech + low thump
+            float highScreech = Mathf.Sin(2f * Mathf.PI * (740f + t * 90f) * t) * 0.35f
+                              + Mathf.Sin(2f * Mathf.PI * 783.99f * t) * 0.30f;
+            float lowThump = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(110f, 38f, t / duration) * t) * 0.55f * Mathf.Exp(-t * 7f);
+            float breathNoise = ((float)rng.NextDouble() * 2f - 1f) * 0.18f * Mathf.Exp(-t * 5f);
+            data[i] = Mathf.Clamp((highScreech + lowThump + breathNoise) * env, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("Procedural_CliffScareSting", samples, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    /// <summary>
     /// Dipanggil oleh Trigger 2 (CliffFallTrigger) saat disentuh player di bibir jurang.
-    /// Mengunci kontrol, kamera menunduk lambat, guncangan kamera jatuh hebat dan lama ke jurang dalam,
-    /// pingsan dalam kegelapan total, lalu terbangun di atas dipan kamar rumah warga desa dengan efek
-    /// kedipan mata perlahan (slow eye blinks) dan monolog "Di mana aku?".
+    /// Mengunci kontrol, memicu kilat & penampakan Hantu Anak Kecil di bibir tebing, lalu kamera menunduk lambat,
+    /// guncangan kamera jatuh hebat ke jurang dalam, pingsan, dan terbangun di dipan rumah warga desa.
     /// </summary>
     public void TriggerCliffFall()
     {
@@ -4035,6 +4424,14 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         // 1. Kunci kontrol player
         SetPlayerMovementActive(false);
 
+        Vector3 camOriginalLocalPos = playerCamera != null ? playerCamera.transform.localPosition : Vector3.zero;
+
+        // 1.5. Penampakan Hantu Anak Kecil di bibir jurang diterangi kilat sebelum tanah amblas
+        if (enableCliffChildGhostScare)
+        {
+            yield return StartCoroutine(PlayCliffChildGhostScareRoutine(camOriginalLocalPos));
+        }
+
         // 2. Monolog panik saat tahu pijakan tanah amblas ke jurang
         ShowMonologue(monologueCliff);
 
@@ -4044,8 +4441,6 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             audioSource.PlayOneShot(landslideSound, 1.0f);
         }
-
-        Vector3 camOriginalLocalPos = playerCamera != null ? playerCamera.transform.localPosition : Vector3.zero;
 
         // 3. Kamera menunduk ke bawah jurang secara lebih lambat dan menegangkan (1.6 detik)
         if (playerCamera != null)
@@ -4128,6 +4523,23 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         // 5. Layar Gelap Gulita Total (Pingsan tidak sadarkan diri)
+        if (cliffChildTempFaceLight != null)
+        {
+            Destroy(cliffChildTempFaceLight.gameObject);
+            cliffChildTempFaceLight = null;
+        }
+        if (spawnedCliffChildGhost != null)
+        {
+            if (cliffChildGhostWasReusedFromScene)
+            {
+                spawnedCliffChildGhost.SetActive(false);
+            }
+            else
+            {
+                Destroy(spawnedCliffChildGhost);
+            }
+            spawnedCliffChildGhost = null;
+        }
         if (fadeBlackPanel != null)
         {
             if (!fadeBlackPanel.gameObject.activeSelf) fadeBlackPanel.gameObject.SetActive(true);
