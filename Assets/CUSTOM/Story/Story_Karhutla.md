@@ -7,17 +7,17 @@
 
 ## 0. Ringkasan Kanonikal Lintas Chapter (Lore Bible & Guardrail)
 * **Protagonis:** **Anwar** — Petugas Patroli Kehutanan (Perhutani) muda. Tanpa ia sadari di awal, Anwar adalah seorang **INDIGO** (baru terungkap di kalimat terakhir Epilog Chapter 1).
-* **Villain Chapter 1 (Korban):** **Hantu Anak Kecil** — **1 hantu fokus** (tanpa hantu kiriman dukun di Chapter 1). Ia dihasut oleh Sang Dukun dengan imbalan untuk membakar tepi hutan. Karena **rasa bersalah yang amat dalam** (mengira seluruh warga desa membenci dan menyalahkannya), ia berubah menjadi hantu menyeramkan dan mengejar Anwar. Ia berhenti mengejar & terbebas setelah Anwar mengumpulkan **5 Kertas Kenangan** yang membuktikan warga tidak pernah menyalahkannya.
+* **Villain Chapter 1 (Korban):** **Ratih (Hantu Anak Kecil)** — **1 hantu fokus** (tanpa hantu kiriman dukun di Chapter 1). Ia dihasut oleh Sang Dukun dengan imbalan untuk membakar tepi hutan. Karena **rasa bersalah yang amat dalam** (mengira seluruh warga desa membenci dan menyalahkannya), ia berubah menjadi hantu menyeramkan. Anwar membebaskan **warga desa & Ratih** dari rasa penasaran/bersalah dengan mengumpulkan **5 Barang Milik Warga** (pengganti kertas) sehingga tumbal Sang Dukun gagal dipanen.
 * **Antagonis Berulang (*Recurring Villain*):** **Sang Dukun ("Mbah")** — bekerja sama dengan Penjahat Utama untuk menyiapkan ritual menyambut **"Makhluk Itu"**.
 * **Penjahat Utama (Manusia — Plot Twist Lintas Chapter):** **Pak Bayu** *(identitasnya **WAJIB dirahasiakan** di Chapter 1; di Epilog hanya tampil sebagai **Pria Misterius** dalam siluet/bayangan dan baru terungkap di chapter berikutnya)*.
   * **Motif Pak Bayu Pura-Pura Mati di Longsor (*Playing Victim*):**
     1. **Alibi Sempurna dengan Anwar sebagai Saksi Hidup:** Dengan pura-pura tertimbun longsor tepat di depan Anwar (tanpa jasad terlihat), Anwar menjadi saksi mata bahwa Pak Bayu adalah "korban", sehingga Pak Bayu tidak akan pernah dicurigai sebagai dalang di balik proyek pembakaran hutan.
     2. **Pak Bayu TIDAK Pernah Berniat Memasukkan Anwar ke Desa Gaib:** Pak Bayu justru mengira Anwar akan tetap aman di pos atau mencari bantuan seperti orang biasa (dan gerbang Blok Timur memang sudah dilarang dibuka oleh Komandan).
-* **Kenapa Anwar Bisa Masuk ke Desa Gaib:** **Tidak sengaja — murni karena Anwar adalah seorang INDIGO.** Karena panik ingin menolong Pak Bayu, Anwar nekat melanggar larangan dan membuka gerbang Blok Timur. Di sanalah kepekaan Indigonya tanpa sadar membuatnya mendengar tangisan Hantu Anak Kecil, melihat penampakannya di bibir jurang, lalu tertarik masuk ke alam Desa Sei Gambut saat terjatuh. *(Orang biasa tidak akan bisa masuk ke alam desa tersebut—itulah alasan di Epilog Pak Bayu kaget dan Sang Dukun langsung sadar bahwa Anwar adalah **INDIGO**).*
+* **Kenapa Anwar Bisa Masuk ke Desa Gaib (Dunia Arwah):** **Bukan perjalanan ke masa lalu, melainkan masuk ke Dunia Arwah — murni karena Anwar adalah seorang INDIGO.** Karena panik ingin menolong Pak Bayu, Anwar nekat melanggar larangan dan membuka gerbang Blok Timur. Di sanalah kepekaan Indigonya tanpa sadar membuatnya mendengar tangisan **Ratih**, melihat penampakannya di bibir jurang, lalu tertarik masuk ke **Desa Sei Gambut (Dunia Arwah)** saat terjatuh. *(Orang biasa tidak akan bisa masuk ke alam arwah tersebut—itulah alasan di Epilog Pak Bayu kaget dan Sang Dukun langsung sadar bahwa Anwar adalah **INDIGO**).*
 * **Villain Terakhir (*Ultimate Threat*):** **"Makhluk Itu"** — entitas tertinggi yang kedatangannya sedang dipersiapkan lintas chapter.
-* **Aturan Lore Tumbal (Wajib Konsisten Lintas Chapter):** Tumbal untuk menyambut **"Makhluk Itu"** hanya sah didapatkan jika korban **mati dan terikat dalam keadaan dendam atau rasa bersalah**. Karena Anwar membebaskan rasa bersalah si anak kecil (dan menenangkan warga desa), tumbal Desa Sei Gambut **gagal dipanen** meski hutan tetap terbakar.
+* **Aturan Lore Tumbal (Wajib Konsisten Lintas Chapter):** Tumbal untuk menyambut **"Makhluk Itu"** hanya sah didapatkan jika korban **mati dan terikat dalam keadaan dendam, penasaran, atau rasa bersalah**. Karena Anwar membebaskan **warga desa** (lewat 5 barang urusan belum selesai) dan **Ratih** (dari rasa bersalah), tumbal Desa Sei Gambut **gagal dipanen** meski hutan tetap terbakar.
 * **Alur Besar Chapter 1 (Urutan Baku):**
-  `Prologue Hutan (HT → Senter → Pak Bayu & Longsor → Cutter → Gerbang Blok Timur → Tangisan Anak Kecil → Badai Kilat → Penampakan Hantu Anak Kecil di Bibir Jurang → Jatuh)` → `Bangun di Dipan Desa` → `Dialog Warga (Kisah Karhutla & Dukun)` → `Kumpulkan 5 Kertas Kenangan sambil Dikejar Hantu Anak Kecil` → `Bebaskan Hantu Anak Kecil & Keluar Desa` → `Epilog Ruangan Ritual (Dukun & Pria Misterius + Reveal "INDIGO")`.
+  `Prologue Hutan (HT → Senter → Pak Bayu & Longsor → Cutter → Gerbang Blok Timur → Tangisan Ratih → Badai Kilat → Penampakan Ratih di Bibir Jurang → Jatuh)` → `Terbangun di Desa Sei Gambut (Dunia Arwah)` → `Bertemu Petani (sebut "Ratih")` → `Ikuti Petani ke Rumah Kepala Desa` → `Dialog Kepala Desa (Foreshadowing: "Pak Bayu akan selamat")` → `Task Tidur` → `Mimpi Buruk Ratih di Kobaran Api (Gagal Menyelamatkan)` → `Bangun & Task 5 Barang Milik Warga (Cincin Kawin, Obat, dll.)` → `Pembebasan Ratih & Warga + Keluar Desa` → `Epilog Ruangan Ritual (Dukun & Pria Misterius + Reveal "INDIGO")`.
 
 ---
 
@@ -183,26 +183,51 @@ Untuk menjaga alur eksplorasi terarah, mengoptimalkan draw calls, dan mencegah b
 
 ---
 
-## 4. Detail Rencana Alur Bagian 2 – 4 & Epilog (Revisi Kanonikal)
+## 4. Detail Rencana Alur Bagian 2 – 4 & Epilog (Revisi Kanonikal — Dunia Arwah)
 
-### 4.1 BAGIAN 2: Memasuki Desa Sei Gambut & Bertemu Warga
-* Player bangkit dari `Dipan_Kayu_Warga`, keluar dari `Rumah_Warga_Desa`, dan bertemu warga desa.
-* Warga menceritakan bahwa desa mereka pernah dilanda kebakaran hutan hebat (Karhutla) dan belakangan teror kembali muncul sejak datangnya seorang **Dukun asing**.
-* Player mengetahui kisah tragis **seorang anak kecil** yang dulu dihasut oleh sang Dukun dengan imbalan tertentu untuk menyalakan api di tepi hutan. Api membesar tak terkendali hingga menewaskan si anak. Kini arwahnya gentayangan penuh ketakutan dan amarah karena **merasa sangat bersalah**, mengira seluruh warga desa membenci dan menyalahkannya.
+> **Catatan Penting:** Anwar **tidak terlempar ke masa lalu**, melainkan masuk ke **Dunia Arwah (Desa Sei Gambut)**.
 
-### 4.2 BAGIAN 3: Eksplorasi Desa, Dikejar Hantu Anak Kecil & Mengumpulkan 5 Kertas Kenangan
-* **Ancaman Utama (1 Hantu Fokus):** **Hantu Anak Kecil** (menggunakan model karakter anak horor di desa) berpatroli dan **mengejar player** karena pikirannya sedang dikuasai rasa bersalah dan hasutan Sang Dukun—ia mengira siapa pun yang mendekat ingin menghukum atau menyalahkannya.
-* **Objektif Player:** Menghindari kejaran si Hantu Anak Kecil sambil menjelajahi rumah-rumah panggung desa untuk mengumpulkan **5 Kertas Kenangan & Bukti Pengampunan Warga**:
-  1. **Lembar 1 (Catatan Orang Tua / Keluarga):** Ungkapan kasih sayang dan kepedihan kehilangan si anak, menegaskan bahwa mereka tidak pernah marah padanya.
-  2. **Lembar 2 (Kesaksian Warga Desa):** Catatan warga yang melihat langsung seorang **orang asing / Dukun** membujuk si anak di tepi hutan dengan imbalan sebelum api muncul.
-  3. **Lembar 3 (Surat Warga Sei Gambut):** Pernyataan bersama warga bahwa si anak hanyalah korban tipu daya—bukan penyebab bencana—dan warga sudah mengikhlaskan serta memaafkannya.
-  4. **Lembar 4 (Gambar / Kenangan Masa Kecil):** Kertas kenangan hangat si anak bersama teman-teman/warga desa sebelum tragedi terjadi.
-  5. **Lembar 5 (Doa Pengampunan Warga):** Doa tulus warga desa agar arwah si anak tenang, tidak lagi menyalahkan diri sendiri, dan terlepas dari belenggu orang jahat yang memanfaatkannya.
+### 4.1 BAGIAN 2: Terbangun di Dunia Arwah, Petani, Rumah Kepala Desa & Mimpi Kobaran Api
+1. **Terbangun & Bingung:** Anwar terbangun di desa dalam keadaan bingung lalu mulai berjalan menyusuri area sekitar.
+2. **Bertemu Petani (Dialog Kanonikal):**
+   * **Anwar:** *"Maaf Pak, saya ada di mana ya?"*
+   * **Petani:** *"Hah? Kamu siapa dan dari mana?"*
+   * **Anwar:** *"Saya pegawai Perhutani, Pak. Saya terjatuh dari atas tebing karena kaget bertemu anak kecil yang menangis... dan ajaibnya, saya masih selamat."*
+   * **Petani:** *"Terjatuh? Anak perempuan yang menangis?"*
+   * **Anwar:** *"Bapak tahu?"*
+   * **Petani:** *"Ratih... apa kamu masih merasa bersalah..."*
+   * **Anwar:** *"Ratih? Merasa bersalah?"*
+   * **Petani:** *"Ah tidak, sebaiknya saya antar ke rumah Pak Kepala Desa."*
+3. **Mengikuti Petani ke Rumah Kepala Desa:** Anwar berjalan mengikuti Petani menuju rumah Pak Kepala Desa. Sesampainya di sana, ada dialog umum singkat, lalu Petani pamit pergi.
+4. **Dialog dengan Pak Kepala Desa:**
+   * Pak Kepala Desa memperkenalkan diri.
+   * Anwar menanyakan jalan keluar dan memberi tahu bahwa rekannya, **Pak Bayu**, sedang tertimbun longsor di atas.
+   * ***Foreshadowing* Halus:** Pak Kepala Desa berkata dengan tenang bahwa **"Pak Bayu akan selamat"** (karena sebagai penghuni dunia arwah ia tahu siapa Pak Bayu sebenarnya), tetapi ia tidak bisa berbuat apa-apa.
+   * Pak Kepala Desa menyuruh Anwar tidur/beristirahat dulu karena malam akan segera datang.
+5. **Task Tidur (Playable):** Anwar mengiyakan, kontrol kembali ke player dengan misi menuju tempat tidur (`Dipan_Kayu_Warga`) untuk tidur.
+6. **Mimpi Buruk Malam Hari (Ratih di Dalam Kobaran Api):**
+   * Saat malam tiba, Anwar bermimpi melihat **Ratih (Ghost Girl) menangis di tengah kobaran api**.
+   * Anwar berusaha menyelamatkannya, namun gagal—api membesar dan Anwar tersentak terbangun dari tidur (ternyata itu hanya mimpi).
 
-### 4.3 BAGIAN 4: Membebaskan Hantu Anak Kecil & Keluar dari Desa
-* Setelah kelima kertas kenangan terkumpul, player menemui **Hantu Anak Kecil** (atau titik ritualnya) untuk menunjukkan bukti bahwa warga desa **tidak pernah menyalahkannya**.
-* Hantu Anak Kecil berhenti mengejar, wujud dan auranya perlahan menjadi tenang, **kendali Sang Dukun patah**, dan si anak terbebas dari rasa bersalah.
-* Sebagai bentuk terima kasih, jalan keluar desa (`Locked_Door_To_Exit` → `WinTrigger`) terbuka sehingga player dapat keluar dari Desa Sei Gambut dengan selamat.
+### 4.2 BAGIAN 3: Task Mengumpulkan 5 Barang Milik Warga (4 Item Bebas → Vision Hasutan → Item #5 Usable: Boneka Ibu Ratih)
+* Saat terbangun dari mimpi buruk, Anwar mendapatkan tugas mengumpulkan **5 Barang Milik Warga** (berbagai objek 3D unik, menggantikan sistem 5 kertas) sebagai syarat **melepaskan warga desa dari dendam / rasa penasaran**:
+  * **Fase 3A — 4 Karakter Warga Desa + 4 Item Warga (Urutan Bebas / Acak):**
+    Masing-masing dari 4 item memiliki **karakter NPC warga desa** sendiri yang bisa diajak berdialog untuk meminta bantuan Anwar menemukan barang mereka:
+    1. **Warga Wanita (Menunggu Suami) → Cincin Kawin** — mati penasaran menunggu kepulangan suaminya.
+    2. **Warga Suami (Istri Sakit) → Obat** — mati penasaran karena istrinya sakit dan tidak sempat menemukan obat.
+    3. **Warga #3 → Sepeda** — kenangan/urusan belum selesai warga desa.
+    4. **Warga #4 → Surat / Catatan Wasiat** — belum sempat menepati janjinya sebelum meninggal.
+  * **Fase 3B — Adegan Kilas Balik / Vision (Terpicu Otomatis Setelah 4 Item Warga Terkumpul):**
+    * Sebelum mencari barang ke-5, terpicu adegan (*vision/cutscene*) yang memperlihatkan **Ratih sedang dibujuk oleh Sang Dukun** untuk membakar hutan dengan imbalan **akan dipertemukan kembali dengan ibunya**.
+  * **Fase 3C — Ratih (Marah) Mulai Mengejar + Task Akhir Usable Item (`isObjectUnlocked = true`):**
+    * Setelah *vision* selesai, **Ratih dalam wujud marah aktif mengejar Anwar** di desa (menggunakan slot AI pengejar yang sebelumnya `KuntiMerangkak`).
+    5. **Boneka dari Ibu Ratih *(Task Akhir & Usable Item)*** — baru aktif/bisa diambil saat `isObjectUnlocked = true` sambil menghindari kejaran Ratih, lalu dapat digunakan/diserahkan Anwar kepada Ratih. *(Menggunakan sistem komponen reusable terpisah dengan flag generik `isObjectUnlocked` agar tidak mengganggu flow Paper di scene lain).*
+
+### 4.3 BAGIAN 4: Klimaks Penyadaran Ratih, Kedatangan Semua Warga & Keluar dari Desa
+* Setelah seluruh 5 benda terkumpul (termasuk **Boneka dari Ibu Ratih** yang *usable*) dan Ratih berhasil ditenangkan/dikalahkan:
+  1. **Cutscene Penyadaran Ratih:** Anwar berdialog langsung menyadarkan Ratih agar tidak lagi menyalahkan dirinya sendiri.
+  2. **Kedatangan Semua Warga Desa:** Seluruh arwah warga Desa Sei Gambut datang berkumpul menemui Ratih dan memberi tahu secara langsung bahwa **mereka tidak pernah menyalahkannya dan Ratih sudah dimaafkan**.
+  3. **Pembebasan & Jalan Keluar:** Ratih dan seluruh warga desa terbebas dari rasa bersalah/penasaran—membuat **tumbal Sang Dukun gagal total**—dan jalan keluar dari Dunia Arwah terbuka bagi Anwar menuju **Epilog Ruangan Ritual**.
 
 ### 4.4 EPILOG / CUTSCENE ENDING: Ruangan Ritual (Dukun & Pria Misterius)
 Setelah Anwar keluar dari desa, layar berpindah ke sebuah **ruangan ritual remang** tempat **2 orang sedang duduk berhadapan**: **Sang Dukun ("Mbah")** dan **Pria Misterius** (wajah disembunyikan dalam siluet/bayangan/kamera dari belakang).
@@ -251,7 +276,11 @@ Digunakan sebagai referensi penempatan props interaktif (*Inspectable*) maupun v
 
 ---
 
-## 5. Implementasi & Referensi Kode Unity
+## 5. Implementasi, Koordinat Spawn & Referensi Kode Unity
+* **Koordinat Spawn Player (`Karthulia.unity` — Referensi Restore & Testing):**
+  * **Posisi Awal Tenda / Pos Blok 2 *(Start Game Resmi)*:** `Position (57.29, 5.33, 12.74)` | `Rotation Quaternion (0, -0.7071068, 0, 0.7071068)` *(Euler Y: -90°)*
+  * **Posisi Testing Dekat Jurang Hutan:** `Position (34.6, 5.33, 67.3)` | `Rotation Quaternion (0, -0.7071068, 0, 0.7071068)`
+  * **Posisi Titik Jatuh Desa (`Target_DesaSpawnPoint`):** `Position (397.91, 7.76, 38.45)` | `Rotation Quaternion (0, 0, 0, 1)` *(menghadap Petani & Desa Sei Gambut)*
 * **Menu Satu-Klik:**
   * `Horror Tools -> Storyline -> Setup Karhutla Prologue (Bagian 1) in Active Scene`
   * `Horror Tools -> Storyline -> Setup Opening HT + Pak Bayu (Karthulia)`

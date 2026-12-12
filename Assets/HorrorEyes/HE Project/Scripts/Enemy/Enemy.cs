@@ -100,18 +100,26 @@ public class Enemy : MonoBehaviour {
 
     private void Awake()
     {
-        Transform wp = FindObjectOfType<WayPoints>().transform;
-        Transform[] children = new Transform[wp.childCount];
-        for (int i = 0; i < wp.childCount; i++)
+        WayPoints wpComp = FindObjectOfType<WayPoints>(true);
+        if (wpComp != null)
         {
-            children[i] = wp.GetChild(i);
+            Transform wp = wpComp.transform;
+            Transform[] children = new Transform[wp.childCount];
+            for (int i = 0; i < wp.childCount; i++)
+            {
+                children[i] = wp.GetChild(i);
+            }
+            wayPoints = children;
+        }
+        else
+        {
+            wayPoints = new Transform[0];
         }
 
-        wayPoints = children;
         player = FindObjectOfType<PlayerController>();
         AS = GetComponent<AudioSource>();
         agent = GetComponent<UnityEngine.AI.NavMeshAgent>();
-        agent.speed = walkSpeed;
+        if (agent != null) agent.speed = walkSpeed;
         animator = GetComponent<Animator>();
         lastSawPoint = Vector3.zero;
         wpID = -1;
@@ -120,7 +128,7 @@ public class Enemy : MonoBehaviour {
     void Start()
     {
         ghostRenderer = GetComponentInChildren<Renderer>();
-        ghostMaterial = ghostRenderer.material;
+        if (ghostRenderer != null) ghostMaterial = ghostRenderer.material;
     }
 
     private void Update()

@@ -260,7 +260,36 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public string monologueAfterFlashlight = "HT masih mati total... Sebaiknya aku temui Pak Bayu di pertigaan bukit dulu.";
     public string monologuePakBayuLandslide = "TIDAK!! Teriakan itu... LONGSOR?! Pak Bayu...! Aku harus cepat cek ke arah area tong!";
     public string missionObjectiveStorm = "Cari tempat berteduh dari hujan badai!";
-    public string missionObjective2 = "Bangkit dari dipan dan temui warga desa ini";
+    public string missionObjective2 = "Susuri desa dan cari warga untuk bertanya";
+    public string missionObjectiveFollowFarmer = "Ikuti Petani menuju rumah Pak Kepala Desa";
+    public string missionObjectiveTalkVillageHead = "Bicara dengan Pak Kepala Desa";
+    public string missionObjectiveGoToSleep = "Masuk ke rumah & pergi ke dipan untuk tidur sebelum malam tiba";
+    public string missionObjectiveCollectMemories = "Kumpulkan 5 Barang Milik Warga di desa (0/5)";
+    [TextArea(2, 4)]
+    public string monologueAfterNightmare = "Hah... hah... cuma mimpi?! Ratih menangis di dalam api... Tapi terasa nyata sekali! Aku harus keluar dan membantu warga desa ini.";
+
+    [Header("=== BAGIAN 2: PETANI, KEPALA DESA, TASK TIDUR & MIMPI API RATIH ===")]
+    [Tooltip("Otomatis menerapkan alur kanonikal Bagian 2 (Petani → Kepala Desa → Task Tidur → Mimpi Ratih di Kobaran Api)")]
+    public bool autoConfigureVillageNPCDialogue = true;
+
+    [Tooltip("Referensi NPC Petani (otomatis mencari 'NPC_Interactive_Character' jika kosong)")]
+    public NPCWandererDialogue villageStoryNPC;
+
+    [Tooltip("Referensi NPC Pak Kepala Desa (otomatis dibuat di depan 'Rumah_Warga_Desa (1)' jika kosong)")]
+    public NPCWandererDialogue villageHeadNPC;
+
+    [Tooltip("Daftar titik Waypoint jalur Petani mengantar Anwar menuju Pak Kepala Desa (bisa digeser/diubah; titik akhir selalu otomatis mengikuti posisi terbaru Pak Kepala Desa)")]
+    public List<Transform> farmerEscortWaypoints = new List<Transform>();
+
+    [Tooltip("Tinggi standar karakter warga desa jika tinggi Pak Bayu belum bisa diukur (meter)")]
+    public float villageNPCFallbackHeight = 1.82f;
+
+    [Header("=== BAGIAN 3 & 4: 4 NPC WARGA, 5 BARANG (isObjectUnlocked), VISION & PENYADARAN RATIH ===")]
+    [Tooltip("Manajer reusable untuk 4 Barang Warga + 1 Final Usable Item (Boneka Ibu Ratih). Terpisah total dari sistem Paper.")]
+    public StoryCollectibleManager storyCollectibleManager;
+
+    [Tooltip("Kecepatan Ratih (Marah) mengejar Anwar saat fase mencari Boneka Ibu Ratih")]
+    public float ratihChaseSpeed = 2.65f;
 
     [Header("=== TIMING & ANIMATION SETTINGS ===")]
     public float flashDuration = 0.25f;
@@ -404,6 +433,16 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private bool hasTriggeredPakBayuAppearance = false;
     private bool hasPakBayuSpawned = false;
     private bool hasPickedUpFlashlight = false;
+    private bool hasTalkedToVillageNPC = false;
+    private bool hasTalkedToVillageHead = false;
+    private bool isWaitingForSleepTask = false;
+    private bool hasPlayedNightmare = false;
+    private Transform villageHeadHouseBed;
+    private Light tempBedBeaconLight;
+    private bool hasSetupPart3Village = false;
+    private bool isRatihChasing = false;
+    private bool hasCompletedRatihEnding = false;
+    private readonly List<NPCWandererDialogue> villageQuestNPCs = new List<NPCWandererDialogue>();
     private Quaternion initialCameraRotation;
     private bool isProloguePlaying = false;
     private Coroutine monologueHideRoutine;
@@ -507,7 +546,6 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Key_School_Exit",
             "EnemyWayPoints",
             "WinTrigger",
-            "KuntiMerangkak",
             "Particle KENCING",
             "Efek_Gemericik_Air_Pancuran"
         };
@@ -1014,6 +1052,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         EnsureIntersectionWeepingEvent();
         EnsurePartnerShiftLandslideEvent();
         EnsureChainUnlockAudio();
+        EnsureVillageStoryDialogue();
 
         bool startInHutan = playerTransform == null || playerTransform.position.x < 250f;
         SetZoneActive(startInHutan);
@@ -1027,6 +1066,1335 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             StartCoroutine(PlayPrologueSequence());
         }
+        else
+        {
+            // Jika langsung mulai testing di Desa, tampilkan objektif awal Desa agar alur Bagian 2 mudah dicek
+            ShowObjective("[!] " + missionObjective2);
+        }
+    }
+
+    /// <summary>
+    /// BAGIAN 2 (Revisi Dunia Arwah):
+    /// 1. Petani (NPC_Interactive_Character) -> Dialog kanonikal menyebut "Ratih" -> Mengantar Anwar ke rumah Pak Kepala Desa.
+    /// 2. Pak Kepala Desa (di depan Rumah_Warga_Desa (1)) -> Perkenalan, foreshadowing "Pak Bayu akan selamat", menyuruh tidur.
+    /// 3. Task Tidur (playable) -> Mimpi Buruk Ratih menangis di tengah kobaran api -> Bangun siap Bagian 3 (5 Barang Warga).
+    /// </summary>
+    private void EnsureVillageStoryDialogue()
+    {
+        if (!autoConfigureVillageNPCDialogue) return;
+
+        // 1. Cari NPC Petani
+        if (villageStoryNPC == null)
+        {
+            GameObject npcObj = FindGameObjectIncludingInactive("NPC_Interactive_Character");
+            if (npcObj != null)
+            {
+                villageStoryNPC = npcObj.GetComponent<NPCWandererDialogue>();
+            }
+        }
+
+        if (villageStoryNPC == null)
+        {
+            NPCWandererDialogue[] allNpcs = FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allNpcs.Length; i++)
+            {
+                if (allNpcs[i] != null && !allNpcs[i].name.Contains("Pak_Bayu") && !allNpcs[i].name.Contains("Kepala_Desa"))
+                {
+                    villageStoryNPC = allNpcs[i];
+                    break;
+                }
+            }
+        }
+
+        if (villageStoryNPC == null) return;
+
+        // Konfigurasi Petani agar berdiri/berjalan santai menunggu Anwar, lalu memakai sistem cutscene dialog
+        villageStoryNPC.useCutsceneDialogueSystem = true;
+        villageStoryNPC.disableDialogueModal = true;
+        villageStoryNPC.lookAtPlayerWhileTalking = true;
+        villageStoryNPC.sequenceMode = NPCWandererDialogue.DialogueSequence.Sequential;
+        if (villageStoryNPC.playerTransform == null && playerTransform != null)
+        {
+            villageStoryNPC.playerTransform = playerTransform;
+        }
+
+        // Samakan tinggi Petani dengan Pak Bayu & pastikan Animator berjalan aktif (seperti Pak Bayu)
+        float pakBayuHeight = MeasurePakBayuHeight();
+        ApplyVillageCharacterScaleAndAnimator(villageStoryNPC, pakBayuHeight);
+
+        // Dialog Kanonikal Petani — Anwar HANYA menjawab 1 jawaban (hasChoices = false -> 1 tombol saja!)
+        villageStoryNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>
+        {
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Petani",
+                speechText = "Hah? Kamu siapa dan dari mana?",
+                playerThought = "Maaf Pak, saya ada di mana ya? Saya pegawai Perhutani, Pak. Saya terjatuh dari atas tebing karena kaget bertemu anak kecil yang menangis... dan ajaib, saya masih selamat.",
+                hasChoices = false
+            },
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Petani",
+                speechText = "Terjatuh? Anak perempuan yang menangis?",
+                playerThought = "Bapak tahu?",
+                hasChoices = false
+            },
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Petani",
+                speechText = "Ratih... apa kamu masih merasa bersalah...",
+                playerThought = "Ratih? Merasa bersalah?",
+                hasChoices = false
+            },
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Petani",
+                speechText = "Ah tidak, sebaiknya saya antar ke rumah Pak Kepala Desa.",
+                playerThought = "Baik Pak, saya ikut.",
+                hasChoices = false
+            }
+        };
+
+        villageStoryNPC.onDialogueEnd.RemoveListener(OnVillageNPCDialogueCompleted);
+        villageStoryNPC.onDialogueEnd.AddListener(OnVillageNPCDialogueCompleted);
+
+        // 2. Siapkan Pak Kepala Desa di depan Rumah_Warga_Desa (1) & Waypoints Petani -> Kepala Desa
+        EnsureVillageHeadNPC(pakBayuHeight);
+        EnsureFarmerEscortWaypoints();
+    }
+
+    private float MeasurePakBayuHeight()
+    {
+        GameObject bayuObj = FindGameObjectIncludingInactive("NPC_Pak_Bayu");
+        if (bayuObj != null)
+        {
+            bool wasActive = bayuObj.activeSelf;
+            if (!wasActive) bayuObj.SetActive(true);
+            Renderer[] rends = bayuObj.GetComponentsInChildren<Renderer>(true);
+            float h = 0f;
+            if (rends.Length > 0)
+            {
+                Bounds b = rends[0].bounds;
+                for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
+                h = b.size.y;
+            }
+            if (!wasActive) bayuObj.SetActive(false);
+            if (h >= 1.2f && h <= 2.6f) return h;
+        }
+        return Mathf.Clamp(villageNPCFallbackHeight, 1.4f, 2.3f);
+    }
+
+    private void ApplyVillageCharacterScaleAndAnimator(NPCWandererDialogue npc, float targetHeight)
+    {
+        if (npc == null) return;
+
+        // Pastikan SkinnedMeshRenderer & Animator siap seperti Pak Bayu
+        Renderer[] rends = npc.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i] == null) continue;
+            rends[i].shadowCastingMode = ShadowCastingMode.Off;
+            rends[i].receiveShadows = false;
+            if (rends[i] is SkinnedMeshRenderer smr)
+            {
+                smr.updateWhenOffscreen = true;
+            }
+        }
+
+        Animator anim = npc.animator != null ? npc.animator : npc.GetComponentInChildren<Animator>(true);
+        if (anim != null)
+        {
+            npc.animator = anim;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            anim.applyRootMotion = false;
+        }
+
+        // Ukur tinggi aktual NPC saat ini dan samakan persis dengan tinggi Pak Bayu
+        if (rends.Length > 0)
+        {
+            bool wasActive = npc.gameObject.activeSelf;
+            if (!wasActive) npc.gameObject.SetActive(true);
+
+            Bounds combined = rends[0].bounds;
+            for (int i = 1; i < rends.Length; i++) combined.Encapsulate(rends[i].bounds);
+
+            if (combined.size.y > 0.1f && Mathf.Abs(combined.size.y - targetHeight) > 0.03f)
+            {
+                float ratio = targetHeight / combined.size.y;
+                npc.transform.localScale *= ratio;
+            }
+
+            // Grounding kaki agar tetap pas di permukaan Terrain_Desa
+            Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+            if (desaT != null)
+            {
+                Vector3 p = npc.transform.position;
+                p.y = desaT.SampleHeight(p) + desaT.transform.position.y;
+                npc.transform.position = p;
+            }
+
+            if (!wasActive) npc.gameObject.SetActive(false);
+        }
+    }
+
+    private void EnsureFarmerEscortWaypoints()
+    {
+        if (farmerEscortWaypoints != null && farmerEscortWaypoints.Count > 0)
+        {
+            // Bersihkan slot null jika ada
+            farmerEscortWaypoints.RemoveAll(t => t == null);
+            if (farmerEscortWaypoints.Count > 0) return;
+        }
+
+        GameObject existingRoot = FindGameObjectIncludingInactive("Waypoints_Petani_Ke_KepalaDesa");
+        if (existingRoot != null && existingRoot.transform.childCount > 0)
+        {
+            farmerEscortWaypoints = new List<Transform>();
+            for (int i = 0; i < existingRoot.transform.childCount; i++)
+            {
+                farmerEscortWaypoints.Add(existingRoot.transform.GetChild(i));
+            }
+            return;
+        }
+
+        GameObject farmerObj = villageStoryNPC != null ? villageStoryNPC.gameObject : FindGameObjectIncludingInactive("NPC_Interactive_Character");
+        GameObject headObj = villageHeadNPC != null ? villageHeadNPC.gameObject : FindGameObjectIncludingInactive("NPC_Pak_Kepala_Desa");
+        GameObject headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Desa (1)");
+        if (headHouse == null) headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Desa");
+
+        if (farmerObj == null && headObj == null && headHouse == null) return;
+
+        GameObject root = existingRoot != null ? existingRoot : new GameObject("Waypoints_Petani_Ke_KepalaDesa");
+        root.transform.SetParent(transform, true);
+        if (!cachedDesaObjects.Contains(root)) cachedDesaObjects.Add(root);
+
+        Vector3 startP = farmerObj != null ? farmerObj.transform.position : new Vector3(397f, 6.5f, 72f);
+        Vector3 endP = headObj != null
+            ? headObj.transform.position + headObj.transform.right * 1.6f + headObj.transform.forward * 1.2f
+            : (headHouse != null ? headHouse.transform.position + new Vector3(1.8f, 0f, -6.0f) : startP + new Vector3(-8f, 0f, 8f));
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+
+        farmerEscortWaypoints = new List<Transform>();
+        int wpCount = Mathf.Max(2, defaultPartnerWaypointCount);
+        for (int i = 1; i <= wpCount; i++)
+        {
+            float t = (float)i / wpCount;
+            Vector3 wpPos = Vector3.Lerp(startP, endP, t);
+            if (desaT != null) wpPos.y = desaT.SampleHeight(wpPos) + desaT.transform.position.y;
+            GameObject wpObj = new GameObject("WP_Petani_" + i);
+            wpObj.transform.SetParent(root.transform, false);
+            wpObj.transform.position = wpPos;
+            farmerEscortWaypoints.Add(wpObj.transform);
+        }
+    }
+
+#if UNITY_EDITOR
+    private bool editorFarmerWpQueued = false;
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying || editorFarmerWpQueued) return;
+        if (!gameObject.scene.IsValid() || !gameObject.scene.isLoaded) return;
+        if (farmerEscortWaypoints != null && farmerEscortWaypoints.Count > 0 && farmerEscortWaypoints.TrueForAll(t => t != null)) return;
+
+        editorFarmerWpQueued = true;
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            editorFarmerWpQueued = false;
+            if (this == null || Application.isPlaying) return;
+            if (!gameObject.scene.IsValid() || !gameObject.scene.isLoaded) return;
+            EnsureFarmerEscortWaypoints();
+            if (farmerEscortWaypoints != null && farmerEscortWaypoints.Count > 0)
+            {
+                UnityEditor.EditorUtility.SetDirty(this);
+            }
+        };
+    }
+#endif
+
+    private void EnsureVillageHeadNPC(float targetHeight)
+    {
+        GameObject headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Desa (1)");
+        if (headHouse == null) headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Desa");
+
+        // Cari dipan di dalam rumah Pak Kepala Desa untuk Task Tidur nanti
+        if (headHouse != null)
+        {
+            Transform bed = headHouse.transform.Find("Dipan_Kayu_Warga");
+            if (bed == null)
+            {
+                Transform[] children = headHouse.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < children.Length; i++)
+                {
+                    if (children[i].name.Contains("Dipan")) { bed = children[i]; break; }
+                }
+            }
+            villageHeadHouseBed = bed;
+        }
+
+        if (villageHeadNPC == null)
+        {
+            GameObject existingHead = FindGameObjectIncludingInactive("NPC_Pak_Kepala_Desa");
+            if (existingHead != null)
+            {
+                villageHeadNPC = existingHead.GetComponent<NPCWandererDialogue>();
+            }
+        }
+
+        if (villageHeadNPC == null && villageStoryNPC != null && headHouse != null)
+        {
+            Vector3 headPos = headHouse.transform.position + new Vector3(0.5f, 0f, -5.2f);
+            Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+            if (desaT != null)
+            {
+                headPos.y = desaT.SampleHeight(headPos) + desaT.transform.position.y;
+            }
+            else
+            {
+                headPos.y = headHouse.transform.position.y;
+            }
+
+            GameObject headObj = Instantiate(villageStoryNPC.gameObject, headPos, Quaternion.Euler(0f, 180f, 0f));
+            headObj.name = "NPC_Pak_Kepala_Desa";
+            if (villageStoryNPC.transform.parent != null)
+            {
+                headObj.transform.SetParent(villageStoryNPC.transform.parent, true);
+            }
+
+            // Sedikit bedakan warna pakaian Pak Kepala Desa agar mudah dibedakan dari Petani
+            Renderer[] rends = headObj.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                if (rends[i].material != null && rends[i].material.HasProperty("_Color"))
+                {
+                    rends[i].material.color = new Color(0.82f, 0.85f, 0.92f, 1f);
+                }
+            }
+
+            villageHeadNPC = headObj.GetComponent<NPCWandererDialogue>();
+            if (!cachedDesaObjects.Contains(headObj))
+            {
+                cachedDesaObjects.Add(headObj);
+            }
+        }
+
+        if (villageHeadNPC == null) return;
+
+        ApplyVillageCharacterScaleAndAnimator(villageHeadNPC, targetHeight);
+
+        villageHeadNPC.stayInPlace = true;
+        villageHeadNPC.useCutsceneDialogueSystem = true;
+        villageHeadNPC.disableDialogueModal = true;
+        villageHeadNPC.lookAtPlayerWhileTalking = true;
+        villageHeadNPC.sequenceMode = NPCWandererDialogue.DialogueSequence.Sequential;
+        villageHeadNPC.triggerDistance = 3.5f;
+        villageHeadNPC.triggerOnProximity = false; // Baru aktif setelah Petani mengantar Anwar tiba di rumah Kepala Desa
+        villageHeadNPC.triggerOnTouch = false;
+        villageHeadNPC.triggerOnClick = false;
+        if (villageHeadNPC.playerTransform == null && playerTransform != null)
+        {
+            villageHeadNPC.playerTransform = playerTransform;
+        }
+
+        // Dialog Kanonikal Pak Kepala Desa (Perkenalan -> Tanya jalan keluar & Pak Bayu -> Foreshadowing "Pak Bayu akan selamat" -> Suruh tidur)
+        villageHeadNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>
+        {
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Pak Kepala Desa",
+                speechText = "Selamat datang di Desa Sei Gambut, Nak. Saya Pak Suro, Kepala Desa di sini. Tadi petani kami sudah menceritakan sedikit tentangmu...",
+                hasChoices = true,
+                choiceAText = "Pak Suro, nama saya Anwar. Bagaimana jalan keluar dari sini? Rekan saya, Pak Bayu, sedang tertimbun longsor di atas!",
+                choiceAReply = "Tenanglah, Nak Anwar... Tentang rekanmu, Pak Bayu... percayalah, dia akan selamat.",
+                choiceBText = "Pak, saya harus segera cari jalan keluar! Teman shift saya Pak Bayu tertimbun longsor di jalur utama!",
+                choiceBReply = "Jangan khawatirkan rekanmu itu, Nak Anwar... Pak Bayu akan selamat. Saya tahu pasti soal itu..."
+            },
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = "Pak Kepala Desa",
+                speechText = "Sayangnya, saya tidak bisa berbuat apa-apa saat ini... Jalan keluar dari tempat ini tidak bisa ditembus sembarangan, apalagi malam sebentar lagi datang.",
+                hasChoices = true,
+                choiceAText = "Maksud Bapak apa? Kenapa Bapak begitu yakin Pak Bayu akan selamat?",
+                choiceAReply = "Nanti kau akan mengerti sendiri, Nak... Untuk sekarang, jangan keluar saat gelap. Istirahatlah dulu di dipan dalam rumah ini.",
+                choiceBText = "Baik Pak... tapi besok pagi saya harus segera mencari jalan keluar dari desa ini.",
+                choiceBReply = "Tentu, Nak. Masuklah ke dalam rumah ini dan tidurlah di dipan. Malam di desa ini bukan waktu yang tepat untuk berkeliaran."
+            }
+        };
+
+        villageHeadNPC.onDialogueEnd.RemoveListener(OnVillageHeadDialogueCompleted);
+        villageHeadNPC.onDialogueEnd.AddListener(OnVillageHeadDialogueCompleted);
+    }
+
+    private void OnVillageNPCDialogueCompleted()
+    {
+        if (hasTalkedToVillageNPC) return;
+        hasTalkedToVillageNPC = true;
+
+        ShowObjective("[!] " + missionObjectiveFollowFarmer);
+        ShowMonologueAuto("Ratih...? Siapa dia? Lebih baik aku ikuti Bapak petani ini ke rumah Pak Kepala Desa.", 4.5f);
+
+        StartCoroutine(FarmerEscortToVillageHeadRoutine());
+    }
+
+    private IEnumerator FarmerEscortToVillageHeadRoutine()
+    {
+        if (villageStoryNPC == null) yield break;
+
+        // PENTING: Matikan sementara komponen NPCWandererDialogue agar UpdateAnimation()-nya tidak
+        // menimpa Animator.SetBool("Walk", true) kembali menjadi false saat Petani berjalan!
+        villageStoryNPC.stayInPlace = true;
+        villageStoryNPC.triggerOnProximity = false;
+        villageStoryNPC.triggerOnTouch = false;
+        villageStoryNPC.triggerOnClick = false;
+        villageStoryNPC.enabled = false;
+
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+        Animator farmerAnim = villageStoryNPC.animator != null
+            ? villageStoryNPC.animator
+            : villageStoryNPC.GetComponentInChildren<Animator>(true);
+
+        if (farmerAnim != null)
+        {
+            farmerAnim.enabled = true;
+            farmerAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            farmerAnim.applyRootMotion = false;
+            farmerAnim.speed = 1.0f;
+            farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, true);
+        }
+
+        // Bangun daftar titik rute: semua Waypoint yang di-set di Inspector + posisi TERBARU Pak Kepala Desa!
+        List<Vector3> routePoints = new List<Vector3>();
+        if (farmerEscortWaypoints != null)
+        {
+            for (int i = 0; i < farmerEscortWaypoints.Count; i++)
+            {
+                if (farmerEscortWaypoints[i] != null)
+                {
+                    routePoints.Add(farmerEscortWaypoints[i].position);
+                }
+            }
+        }
+
+        // Titik tujuan akhir SELALU mengikuti posisi terbaru Pak Kepala Desa (fleksibel jika user memindahkan Kepala Desa)
+        if (villageHeadNPC != null)
+        {
+            Vector3 finalHeadTarget = villageHeadNPC.transform.position + villageHeadNPC.transform.right * 1.6f + villageHeadNPC.transform.forward * 1.2f;
+            if (routePoints.Count == 0 || Vector3.Distance(routePoints[routePoints.Count - 1], finalHeadTarget) > 1.5f)
+            {
+                routePoints.Add(finalHeadTarget);
+            }
+        }
+        else if (routePoints.Count == 0)
+        {
+            routePoints.Add(villageStoryNPC.transform.position + new Vector3(-8f, 0f, 8f));
+        }
+
+        float moveSpeed = 1.9f;
+        for (int wpIdx = 0; wpIdx < routePoints.Count; wpIdx++)
+        {
+            Vector3 targetPos = routePoints[wpIdx];
+            float legElapsed = 0f;
+            float maxLegTime = 14f;
+
+            while (legElapsed < maxLegTime && villageStoryNPC != null)
+            {
+                legElapsed += Time.deltaTime;
+                // Jika ini leg terakhir dan Pak Kepala Desa dipindahkan saat runtime, selalu kejar posisi terbarunya
+                if (wpIdx == routePoints.Count - 1 && villageHeadNPC != null)
+                {
+                    targetPos = villageHeadNPC.transform.position + villageHeadNPC.transform.right * 1.6f + villageHeadNPC.transform.forward * 1.2f;
+                }
+
+                Vector3 cur = villageStoryNPC.transform.position;
+                Vector3 toTarget = targetPos - cur;
+                toTarget.y = 0f;
+
+                if (toTarget.magnitude <= 0.6f) break;
+
+                Vector3 dir = toTarget.normalized;
+                Vector3 nextPos = cur + dir * (moveSpeed * Time.deltaTime);
+                if (desaT != null)
+                {
+                    nextPos.y = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
+                }
+                villageStoryNPC.transform.position = nextPos;
+
+                Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
+                villageStoryNPC.transform.rotation = Quaternion.Slerp(villageStoryNPC.transform.rotation, targetRot, Time.deltaTime * 6f);
+                yield return null;
+            }
+        }
+
+        if (farmerAnim != null)
+        {
+            farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, false);
+        }
+
+        // Petani menyapa singkat Kepala Desa lalu pamit pergi
+        ShowMonologueAuto("[Petani] \"Pak Kades, ini ada petugas Perhutani yang terjatuh dari tebing. Saya permisi kembali ke ladang dulu ya, Pak.\"", 4.2f);
+        ShowObjective("[!] " + missionObjectiveTalkVillageHead);
+
+        // Aktifkan interaksi Pak Kepala Desa
+        if (villageHeadNPC != null)
+        {
+            villageHeadNPC.triggerOnProximity = true;
+            villageHeadNPC.triggerOnTouch = true;
+            villageHeadNPC.triggerOnClick = true;
+        }
+
+        yield return new WaitForSeconds(1.8f);
+
+        // Petani berjalan pergi menjauh menuju ladang/pinggir desa
+        if (villageStoryNPC != null)
+        {
+            Vector3 leavePos = villageStoryNPC.transform.position + new Vector3(14f, 0f, -12f);
+            if (farmerAnim != null) farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, true);
+
+            float leaveElapsed = 0f;
+            while (leaveElapsed < 8f && villageStoryNPC != null)
+            {
+                leaveElapsed += Time.deltaTime;
+                Vector3 cur = villageStoryNPC.transform.position;
+                Vector3 toLeave = leavePos - cur;
+                toLeave.y = 0f;
+                if (toLeave.magnitude <= 0.6f) break;
+
+                Vector3 dir = toLeave.normalized;
+                Vector3 nextPos = cur + dir * (1.6f * Time.deltaTime);
+                if (desaT != null) nextPos.y = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
+                villageStoryNPC.transform.position = nextPos;
+                villageStoryNPC.transform.rotation = Quaternion.Slerp(villageStoryNPC.transform.rotation, Quaternion.LookRotation(dir, Vector3.up), Time.deltaTime * 5f);
+                yield return null;
+            }
+
+            if (farmerAnim != null) farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, false);
+        }
+    }
+
+    private void OnVillageHeadDialogueCompleted()
+    {
+        if (hasTalkedToVillageHead) return;
+        hasTalkedToVillageHead = true;
+
+        // Matikan trigger ulang agar tidak memutar cutscene panjang lagi
+        if (villageHeadNPC != null)
+        {
+            villageHeadNPC.dialogueCooldown = 10f;
+            villageHeadNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>
+            {
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Pak Kepala Desa",
+                    speechText = "Masuklah dan istirahat dulu di dipan dalam rumah, Nak Anwar. Malam sudah dekat...",
+                    hasChoices = true,
+                    choiceAText = "Baik Pak, saya segera istirahat.",
+                    choiceAReply = "Tidurlah yang nyenyak, Nak.",
+                    choiceBText = "Di mana tempat tidurnya, Pak?",
+                    choiceBReply = "Ada dipan kayu di dalam rumah panggung tepat di belakang saya ini."
+                }
+            };
+        }
+
+        // Aktifkan Task Tidur (player bebas mengontrol karakter berjalan ke dipan!)
+        ShowObjective("[!] " + missionObjectiveGoToSleep);
+        ShowMonologueAuto("Aneh... kenapa Pak Kepala Desa begitu yakin Pak Bayu akan selamat? Lebih baik aku istirahat dulu di dipan dalam rumah.", 5.0f);
+
+        if (!isWaitingForSleepTask && !hasPlayedNightmare)
+        {
+            isWaitingForSleepTask = true;
+            StartCoroutine(WaitForPlayerAtVillageBedRoutine());
+        }
+    }
+
+    private IEnumerator WaitForPlayerAtVillageBedRoutine()
+    {
+        if (villageHeadHouseBed == null)
+        {
+            GameObject bedObj = FindGameObjectIncludingInactive("Dipan_Kayu_Warga");
+            if (bedObj != null) villageHeadHouseBed = bedObj.transform;
+        }
+
+        if (villageHeadHouseBed == null)
+        {
+            Debug.LogWarning("[KarhutlaPrologue] Dipan_Kayu_Warga tidak ditemukan untuk Task Tidur.");
+            yield break;
+        }
+
+        // Tambahkan cahaya hangat penanda lembut di atas dipan agar player mudah menemukan tempat tidur
+        if (tempBedBeaconLight == null)
+        {
+            GameObject beacon = new GameObject("Temp_SleepBed_WarmBeacon");
+            beacon.transform.position = villageHeadHouseBed.position + Vector3.up * 1.0f;
+            tempBedBeaconLight = beacon.AddComponent<Light>();
+            tempBedBeaconLight.type = LightType.Point;
+            tempBedBeaconLight.color = new Color(1.0f, 0.78f, 0.42f);
+            tempBedBeaconLight.range = 4.5f;
+            tempBedBeaconLight.intensity = 1.6f;
+            tempBedBeaconLight.shadows = LightShadows.None;
+        }
+
+        // Tunggu sampai Anwar berjalan mendekati dipan (kontrol penuh di tangan player!)
+        while (isWaitingForSleepTask && !hasPlayedNightmare)
+        {
+            if (playerTransform != null && villageHeadHouseBed != null)
+            {
+                Vector3 p = playerTransform.position;
+                Vector3 b = villageHeadHouseBed.position;
+                p.y = 0f;
+                b.y = 0f;
+                if (Vector3.Distance(p, b) <= 2.2f)
+                {
+                    break;
+                }
+            }
+            yield return new WaitForSeconds(0.15f);
+        }
+
+        if (tempBedBeaconLight != null)
+        {
+            Destroy(tempBedBeaconLight.gameObject);
+            tempBedBeaconLight = null;
+        }
+
+        isWaitingForSleepTask = false;
+        if (!hasPlayedNightmare)
+        {
+            hasPlayedNightmare = true;
+            StartCoroutine(PlayRatihFireNightmareSequence());
+        }
+    }
+
+    /// <summary>
+    /// Step 9: Mimpi Buruk Malam Hari — Ratih menangis di dalam kobaran api,
+    /// Anwar berusaha menyelamatkannya namun gagal, lalu tersentak bangun dari tidur.
+    /// </summary>
+    private IEnumerator PlayRatihFireNightmareSequence()
+    {
+        SetPlayerMovementActive(false);
+        ShowMonologue("Mataku mulai berat... aku istirahat sebentar saja...");
+
+        // 1. Mata terpejam tidur (fade to black)
+        if (fadeBlackPanel != null)
+        {
+            fadeBlackPanel.gameObject.SetActive(true);
+            float t = 0f;
+            while (t < 1.4f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Clamp01(t / 1.4f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 1f;
+        }
+        HideMonologue();
+        yield return new WaitForSeconds(0.9f);
+
+        // Simpan state atmosfer desa siang & posisi player untuk dipulihkan saat terbangun
+        Color savedAmbient = RenderSettings.ambientLight;
+        Color savedSky = RenderSettings.ambientSkyColor;
+        Color savedEquator = RenderSettings.ambientEquatorColor;
+        Color savedGround = RenderSettings.ambientGroundColor;
+        bool savedFog = RenderSettings.fog;
+        Color savedFogColor = RenderSettings.fogColor;
+        float savedFogDensity = RenderSettings.fogDensity;
+
+        Vector3 savedPlayerPos = playerTransform != null ? playerTransform.position : Vector3.zero;
+        Quaternion savedPlayerRot = playerTransform != null ? playerTransform.rotation : Quaternion.identity;
+        Vector3 savedCamLocalPos = playerCamera != null ? playerCamera.transform.localPosition : Vector3.zero;
+        Quaternion savedCamLocalRot = playerCamera != null ? playerCamera.transform.localRotation : Quaternion.identity;
+
+        // 2. Masuk ke suasana Mimpi Malam Berkobar Api
+        RenderSettings.ambientLight = new Color(0.28f, 0.08f, 0.03f);
+        RenderSettings.ambientSkyColor = new Color(0.22f, 0.06f, 0.02f);
+        RenderSettings.ambientEquatorColor = new Color(0.35f, 0.12f, 0.03f);
+        RenderSettings.ambientGroundColor = new Color(0.10f, 0.03f, 0.01f);
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(0.18f, 0.05f, 0.02f);
+        RenderSettings.fogDensity = 0.065f;
+
+        // Tempatkan Anwar di area terbuka mimpi menghadap Ratih di tengah lingkaran api
+        Vector3 dreamForward = playerTransform != null ? playerTransform.forward : Vector3.forward;
+        dreamForward.y = 0f;
+        if (dreamForward.sqrMagnitude < 0.001f) dreamForward = Vector3.forward;
+        dreamForward.Normalize();
+
+        Vector3 ratihPos = (playerTransform != null ? playerTransform.position : Vector3.zero) + dreamForward * 4.5f;
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+        if (desaT != null) ratihPos.y = desaT.SampleHeight(ratihPos) + desaT.transform.position.y;
+
+        GameObject ratihObj = FindGameObjectIncludingInactive("Ghost girl");
+        Vector3 savedRatihScale = ratihObj != null ? ratihObj.transform.localScale : Vector3.one;
+        if (ratihObj != null)
+        {
+            ratihObj.SetActive(true);
+            ratihObj.transform.position = ratihPos;
+            ratihObj.transform.rotation = Quaternion.LookRotation(-dreamForward, Vector3.up);
+        }
+
+        // Buat cincin api & cahaya oranye berkedip di sekeliling Ratih
+        GameObject fireRingRoot = new GameObject("Temp_Nightmare_FireRing");
+        fireRingRoot.transform.position = ratihPos;
+        Light fireLight = fireRingRoot.AddComponent<Light>();
+        fireLight.type = LightType.Point;
+        fireLight.color = new Color(1.0f, 0.42f, 0.10f);
+        fireLight.range = 14f;
+        fireLight.intensity = 4.5f;
+        fireLight.shadows = LightShadows.None;
+
+        GameObject campfireTemplate = FindGameObjectIncludingInactive("Campfire_ApiUnggun_Besar");
+        if (campfireTemplate != null)
+        {
+            for (int f = 0; f < 5; f++)
+            {
+                float angle = (f / 5f) * Mathf.PI * 2f;
+                Vector3 offset = new Vector3(Mathf.Cos(angle) * 1.45f, 0f, Mathf.Sin(angle) * 1.45f);
+                GameObject flame = Instantiate(campfireTemplate, ratihPos + offset, Quaternion.identity, fireRingRoot.transform);
+                flame.SetActive(true);
+                flame.transform.localScale = Vector3.one * 0.85f;
+            }
+        }
+
+        // Putar suara tangisan anak kecil di tengah api
+        AudioSource nightmareCrySrc = fireRingRoot.AddComponent<AudioSource>();
+        nightmareCrySrc.spatialBlend = 0f;
+        nightmareCrySrc.loop = true;
+        nightmareCrySrc.pitch = Mathf.Clamp(childWeepingPitch, 0.75f, 1.6f);
+        if (weepingSound != null)
+        {
+            nightmareCrySrc.clip = weepingSound;
+            nightmareCrySrc.volume = 0.75f;
+            nightmareCrySrc.Play();
+        }
+
+        // 3. Buka mata di dalam mimpi (fade from black)
+        if (fadeBlackPanel != null)
+        {
+            float t = 0f;
+            while (t < 0.8f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Lerp(1f, 0f, t / 0.8f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 0f;
+        }
+
+        ShowMonologue("Ratih?! Jangan di situ! Api itu terlalu besar—tunggu, aku tolong!!");
+
+        // 4. Anwar berusaha berlari/meraih ke arah Ratih, namun api membesar & gagal menyelamatkan!
+        float rushDuration = 3.2f;
+        float rushElapsed = 0f;
+        Vector3 rushStartPos = playerTransform != null ? playerTransform.position : Vector3.zero;
+        Vector3 rushEndPos = rushStartPos + dreamForward * 2.2f;
+
+        while (rushElapsed < rushDuration)
+        {
+            rushElapsed += Time.deltaTime;
+            float t = rushElapsed / rushDuration;
+
+            if (playerTransform != null)
+            {
+                Vector3 pos = Vector3.Lerp(rushStartPos, rushEndPos, Mathf.SmoothStep(0f, 1f, t));
+                playerTransform.position = pos;
+            }
+
+            if (fireLight != null)
+            {
+                fireLight.intensity = 4.2f + Mathf.Sin(rushElapsed * 22f) * 1.4f + t * 3.0f;
+            }
+
+            if (playerCamera != null)
+            {
+                float shake = (0.04f + t * 0.12f);
+                playerCamera.transform.localPosition = savedCamLocalPos + new Vector3(
+                    (Mathf.PerlinNoise(rushElapsed * 35f, 1f) - 0.5f) * shake,
+                    (Mathf.PerlinNoise(2f, rushElapsed * 35f) - 0.5f) * shake,
+                    0f
+                );
+            }
+            yield return null;
+        }
+
+        // Puncak gagal menyelamatkan: kilatan terang + suara kaget + blackout
+        ShowMonologue("TIDAK!! RATIH—!!");
+        StartCoroutine(DoLightningFlash());
+        if (cliffChildScareSfx != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(cliffChildScareSfx, 0.75f);
+        }
+
+        if (fadeBlackPanel != null)
+        {
+            fadeBlackPanel.gameObject.SetActive(true);
+            float t = 0f;
+            while (t < 0.45f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Clamp01(t / 0.45f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 1f;
+        }
+
+        // 5. Bersihkan elemen mimpi & pulihkan suasana Desa Siang Hari
+        Destroy(fireRingRoot);
+        if (ratihObj != null)
+        {
+            ratihObj.transform.localScale = savedRatihScale;
+            ratihObj.SetActive(false);
+        }
+
+        RenderSettings.ambientLight = savedAmbient;
+        RenderSettings.ambientSkyColor = savedSky;
+        RenderSettings.ambientEquatorColor = savedEquator;
+        RenderSettings.ambientGroundColor = savedGround;
+        RenderSettings.fog = savedFog;
+        RenderSettings.fogColor = savedFogColor;
+        RenderSettings.fogDensity = savedFogDensity;
+
+        if (playerTransform != null)
+        {
+            playerTransform.position = savedPlayerPos;
+            playerTransform.rotation = savedPlayerRot;
+        }
+        if (playerCamera != null)
+        {
+            playerCamera.transform.localPosition = savedCamLocalPos;
+            playerCamera.transform.localRotation = savedCamLocalRot;
+        }
+
+        HideMonologue();
+        yield return new WaitForSeconds(0.9f);
+
+        // 6. Tersentak bangun dari tidur (fade from black cepat + monolog & objektif Bagian 3!)
+        if (fadeBlackPanel != null)
+        {
+            float t = 0f;
+            while (t < 0.75f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Lerp(1f, 0f, t / 0.75f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 0f;
+            fadeBlackPanel.gameObject.SetActive(false);
+        }
+
+        SetPlayerMovementActive(true);
+        ShowMonologueAuto(monologueAfterNightmare, 5.5f);
+        SetupVillagePart3CollectiblesAndNPCs();
+    }
+
+    /// <summary>
+    /// BAGIAN 3: Menyiapkan 4 Karakter NPC Warga Desa + 4 Barang Warga (urutan bebas) +
+    /// 1 Final Usable Object terkunci (`isObjectUnlocked = false`: Boneka dari Ibu Ratih).
+    /// Sepenuhnya terpisah dari sistem Paper bawaan HorrorEyes!
+    /// </summary>
+    private void SetupVillagePart3CollectiblesAndNPCs()
+    {
+        if (hasSetupPart3Village) return;
+        hasSetupPart3Village = true;
+
+        if (storyCollectibleManager == null)
+        {
+            storyCollectibleManager = GetComponent<StoryCollectibleManager>();
+            if (storyCollectibleManager == null)
+            {
+                storyCollectibleManager = gameObject.AddComponent<StoryCollectibleManager>();
+            }
+        }
+
+        storyCollectibleManager.isObjectUnlocked = false;
+        storyCollectibleManager.hasFinalUsableObject = false;
+
+        GameObject rumahUtama = FindGameObjectIncludingInactive("Rumah_Warga_Desa");
+        Vector3 villageCenter = rumahUtama != null ? rumahUtama.transform.position : new Vector3(400f, 6.3f, 85f);
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+
+        GameObject questRoot = new GameObject("Desa_Part3_StoryObjects");
+        if (!cachedDesaObjects.Contains(questRoot)) cachedDesaObjects.Add(questRoot);
+
+        // 1. Spawn 4 Karakter NPC Warga Desa yang masing-masing meminta tolong mencari barangnya
+        villageQuestNPCs.Clear();
+        NPCWandererDialogue npcIbuSiti = SpawnVillageQuestNPC(
+            "NPC_Warga_IbuSiti", "Ibu Siti (Warga Desa)",
+            villageCenter + new Vector3(6.5f, 0f, -10.0f), desaT, questRoot.transform,
+            new Color(0.95f, 0.78f, 0.82f, 1f),
+            "Nak Anwar... tolong bantu saya mencari Cincin Kawin saya yang terjatuh saat kebakaran dulu. Saya masih menunggu kepulangan suami saya... saya tidak bisa tenang sebelum cincin itu kembali.",
+            "Baik Bu, saya akan cari Cincin Kawin Ibu di sekitar desa.",
+            "Terima kasih banyak, Nak... mungkin terjatuh di sekitar pinggir rumah panggung.",
+            "Kenapa cincin itu begitu penting, Bu?",
+            "Itu satu-satunya janji terakhir suami saya sebelum kami terpisah oleh asap..."
+        );
+
+        NPCWandererDialogue npcPakDarma = SpawnVillageQuestNPC(
+            "NPC_Warga_PakDarma", "Pak Darma (Warga Desa)",
+            villageCenter + new Vector3(-16.0f, 0f, -6.0f), desaT, questRoot.transform,
+            new Color(0.78f, 0.88f, 0.78f, 1f),
+            "Nak... waktu api datang, istri saya sedang sakit keras. Saya mati penasaran karena tidak sempat menemukan Obat untuknya. Tolong temukan Obat itu di desa ini, Nak...",
+            "Akan saya carikan Obat untuk istri Bapak sekarang.",
+            "Terima kasih, Nak Anwar... coba periksa dekat halaman rumah warga sebelah sana.",
+            "Apakah Bapak masih ingat di mana terakhir menaruhnya?",
+            "Sepertinya terjatuh dekat jalan setapak saat saya berlari mencari pertolongan..."
+        );
+
+        NPCWandererDialogue npcBudi = SpawnVillageQuestNPC(
+            "NPC_Warga_Budi", "Budi (Warga Desa)",
+            villageCenter + new Vector3(13.0f, 0f, 4.0f), desaT, questRoot.transform,
+            new Color(0.76f, 0.82f, 0.96f, 1f),
+            "Mas Anwar, tolong bantu cari Sepeda saya ya... Waktu semua warga lari dari kobaran api, saya terpaksa meninggalkannya padahal itu hasil kerja keras saya bertahun-tahun.",
+            "Siap, nanti saya carikan Sepeda kamu di sekitar sini.",
+            "Makasih banget, Mas! Terakhir saya sandarkan di sisi luar pemukiman.",
+            "Kamu ingat arah terakhir waktu lari?",
+            "Ke arah utara dekat pepohonan pinggir desa, Mas..."
+        );
+
+        NPCWandererDialogue npcMbahKarto = SpawnVillageQuestNPC(
+            "NPC_Warga_MbahKarto", "Mbah Karto (Warga Desa)",
+            villageCenter + new Vector3(-9.0f, 0f, 12.0f), desaT, questRoot.transform,
+            new Color(0.90f, 0.86f, 0.74f, 1f),
+            "Nak Anwar... Mbah punya Surat Wasiat berisi janji lama yang belum sempat Mbah sampaikan sebelum bencana itu terjadi. Tolong temukan surat itu agar Mbah bisa tenang...",
+            "Baik Mbah, saya akan cari Surat Wasiat itu.",
+            "Semoga Tuhan membalas kebaikanmu, Nak... Mbah terakhir menyimpannya di sekitar rumah panggung.",
+            "Apa isi janji di surat itu, Mbah?",
+            "Tentang tanah dan kebun yang ingin Mbah titipkan pada cucu Mbah..."
+        );
+
+        // 2. Buat 4 Regular StoryCollectibleItem (Urutan bebas)
+        StoryCollectibleItem itemCincin = CreateStoryPropItem(
+            "Item_CincinKawin", "cincin_kawin", "Cincin Kawin",
+            "Ini Cincin Kawin milik Ibu Siti! Semoga beliau bisa tenang sekarang.",
+            villageCenter + new Vector3(11.5f, 0f, -15.5f), desaT, questRoot.transform,
+            PrimitiveType.Cylinder, new Vector3(0.22f, 0.06f, 0.22f), new Color(1.0f, 0.84f, 0.25f),
+            new Color(1.0f, 0.88f, 0.35f), false
+        );
+        if (npcIbuSiti != null)
+        {
+            itemCincin.onCollected.AddListener(() => SetNPCGratefulDialogue(npcIbuSiti, "Ibu Siti (Warga Desa)", "Cincin kawinku... terima kasih banyak, Nak Anwar. Akhirnya aku bisa tenang..."));
+        }
+
+        StoryCollectibleItem itemObat = CreateStoryPropItem(
+            "Item_Obat", "obat", "Obat",
+            "Ini Obat yang dicari Pak Darma! Satu urusan warga lagi sudah selesai.",
+            villageCenter + new Vector3(-22.0f, 0f, 2.0f), desaT, questRoot.transform,
+            PrimitiveType.Cube, new Vector3(0.28f, 0.32f, 0.20f), new Color(0.92f, 0.96f, 0.95f),
+            new Color(0.45f, 1.0f, 0.72f), false
+        );
+        if (npcPakDarma != null)
+        {
+            itemObat.onCollected.AddListener(() => SetNPCGratefulDialogue(npcPakDarma, "Pak Darma (Warga Desa)", "Obat untuk istriku sudah ketemu... Terima kasih, Nak. Beban di dadaku akhirnya hilang."));
+        }
+
+        StoryCollectibleItem itemSepeda = CreateStoryPropItem(
+            "Item_Sepeda", "sepeda", "Sepeda",
+            "Ini Sepeda milik Budi! Akhirnya ketemu juga.",
+            villageCenter + new Vector3(18.0f, 0f, 12.0f), desaT, questRoot.transform,
+            PrimitiveType.Cube, new Vector3(0.95f, 0.65f, 0.28f), new Color(0.25f, 0.55f, 0.85f),
+            new Color(0.45f, 0.78f, 1.0f), false
+        );
+        if (npcBudi != null)
+        {
+            itemSepeda.onCollected.AddListener(() => SetNPCGratefulDialogue(npcBudi, "Budi (Warga Desa)", "Sepedaku ketemu! Makasih banyak Mas Anwar, aku sudah ikhlas sekarang."));
+        }
+
+        StoryCollectibleItem itemSurat = CreateStoryPropItem(
+            "Item_SuratWasiat", "surat_wasiat", "Surat Wasiat",
+            "Ini Surat Wasiat milik Mbah Karto! Semoga beliau tenang sekarang.",
+            villageCenter + new Vector3(-14.0f, 0f, 19.0f), desaT, questRoot.transform,
+            PrimitiveType.Cube, new Vector3(0.36f, 0.04f, 0.48f), new Color(0.96f, 0.91f, 0.76f),
+            new Color(1.0f, 0.86f, 0.52f), false
+        );
+        if (npcMbahKarto != null)
+        {
+            itemSurat.onCollected.AddListener(() => SetNPCGratefulDialogue(npcMbahKarto, "Mbah Karto (Warga Desa)", "Terima kasih, Nak... Janji Mbah akhirnya tersampaikan. Hati-hati dengan Ratih, Nak..."));
+        }
+
+        // 3. Buat Item #5 (Task Akhir & Usable: Boneka dari Ibu Ratih — terkunci sampai isObjectUnlocked == true!)
+        StoryCollectibleItem itemBonekaRatih = CreateStoryPropItem(
+            "Item_BonekaIbuRatih", "boneka_ibu_ratih", "Boneka dari Ibu Ratih",
+            "Ini Boneka dari Ibu Ratih! Aku harus segera menemui Ratih dan menyadarkannya!",
+            villageCenter + new Vector3(2.5f, 0f, 22.0f), desaT, questRoot.transform,
+            PrimitiveType.Capsule, new Vector3(0.28f, 0.36f, 0.28f), new Color(0.88f, 0.65f, 0.78f),
+            new Color(0.65f, 0.85f, 1.0f), true
+        );
+
+        storyCollectibleManager.RegisterRegularItem(itemCincin);
+        storyCollectibleManager.RegisterRegularItem(itemObat);
+        storyCollectibleManager.RegisterRegularItem(itemSepeda);
+        storyCollectibleManager.RegisterRegularItem(itemSurat);
+        storyCollectibleManager.RegisterFinalLockedItem(itemBonekaRatih);
+
+        storyCollectibleManager.onAnyItemCollected.RemoveListener(OnAnyStoryItemCollected);
+        storyCollectibleManager.onAnyItemCollected.AddListener(OnAnyStoryItemCollected);
+
+        storyCollectibleManager.onAllRegularItemsCollected.RemoveListener(OnAllFourVillageItemsCollected);
+        storyCollectibleManager.onAllRegularItemsCollected.AddListener(OnAllFourVillageItemsCollected);
+
+        storyCollectibleManager.onFinalObjectCollected.RemoveListener(OnRatihDollCollected);
+        storyCollectibleManager.onFinalObjectCollected.AddListener(OnRatihDollCollected);
+
+        ShowObjective("[!] Bantu 4 warga desa & kumpulkan barang mereka (0/4)");
+    }
+
+    private NPCWandererDialogue SpawnVillageQuestNPC(
+        string objName, string speakerName, Vector3 pos, Terrain desaT, Transform parent, Color tint,
+        string speech, string choiceA, string replyA, string choiceB, string replyB)
+    {
+        if (villageStoryNPC == null) return null;
+
+        if (desaT != null) pos.y = desaT.SampleHeight(pos) + desaT.transform.position.y;
+        GameObject clone = Instantiate(villageStoryNPC.gameObject, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
+        clone.name = objName;
+        clone.SetActive(true);
+
+        Renderer[] rends = clone.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i].material != null && rends[i].material.HasProperty("_Color"))
+            {
+                rends[i].material.color = tint;
+            }
+        }
+
+        NPCWandererDialogue npc = clone.GetComponent<NPCWandererDialogue>();
+        if (npc != null)
+        {
+            ApplyVillageCharacterScaleAndAnimator(npc, MeasurePakBayuHeight());
+            npc.stayInPlace = true;
+            npc.useCutsceneDialogueSystem = true;
+            npc.disableDialogueModal = true;
+            npc.lookAtPlayerWhileTalking = true;
+            npc.triggerOnProximity = true;
+            npc.triggerOnTouch = true;
+            npc.triggerOnClick = true;
+            npc.triggerDistance = 3.0f;
+            npc.dialogueCooldown = 6f;
+            npc.playerTransform = playerTransform;
+            npc.onDialogueStart = new UnityEngine.Events.UnityEvent();
+            npc.onDialogueEnd = new UnityEngine.Events.UnityEvent();
+            npc.dialogues = new List<NPCWandererDialogue.DialogueLine>
+            {
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = speakerName,
+                    speechText = speech,
+                    hasChoices = true,
+                    choiceAText = choiceA,
+                    choiceAReply = replyA,
+                    choiceBText = choiceB,
+                    choiceBReply = replyB
+                }
+            };
+            villageQuestNPCs.Add(npc);
+        }
+        return npc;
+    }
+
+    private void SetNPCGratefulDialogue(NPCWandererDialogue npc, string speakerName, string gratefulLine)
+    {
+        if (npc == null) return;
+        npc.dialogues = new List<NPCWandererDialogue.DialogueLine>
+        {
+            new NPCWandererDialogue.DialogueLine
+            {
+                speakerName = speakerName,
+                speechText = gratefulLine,
+                hasChoices = true,
+                choiceAText = "Sama-sama, semoga tenang ya.",
+                choiceAReply = "Terima kasih, Nak Anwar...",
+                choiceBText = "Saya lanjut membantu warga yang lain dulu.",
+                choiceBReply = "Hati-hati di desa ini, Nak..."
+            }
+        };
+    }
+
+    private StoryCollectibleItem CreateStoryPropItem(
+        string objName, string id, string displayName, string monologue,
+        Vector3 pos, Terrain desaT, Transform parent,
+        PrimitiveType shape, Vector3 scale, Color matColor, Color beaconColor, bool isFinalLocked)
+    {
+        if (desaT != null) pos.y = desaT.SampleHeight(pos) + desaT.transform.position.y + scale.y * 0.5f + 0.15f;
+
+        GameObject go = GameObject.CreatePrimitive(shape);
+        go.name = objName;
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.transform.localScale = scale;
+
+        Collider col = go.GetComponent<Collider>();
+        if (col != null) col.isTrigger = true;
+
+        Renderer r = go.GetComponent<Renderer>();
+        if (r != null)
+        {
+            Shader sh = Shader.Find("Standard") ?? Shader.Find("Diffuse");
+            Material mat = new Material(sh);
+            mat.color = matColor;
+            r.sharedMaterial = mat;
+        }
+
+        StoryCollectibleItem item = go.AddComponent<StoryCollectibleItem>();
+        item.itemId = id;
+        item.displayName = displayName;
+        item.pickupMonologue = monologue;
+        item.isFinalLockedObject = isFinalLocked;
+        item.isUsableObject = isFinalLocked;
+        item.autoPickupOnProximity = true;
+        item.interactDistance = 2.5f;
+        item.beaconColor = beaconColor;
+        return item;
+    }
+
+    private void OnAnyStoryItemCollected(StoryCollectibleItem item)
+    {
+        if (item == null || storyCollectibleManager == null) return;
+
+        if (!string.IsNullOrEmpty(item.pickupMonologue))
+        {
+            ShowMonologueAuto(item.pickupMonologue, 4.2f);
+        }
+
+        if (!item.isFinalLockedObject)
+        {
+            int done = storyCollectibleManager.GetCollectedRegularCount();
+            int total = storyCollectibleManager.regularItems.Count;
+            if (done < total)
+            {
+                ShowObjective($"[!] Bantu 4 warga desa & kumpulkan barang mereka ({done}/{total})");
+            }
+        }
+    }
+
+    private void OnAllFourVillageItemsCollected()
+    {
+        StartCoroutine(PlayDukunPersuadeRatihVisionSequence());
+    }
+
+    /// <summary>
+    /// Fase 3B: Adegan kilas balik (Vision) saat Ratih dibujuk Sang Dukun membakar hutan
+    /// dengan imbalan akan bertemu ibunya -> lalu membuka `isObjectUnlocked = true` (Boneka Ibu Ratih)
+    /// dan memulai fase Ratih (Marah) mengejar Anwar!
+    /// </summary>
+    private IEnumerator PlayDukunPersuadeRatihVisionSequence()
+    {
+        SetPlayerMovementActive(false);
+
+        if (fadeBlackPanel != null)
+        {
+            fadeBlackPanel.gameObject.SetActive(true);
+            float t = 0f;
+            while (t < 0.7f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Clamp01(t / 0.7f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 1f;
+        }
+
+        ShowMonologue("Kepalaku berdenyut lagi... Penglihatan apa ini?!");
+        yield return new WaitForSeconds(1.8f);
+
+        ShowMonologue("[Sang Dukun]\n\"Nyalakan saja api kecil di tepi hutan itu, Nak Ratih... Jika kau melakukannya, Mbah janji akan mempertemukanmu kembali dengan ibumu...\"");
+        yield return new WaitForSeconds(4.2f);
+
+        ShowMonologue("[Ratih]\n\"Sungguh, Mbah...? Ratih kangen sekali sama Ibu... Ratih cuma mau ketemu Ibu lagi...\"");
+        yield return new WaitForSeconds(3.6f);
+
+        ShowMonologue("[Anwar]\n\"Jadi selama ini... Ratih ditipu Dukun itu dengan janji bertemu ibunya! Aku harus menemukan Boneka dari Ibu Ratih sekarang!\"");
+        yield return new WaitForSeconds(3.4f);
+
+        HideMonologue();
+
+        // Buka item akhir via flag generik isObjectUnlocked = true!
+        if (storyCollectibleManager != null)
+        {
+            storyCollectibleManager.UnlockFinalObject();
+        }
+
+        if (fadeBlackPanel != null)
+        {
+            float t = 0f;
+            while (t < 0.65f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Lerp(1f, 0f, t / 0.65f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 0f;
+            fadeBlackPanel.gameObject.SetActive(false);
+        }
+
+        SetPlayerMovementActive(true);
+        ShowObjective("[!] Cari Boneka dari Ibu Ratih sambil hindari Ratih yang marah!");
+        ShowMonologueAuto("Awas! Ratih merasakan keberadaanku—dia mengejar! Cepat cari Boneka Ibunya!", 4.5f);
+
+        // Mulai fase Ratih (Marah) mengejar Anwar
+        StartCoroutine(RatihAngryChaseRoutine());
+    }
+
+    private void OnRatihDollCollected()
+    {
+        ShowObjective("[!] Dekati Ratih & serahkan Boneka Ibunya untuk menyadarkannya!");
+        ShowMonologueAuto("Boneka Ibu Ratih sudah di tanganku! Aku harus mendekati Ratih dan menyadarkannya!", 4.5f);
+    }
+
+    /// <summary>
+    /// Fase 3C: Ratih dalam wujud marah mengejar Anwar di desa sampai Anwar membawa Boneka Ibu Ratih
+    /// dan mendekatinya untuk memicu Cutscene Penyadaran & Pengampunan Semua Warga.
+    /// </summary>
+    private IEnumerator RatihAngryChaseRoutine()
+    {
+        if (isRatihChasing || hasCompletedRatihEnding) yield break;
+        isRatihChasing = true;
+
+        GameObject ratihObj = FindGameObjectIncludingInactive("Ghost girl");
+        if (ratihObj == null || playerTransform == null)
+        {
+            isRatihChasing = false;
+            yield break;
+        }
+
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+        Vector3 spawnPos = playerTransform.position - playerTransform.forward * 14f;
+        if (desaT != null) spawnPos.y = desaT.SampleHeight(spawnPos) + desaT.transform.position.y;
+        ratihObj.transform.position = spawnPos;
+        ratihObj.SetActive(true);
+
+        float scareCooldown = 0f;
+
+        while (isRatihChasing && !hasCompletedRatihEnding && ratihObj != null && playerTransform != null)
+        {
+            if (scareCooldown > 0f) scareCooldown -= Time.deltaTime;
+
+            Vector3 toPlayer = playerTransform.position - ratihObj.transform.position;
+            toPlayer.y = 0f;
+            float dist = toPlayer.magnitude;
+
+            if (dist > 0.2f)
+            {
+                Vector3 dir = toPlayer.normalized;
+                Vector3 nextPos = ratihObj.transform.position + dir * (ratihChaseSpeed * Time.deltaTime);
+                if (desaT != null) nextPos.y = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
+                ratihObj.transform.position = nextPos;
+                ratihObj.transform.rotation = Quaternion.Slerp(ratihObj.transform.rotation, Quaternion.LookRotation(dir, Vector3.up), Time.deltaTime * 6f);
+            }
+
+            bool hasDoll = storyCollectibleManager != null && storyCollectibleManager.hasFinalUsableObject;
+
+            if (hasDoll && dist <= 3.2f)
+            {
+                // Anwar menyerahkan Boneka Ibu Ratih -> Picu Klimaks Penyadaran & Kedatangan Semua Warga!
+                isRatihChasing = false;
+                StartCoroutine(PlayRatihForgivenessEndingSequence(ratihObj));
+                yield break;
+            }
+            else if (!hasDoll && dist <= 1.75f && scareCooldown <= 0f)
+            {
+                // Terkena kejaran sebelum dapat boneka: sentakan kaget + Ratih mundur sedikit agar player tetap bisa lari
+                scareCooldown = 3.5f;
+                if (cliffChildScareSfx != null && audioSource != null) audioSource.PlayOneShot(cliffChildScareSfx, 0.8f);
+                StartCoroutine(DoLightningFlash());
+                ShowMonologueAuto("Aargh! Ratih terlalu dekat—aku harus cepat temukan Boneka Ibunya!", 3.0f);
+
+                Vector3 pushBack = ratihObj.transform.position - toPlayer.normalized * 6.5f;
+                if (desaT != null) pushBack.y = desaT.SampleHeight(pushBack) + desaT.transform.position.y;
+                ratihObj.transform.position = pushBack;
+            }
+
+            yield return null;
+        }
+    }
+
+    /// <summary>
+    /// BAGIAN 4: Klimaks Penyadaran Ratih dengan dialog Anwar + Kedatangan Semua Warga Desa Sei Gambut
+    /// yang memberi tahu bahwa Ratih sudah dimaafkan, membebaskan Ratih & warga dari tumbal Sang Dukun.
+    /// </summary>
+    private IEnumerator PlayRatihForgivenessEndingSequence(GameObject ratihObj)
+    {
+        if (hasCompletedRatihEnding) yield break;
+        hasCompletedRatihEnding = true;
+
+        SetPlayerMovementActive(false);
+
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+
+        // Arahkan Ratih & Anwar saling berhadapan dengan jarak nyaman
+        if (ratihObj != null && playerTransform != null)
+        {
+            Vector3 dirToRatih = ratihObj.transform.position - playerTransform.position;
+            dirToRatih.y = 0f;
+            if (dirToRatih.sqrMagnitude < 0.01f) dirToRatih = playerTransform.forward;
+            dirToRatih.Normalize();
+
+            Vector3 calmPos = playerTransform.position + dirToRatih * 2.6f;
+            if (desaT != null) calmPos.y = desaT.SampleHeight(calmPos) + desaT.transform.position.y;
+            ratihObj.transform.position = calmPos;
+            ratihObj.transform.rotation = Quaternion.LookRotation(-dirToRatih, Vector3.up);
+            playerTransform.rotation = Quaternion.LookRotation(dirToRatih, Vector3.up);
+        }
+
+        // 1. Dialog Anwar menyadarkan Ratih sambil menyerahkan Boneka Ibunya
+        ShowMonologue("[Anwar]\n\"Ratih, berhenti! Lihat ini... aku membawa Boneka dari ibumu.\"");
+        yield return new WaitForSeconds(3.4f);
+
+        ShowMonologue("[Anwar]\n\"Kebakaran itu bukan salahmu, Ratih! Kamu cuma ditipu oleh Dukun jahat itu dengan janji palsu... Jangan menyalahkan dirimu lagi.\"");
+        yield return new WaitForSeconds(4.2f);
+
+        // 2. Kumpulkan seluruh warga Desa Sei Gambut datang mengelilingi Ratih!
+        List<Transform> allVillagers = new List<Transform>();
+        if (villageStoryNPC != null) allVillagers.Add(villageStoryNPC.transform);
+        if (villageHeadNPC != null) allVillagers.Add(villageHeadNPC.transform);
+        for (int i = 0; i < villageQuestNPCs.Count; i++)
+        {
+            if (villageQuestNPCs[i] != null) allVillagers.Add(villageQuestNPCs[i].transform);
+        }
+
+        if (ratihObj != null && allVillagers.Count > 0)
+        {
+            Vector3 center = ratihObj.transform.position;
+            for (int i = 0; i < allVillagers.Count; i++)
+            {
+                float angle = Mathf.Lerp(-110f, 110f, allVillagers.Count > 1 ? (float)i / (allVillagers.Count - 1) : 0.5f);
+                Vector3 dirFromRatih = Quaternion.Euler(0f, angle, 0f) * (-ratihObj.transform.forward);
+                Vector3 vPos = center + dirFromRatih * 3.4f;
+                if (desaT != null) vPos.y = desaT.SampleHeight(vPos) + desaT.transform.position.y;
+                allVillagers[i].gameObject.SetActive(true);
+                allVillagers[i].position = vPos;
+                Vector3 lookDir = center - vPos;
+                lookDir.y = 0f;
+                if (lookDir.sqrMagnitude > 0.01f) allVillagers[i].rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+            }
+        }
+
+        // 3. Dialog pengampunan dari Pak Kepala Desa & seluruh warga desa
+        ShowMonologue("[Pak Kepala Desa & Warga Desa]\n\"Ratih, Nak... kami semua sudah datang. Kami tidak pernah membencimu ataupun menyalahkanmu.\"");
+        yield return new WaitForSeconds(4.2f);
+
+        ShowMonologue("[Warga Desa Sei Gambut]\n\"Kamu hanyalah korban, Nak... Kami semua sudah memaafkanmu. Beristirahatlah dengan tenang bersama ibumu.\"");
+        yield return new WaitForSeconds(4.2f);
+
+        ShowMonologue("[Ratih]\n\"Terima kasih, Kak Anwar... Terima kasih semuanya... Ratih sudah tidak takut dan tidak merasa bersalah lagi...\"");
+        yield return new WaitForSeconds(4.0f);
+
+        // 4. Transisi hangat selesai desa (siap disambungkan ke Tahap 4: Epilog Ruangan Ritual!)
+        if (fadeBlackPanel != null)
+        {
+            fadeBlackPanel.gameObject.SetActive(true);
+            float t = 0f;
+            while (t < 1.5f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Clamp01(t / 1.5f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 1f;
+        }
+
+        ShowObjective("[✓] Warga Desa Sei Gambut & Ratih telah terbebas!");
+        ShowMonologue("Kabut di desa ini perlahan menghilang... Saatnya kembali ke dunia nyata.");
+        yield return new WaitForSeconds(3.5f);
+        HideMonologue();
     }
 
     private GameObject FindGameObjectIncludingInactive(string targetName)
@@ -3124,11 +4492,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         cachedHutanObjects.Remove(kunti3D);
-        if (!cachedDesaObjects.Contains(kunti3D))
-        {
-            cachedDesaObjects.Add(kunti3D);
-        }
-        kunti3D.SetActive(!currentZoneIsHutan);
+        cachedDesaObjects.Remove(kunti3D);
+        // Sementara diparkir & dinonaktifkan terlebih dahulu — nantinya menjadi Ratih (Marah) yang mengejar Anwar
+        // SETELAH 4 barang warga terkumpul dan SEBELUM Anwar mendapatkan item ke-5 (Boneka Ibu Ratih).
+        kunti3D.SetActive(false);
     }
 
     public EventStartStopTrigger EnsureIntersectionWeepingEvent()
@@ -4964,20 +6331,51 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         if (partnerTongDestination != null) pts.Add(partnerTongDestination.position);
-        if (pts.Count < 2) return;
-
-        Gizmos.color = waypointGizmoColor;
-        for (int i = 0; i < pts.Count; i++)
+        if (pts.Count >= 2)
         {
-            Vector3 p = pts[i] + Vector3.up * 0.5f;
-            bool isEndpoint = (i == 0 || i == pts.Count - 1);
-            Gizmos.color = isEndpoint ? new Color(1f, 0.85f, 0.15f, 0.95f) : waypointGizmoColor;
-            Gizmos.DrawSphere(p, isEndpoint ? 0.38f : 0.30f);
-            if (i + 1 < pts.Count)
+            Gizmos.color = waypointGizmoColor;
+            for (int i = 0; i < pts.Count; i++)
             {
-                Vector3 next = pts[i + 1] + Vector3.up * 0.5f;
-                Gizmos.color = waypointGizmoColor;
-                Gizmos.DrawLine(p, next);
+                Vector3 p = pts[i] + Vector3.up * 0.5f;
+                bool isEndpoint = (i == 0 || i == pts.Count - 1);
+                Gizmos.color = isEndpoint ? new Color(1f, 0.85f, 0.15f, 0.95f) : waypointGizmoColor;
+                Gizmos.DrawSphere(p, isEndpoint ? 0.38f : 0.30f);
+                if (i + 1 < pts.Count)
+                {
+                    Vector3 next = pts[i + 1] + Vector3.up * 0.5f;
+                    Gizmos.color = waypointGizmoColor;
+                    Gizmos.DrawLine(p, next);
+                }
+            }
+        }
+
+        // Gambar juga Gizmos jalur Waypoints_Petani_Ke_KepalaDesa (Hijau Zamrud)
+        List<Vector3> farmerPts = new List<Vector3>();
+        if (villageStoryNPC != null) farmerPts.Add(villageStoryNPC.transform.position);
+        if (farmerEscortWaypoints != null)
+        {
+            for (int i = 0; i < farmerEscortWaypoints.Count; i++)
+            {
+                if (farmerEscortWaypoints[i] != null) farmerPts.Add(farmerEscortWaypoints[i].position);
+            }
+        }
+        if (villageHeadNPC != null) farmerPts.Add(villageHeadNPC.transform.position);
+
+        if (farmerPts.Count >= 2)
+        {
+            Color farmerLineColor = new Color(0.25f, 0.95f, 0.45f, 0.95f);
+            for (int i = 0; i < farmerPts.Count; i++)
+            {
+                Vector3 p = farmerPts[i] + Vector3.up * 0.5f;
+                bool isEndpoint = (i == 0 || i == farmerPts.Count - 1);
+                Gizmos.color = isEndpoint ? new Color(1f, 0.85f, 0.15f, 0.95f) : farmerLineColor;
+                Gizmos.DrawSphere(p, isEndpoint ? 0.36f : 0.28f);
+                if (i + 1 < farmerPts.Count)
+                {
+                    Vector3 next = farmerPts[i + 1] + Vector3.up * 0.5f;
+                    Gizmos.color = farmerLineColor;
+                    Gizmos.DrawLine(p, next);
+                }
             }
         }
     }
