@@ -114,7 +114,7 @@ public class EventStartStopTrigger : MonoBehaviour
     [Tooltip(
         "Jika aktif, Start Message menggunakan typing effect."
     )]
-    public bool useTyping = true;
+    public bool useTyping = false;
 
     [Tooltip(
         "Kecepatan typing text."
@@ -584,28 +584,22 @@ public class EventStartStopTrigger : MonoBehaviour
         }
 
 
-        // -----------------------------------------------------
-        // TYPING
-        // -----------------------------------------------------
-
-        if (useTyping)
+        if (eventText != null)
         {
-            eventText.text = "";
-
             string localizedStartMessage = LocalizationManager.Get(startMessage);
-            foreach (char c in localizedStartMessage)
+            if (useTyping && typingSpeed > 0f)
             {
-                eventText.text += c;
-
-                yield return new WaitForSeconds(
-                    typingSpeed
-                );
+                eventText.text = "";
+                foreach (char c in localizedStartMessage)
+                {
+                    eventText.text += c;
+                    yield return new WaitForSeconds(typingSpeed);
+                }
             }
-        }
-        else
-        {
-            eventText.text =
-                LocalizationManager.Get(startMessage);
+            else
+            {
+                eventText.text = localizedStartMessage;
+            }
         }
 
 

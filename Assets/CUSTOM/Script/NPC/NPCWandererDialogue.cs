@@ -48,6 +48,8 @@ public class NPCWandererDialogue : MonoBehaviour
     [Header("=== MODE WARGA DESA ===")]
     [Tooltip("Centang jika ingin NPC berdiri diam di posisinya. Kosongkan jika ingin NPC berjalan santai di sekitar area.")]
     public bool stayInPlace = false;
+    [Tooltip("Jangan tarik Y ke terrain saat Start (berguna untuk NPC yang duduk di atas gubuk/kursi)")]
+    public bool skipSnapToGround = false;
 
     [Header("=== RANDOM WANDER (Jika useWaypoints = False) ===")]
     [Tooltip("Radius area jalan santai di sekitar titik awal.")]
@@ -70,8 +72,12 @@ public class NPCWandererDialogue : MonoBehaviour
     public string walkBoolParameter = "Walk";
 
     [Header("=== MODAL / SUBTITLE TANPA MODAL ===")]
-    [Tooltip("Jika aktif, dialog NPC dijalankan lewat GlobalCutsceneController (typewriter bergantian + box pilihan 100% sama dengan dialog HT Komandan Pos).")]
+    [Tooltip("Jika aktif, dialog NPC dijalankan lewat GlobalCutsceneController (box pilihan 100% sama dengan dialog HT Komandan Pos).")]
     public bool useCutsceneDialogueSystem = true;
+    [Tooltip("Aktifkan efek mengetik (typewriter) pada dialog NPC. Default nonaktif agar teks langsung tampil penuh.")]
+    public bool enableTypingEffect = false;
+    [Tooltip("Kecepatan efek mengetik per karakter (detik), hanya dipakai jika Enable Typing Effect aktif.")]
+    public float typingSpeed = 0.03f;
 
     [Tooltip("Centang agar kotak modal tidak muncul (HANYA TEKS SAJA: Warga Desa warna Kuning Jeruk, Player warna Putih).")]
     public bool disableDialogueModal = true;
@@ -353,7 +359,10 @@ public class NPCWandererDialogue : MonoBehaviour
             }
         }
 
-        SnapToGround();
+        if (!skipSnapToGround)
+        {
+            SnapToGround();
+        }
         initialSpawnPosition = transform.position;
 
         EnsureWargaDialogues();
@@ -389,7 +398,7 @@ public class NPCWandererDialogue : MonoBehaviour
         else if (stayInPlace)
         {
             StopMoving();
-            if (distToPlayer <= stopNearPlayerDistance) FacePlayer();
+            if (lookAtPlayerWhileTalking && !skipSnapToGround && distToPlayer <= stopNearPlayerDistance) FacePlayer();
         }
         else
         {
@@ -660,13 +669,27 @@ public class NPCWandererDialogue : MonoBehaviour
     #region Interaction & Dialogue Logic
     void FacePlayer()
     {
-        if (playerTransform == null) return;
-        Vector3 dir = playerTransform.position - transform.position;
-        dir.y = 0;
+        Transform target = playerTransform != null ? playerTransform : (Camera.main != null ? Camera.main.transform : null);
+        if (target == null) return;
+        Vector3 dir = target.position - transform.position;
+        dir.y = 0f;
         if (dir.sqrMagnitude > 0.01f)
         {
             Quaternion rot = Quaternion.LookRotation(dir);
-            transform.rotation = Quaternion.Slerp(transform.rotation, rot, lookAtTurnSpeed * Time.deltaTime);
+            transform.rotation = Quaternion.Slerp(transform.rotation, rot, Mathf.Max(lookAtTurnSpeed, 8f) * Time.unscaledDeltaTime);
+        }
+    }
+
+    void FacePlayerImmediate()
+    {
+        if (playerTransform == null) FindPlayerReference();
+        Transform target = playerTransform != null ? playerTransform : (Camera.main != null ? Camera.main.transform : null);
+        if (target == null) return;
+        Vector3 dir = target.position - transform.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude > 0.01f)
+        {
+            transform.rotation = Quaternion.LookRotation(dir);
         }
     }
 
@@ -691,6 +714,12 @@ public class NPCWandererDialogue : MonoBehaviour
         {
             agent.isStopped = true;
             agent.velocity = Vector3.zero;
+        }
+
+        // Langsung hadapkan NPC ke Player / Anwar begitu dialog dimulai
+        if (lookAtPlayerWhileTalking)
+        {
+            FacePlayerImmediate();
         }
 
         // Gunakan sistem GlobalCutsceneController agar ritme typewriter & box pilihan 100% sama dengan dialog HT Komandan Pos
@@ -1151,16 +1180,10 @@ public class NPCWandererDialogue : MonoBehaviour
 
     void UpdateTalkingState()
     {
-        // Face Player horizontally
-        if (lookAtPlayerWhileTalking && playerTransform != null)
+        // Face Player horizontally (tetap aktif meski Time.timeScale == 0 saat cutscene dialog)
+        if (lookAtPlayerWhileTalking)
         {
-            Vector3 lookDirection = playerTransform.position - transform.position;
-            lookDirection.y = 0f;
-            if (lookDirection.sqrMagnitude > 0.01f)
-            {
-                Quaternion targetRot = Quaternion.LookRotation(lookDirection);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, lookAtTurnSpeed * Time.deltaTime);
-            }
+            FacePlayer();
         }
 
         // Jika memakai GlobalCutsceneController, seluruh alur typewriter & tombol pilihan dikelola penuh oleh GlobalCutsceneController
@@ -1263,6 +1286,12 @@ public class NPCWandererDialogue : MonoBehaviour
         {
             agent.isStopped = true;
             agent.velocity = Vector3.zero;
+        }
+
+        // Langsung hadapkan NPC ke Player / Anwar begitu dialog dimulai
+        if (lookAtPlayerWhileTalking)
+        {
+            FacePlayerImmediate();
         }
 
         onDialogueEnd?.Invoke();
@@ -1422,7 +1451,8 @@ public class NPCWandererDialogue : MonoBehaviour
         npcCutsceneController.useSeatedCameraHeight = false;
         npcCutsceneController.restoreCameraAfterCutscene = false;
         npcCutsceneController.useFade = false;
-        npcCutsceneController.defaultTypingSpeed = 0.03f;
+        npcCutsceneController.enableTypingEffect = enableTypingEffect;
+        npcCutsceneController.defaultTypingSpeed = typingSpeed;
         npcCutsceneController.npcTextColor = npcTextColor;
         npcCutsceneController.playerTextColor = playerTextColor;
 
@@ -1444,7 +1474,7 @@ public class NPCWandererDialogue : MonoBehaviour
                 audioVolume = 1f,
                 message = $"[{speaker}]\n\"{speech}\"",
                 isNpcSpeaker = true,
-                typingSpeed = 0.03f,
+                typingSpeed = typingSpeed,
                 hasChoices = true,
                 isChoiceReplyNpc = true,
                 clearText = isLast

@@ -120,6 +120,9 @@ public class GlobalCutsceneController : MonoBehaviour
 
     [Header("TEXT")]
 
+    [Tooltip("Jika nonaktif (default), teks dialog langsung tampil penuh tanpa efek typing.")]
+    public bool enableTypingEffect = false;
+
     [Tooltip(
         "Typing speed default jika Step tidak memiliki speed sendiri."
     )]
@@ -1475,6 +1478,14 @@ public class GlobalCutsceneController : MonoBehaviour
             }
         }
 
+        // Jika efek typing nonaktif atau kecepatan <= 0, tampilkan seluruh kalimat seketika
+        if (skipRequested) yield break;
+        if (!enableTypingEffect || typingSpeed <= 0f)
+        {
+            cutsceneText.text = headerPrefix + bodyToType;
+            yield break;
+        }
+
         float typingElapsed = 0f;
         foreach (char c in bodyToType)
         {
@@ -1487,7 +1498,6 @@ public class GlobalCutsceneController : MonoBehaviour
                 if (skipRequested) yield break;
                 if (tapToAdvanceDialogue && typingElapsed > 0.14f && IsDialogueAdvanceTap())
                 {
-                    // Tap saat masih mengetik -> tampilkan seluruh kalimat seketika
                     cutsceneText.text = headerPrefix + bodyToType;
                     yield break;
                 }

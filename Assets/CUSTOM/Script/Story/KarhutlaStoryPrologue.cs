@@ -797,6 +797,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         else
         {
             ApplyDayVillageLightingRuntime();
+            if (Application.isPlaying && !hasTalkedToVillageNPC)
+            {
+                ApplyFarmerSittingIdlePose();
+            }
         }
     }
 
@@ -1108,9 +1112,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         if (villageStoryNPC == null) return;
 
-        // Konfigurasi Petani agar berdiri/berjalan santai menunggu Anwar, lalu memakai sistem cutscene dialog
+        // Konfigurasi Petani agar duduk santai di atas Gubuk_Sawah_Petani menunggu Anwar, lalu memakai sistem cutscene dialog
         villageStoryNPC.useCutsceneDialogueSystem = true;
         villageStoryNPC.disableDialogueModal = true;
+        villageStoryNPC.stayInPlace = true;
+        villageStoryNPC.skipSnapToGround = true;
         villageStoryNPC.lookAtPlayerWhileTalking = true;
         villageStoryNPC.sequenceMode = NPCWandererDialogue.DialogueSequence.Sequential;
         if (villageStoryNPC.playerTransform == null && playerTransform != null)
@@ -1118,9 +1124,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             villageStoryNPC.playerTransform = playerTransform;
         }
 
-        // Samakan tinggi Petani dengan Pak Bayu & pastikan Animator berjalan aktif (seperti Pak Bayu)
+        // Samakan tinggi Petani dengan Pak Bayu & pastikan Animator aktif,
+        // TANPA mengubah posisi/rotasi Petani yang sudah diatur user di dalam gubuk!
         float pakBayuHeight = MeasurePakBayuHeight();
-        ApplyVillageCharacterScaleAndAnimator(villageStoryNPC, pakBayuHeight);
+        ApplyVillageCharacterScaleAndAnimator(villageStoryNPC, pakBayuHeight, false);
+
+        // Aktifkan animasi Sitting Idle pada Petani di posisinya saat ini
+        ApplyFarmerSittingIdlePose();
 
         // Dialog Kanonikal Petani — Anwar HANYA menjawab 1 jawaban (hasChoices = false -> 1 tombol saja!)
         villageStoryNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>
@@ -1184,7 +1194,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         return Mathf.Clamp(villageNPCFallbackHeight, 1.4f, 2.3f);
     }
 
-    private void ApplyVillageCharacterScaleAndAnimator(NPCWandererDialogue npc, float targetHeight)
+    private void ApplyVillageCharacterScaleAndAnimator(NPCWandererDialogue npc, float targetHeight, bool groundToTerrain = true)
     {
         if (npc == null) return;
 
@@ -1207,6 +1217,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             npc.animator = anim;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             anim.applyRootMotion = false;
+            SetAnimatorBoolSafe(anim, "Sit", false);
         }
 
         // Ukur tinggi aktual NPC saat ini dan samakan persis dengan tinggi Pak Bayu
@@ -1224,17 +1235,156 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 npc.transform.localScale *= ratio;
             }
 
-            // Grounding kaki agar tetap pas di permukaan Terrain_Desa
-            Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
-            if (desaT != null)
+            // Grounding kaki agar tetap pas di permukaan Terrain_Desa (kecuali NPC yang posisinya di-set manual di atas gubuk)
+            if (groundToTerrain)
             {
-                Vector3 p = npc.transform.position;
-                p.y = desaT.SampleHeight(p) + desaT.transform.position.y;
-                npc.transform.position = p;
+                Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+                if (desaT != null)
+                {
+                    Vector3 p = npc.transform.position;
+                    p.y = desaT.SampleHeight(p) + desaT.transform.position.y;
+                    npc.transform.position = p;
+                }
             }
 
             if (!wasActive) npc.gameObject.SetActive(false);
         }
+    }
+
+    private static void SetAnimatorBoolSafe(Animator anim, string paramName, bool value)
+    {
+        if (anim == null || string.IsNullOrEmpty(paramName)) return;
+        AnimatorControllerParameter[] parameters = anim.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].type == AnimatorControllerParameterType.Bool && parameters[i].name == paramName)
+            {
+                anim.SetBool(paramName, value);
+                return;
+            }
+        }
+    }
+
+    private void ApplyFarmerSittingIdlePose()
+    {
+        GameObject farmerObj = villageStoryNPC != null
+            ? villageStoryNPC.gameObject
+            : FindGameObjectIncludingInactive("NPC_Interactive_Character");
+        if (farmerObj == null) return;
+
+        // Pastikan NavMeshAgent & NPCWandererDialogue tidak menarik Petani kembali ke tanah
+        UnityEngine.AI.NavMeshAgent navAgent = farmerObj.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (navAgent != null && navAgent.enabled)
+        {
+            navAgent.enabled = false;
+        }
+        if (villageStoryNPC != null)
+        {
+            villageStoryNPC.stayInPlace = true;
+            villageStoryNPC.skipSnapToGround = true;
+            villageStoryNPC.lookAtPlayerWhileTalking = true;
+        }
+
+        // Cari gubuk terdekat di sekitar Petani (misal salinan Gubuk_Sawah_Petani yang disediakan user)
+        // TANPA mengubah posisi gubuk sama sekali; dudukkan Petani tepat di atas papan lantainya!
+        Transform nearestGubuk = FindNearestGubukNear(farmerObj.transform.position, 25f);
+        if (nearestGubuk != null)
+        {
+            bool gubukWasActive = nearestGubuk.gameObject.activeSelf;
+            if (!gubukWasActive) nearestGubuk.gameObject.SetActive(true);
+
+            // Hitung tinggi permukaan atas papan lantai gubuk (Lantai_Bambu_Panggung)
+            float floorTopY = nearestGubuk.position.y + 0.71f;
+            Transform lantai = FindDeepChild(nearestGubuk, "Lantai_Bambu_Panggung");
+            if (lantai != null)
+            {
+                Renderer lantaiRend = lantai.GetComponent<Renderer>();
+                if (lantaiRend != null && lantaiRend.bounds.size.y > 0.01f)
+                {
+                    floorTopY = lantaiRend.bounds.max.y;
+                }
+                else
+                {
+                    floorTopY = lantai.position.y + (lantai.lossyScale.y * 0.5f);
+                }
+            }
+
+            Vector3 seatPos = lantai != null ? lantai.position : nearestGubuk.position;
+            Vector3 gubukForward = nearestGubuk.forward;
+            gubukForward.y = 0f;
+            if (gubukForward.sqrMagnitude < 0.001f) gubukForward = farmerObj.transform.forward;
+            gubukForward.Normalize();
+
+            // Jika gubuk memiliki Bangku_Istirahat_Petani, dudukkan Petani tepat di bangku menghadap depan gubuk
+            Transform bangku = FindDeepChild(nearestGubuk, "Bangku_Istirahat_Petani");
+            if (bangku != null)
+            {
+                seatPos = bangku.position + gubukForward * 0.14f;
+            }
+
+            seatPos.y = floorTopY;
+            farmerObj.transform.position = seatPos;
+            farmerObj.transform.rotation = Quaternion.LookRotation(gubukForward, Vector3.up);
+
+            if (!gubukWasActive) nearestGubuk.gameObject.SetActive(false);
+        }
+
+        Animator farmerAnim = (villageStoryNPC != null && villageStoryNPC.animator != null)
+            ? villageStoryNPC.animator
+            : farmerObj.GetComponentInChildren<Animator>(true);
+        if (farmerAnim != null)
+        {
+            farmerAnim.enabled = true;
+            farmerAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            farmerAnim.applyRootMotion = false;
+            SetAnimatorBoolSafe(farmerAnim, "Walk", false);
+            SetAnimatorBoolSafe(farmerAnim, "Sit", true);
+            if (farmerObj.activeInHierarchy)
+            {
+                farmerAnim.Play("SittingIdle", 0, 0f);
+            }
+        }
+    }
+
+    private Transform FindNearestGubukNear(Vector3 origin, float maxDistance)
+    {
+        Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Transform best = null;
+        float bestDistSqr = maxDistance * maxDistance;
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform t = allTransforms[i];
+            if (t == null) continue;
+            string n = t.name;
+            if (string.IsNullOrEmpty(n)) continue;
+            // Cocokkan objek induk gubuk (bukan child seperti Lentera_Gubuk)
+            if (n.IndexOf("Gubuk", System.StringComparison.OrdinalIgnoreCase) >= 0
+                && n.IndexOf("Lentera", System.StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                Vector3 d = t.position - origin;
+                d.y = 0f;
+                float sqr = d.sqrMagnitude;
+                if (sqr < bestDistSqr)
+                {
+                    bestDistSqr = sqr;
+                    best = t;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static Transform FindDeepChild(Transform parent, string childName)
+    {
+        if (parent == null) return null;
+        Transform direct = parent.Find(childName);
+        if (direct != null) return direct;
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            Transform found = FindDeepChild(parent.GetChild(i), childName);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private void EnsureFarmerEscortWaypoints()
@@ -1459,6 +1609,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             farmerAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             farmerAnim.applyRootMotion = false;
             farmerAnim.speed = 1.0f;
+            SetAnimatorBoolSafe(farmerAnim, "Sit", false);
             farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, true);
         }
 
@@ -1515,7 +1666,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 Vector3 nextPos = cur + dir * (moveSpeed * Time.deltaTime);
                 if (desaT != null)
                 {
-                    nextPos.y = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
+                    float groundY = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
+                    nextPos.y = Mathf.MoveTowards(cur.y, groundY, Time.deltaTime * 2.5f);
                 }
                 villageStoryNPC.transform.position = nextPos;
 
@@ -2361,6 +2513,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 if (desaT != null) vPos.y = desaT.SampleHeight(vPos) + desaT.transform.position.y;
                 allVillagers[i].gameObject.SetActive(true);
                 allVillagers[i].position = vPos;
+                Animator vAnim = allVillagers[i].GetComponentInChildren<Animator>(true);
+                if (vAnim != null)
+                {
+                    SetAnimatorBoolSafe(vAnim, "Sit", false);
+                    SetAnimatorBoolSafe(vAnim, "Walk", false);
+                }
                 Vector3 lookDir = center - vPos;
                 lookDir.y = 0f;
                 if (lookDir.sqrMagnitude > 0.01f) allVillagers[i].rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);

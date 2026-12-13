@@ -25,6 +25,19 @@ public class NPCWandererDialogueEditor : Editor
         {
             EditorGUILayout.PropertyField(disableModalProp, new GUIContent("Tanpa Modal / Hanya Teks Subtitle (Checkbox)"));
         }
+        SerializedProperty enableTypingProp = serializedObject.FindProperty("enableTypingEffect");
+        if (enableTypingProp != null)
+        {
+            EditorGUILayout.PropertyField(enableTypingProp, new GUIContent("Efek Mengetik / Typing (Checkbox)"));
+            if (enableTypingProp.boolValue)
+            {
+                SerializedProperty typingSpeedProp = serializedObject.FindProperty("typingSpeed");
+                if (typingSpeedProp != null)
+                {
+                    EditorGUILayout.PropertyField(typingSpeedProp, new GUIContent("Kecepatan Typing (detik/huruf)"));
+                }
+            }
+        }
         SerializedProperty npcColorProp = serializedObject.FindProperty("npcTextColor");
         if (npcColorProp != null)
         {
@@ -44,6 +57,11 @@ public class NPCWandererDialogueEditor : Editor
         if (stayInPlaceProp != null)
         {
             EditorGUILayout.PropertyField(stayInPlaceProp, new GUIContent("Diam di Tempat (Stay In Place)"));
+        }
+        SerializedProperty skipSnapProp = serializedObject.FindProperty("skipSnapToGround");
+        if (skipSnapProp != null)
+        {
+            EditorGUILayout.PropertyField(skipSnapProp, new GUIContent("Jangan Tarik ke Tanah (Duduk di Gubuk/Kursi)"));
         }
 
         SerializedProperty useWaypointsProp = serializedObject.FindProperty("useWaypoints");

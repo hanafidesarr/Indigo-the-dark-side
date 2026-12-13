@@ -38,6 +38,9 @@ public class UnifiedSubtitleUI : MonoBehaviour
     private readonly Queue<QueuedLine> _playerQueue = new Queue<QueuedLine>();
     private Coroutine _queueRoutine;
     private Coroutine _pulseNextRoutine;
+    [Tooltip("Jika nonaktif (default), teks inspeksi/monolog langsung tampil penuh tanpa efek typing.")]
+    public bool enableTypingEffect = false;
+
     private Coroutine _inspectTypeRoutine;
 
     private bool _isNpcActive = false;
@@ -549,6 +552,15 @@ public class UnifiedSubtitleUI : MonoBehaviour
         if (LocalizationManager.IsJapanese && LocalizationManager.ContainsCJK(dialog) && LocalizationManager.CJKFallbackFont != null)
         {
             playerSubtitleText.font = LocalizationManager.CJKFallbackFont;
+        }
+
+        // Jika efek typing nonaktif atau speed <= 0, tampilkan langsung
+        if (!_isInspectActive || _isNpcActive) yield break;
+        if (!enableTypingEffect || speed <= 0f)
+        {
+            playerSubtitleText.text = dialog;
+            _inspectTypeRoutine = null;
+            yield break;
         }
 
         for (int i = 0; i < dialog.Length; i++)

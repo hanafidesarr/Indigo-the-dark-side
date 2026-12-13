@@ -101,6 +101,9 @@ public class SceneTransitionTrigger : MonoBehaviour
     )]
     public float afterTeleportTextDuration = 2f;
 
+    [Tooltip("Jika nonaktif (default), teks transisi langsung tampil penuh tanpa efek typing.")]
+    public bool enableTypingEffect = false;
+
     [Tooltip(
         "Kecepatan munculnya karakter satu per satu pada text."
     )]
@@ -774,20 +777,17 @@ public class SceneTransitionTrigger : MonoBehaviour
         }
 
 
-        // =====================================================
-        // TYPING EFFECT
-        // =====================================================
-
         string localizedMessage = LocalizationManager.Get(message);
+        if (!enableTypingEffect || typingSpeed <= 0f)
+        {
+            if (transitionText != null) transitionText.text = localizedMessage;
+            yield break;
+        }
+
         foreach (char c in localizedMessage)
         {
-            // Tambahkan satu karakter ke text.
             if (transitionText != null) transitionText.text += c;
-
-            // Tunggu sesuai typing speed.
-            yield return new WaitForSeconds(
-                typingSpeed
-            );
+            yield return new WaitForSeconds(typingSpeed);
         }
     }
 
