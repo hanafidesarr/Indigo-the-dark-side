@@ -132,4 +132,27 @@ public class NPCWandererDialogueEditor : Editor
         }
     }
 }
+
+[InitializeOnLoad]
+public static class KarhutlaEditorVillageNPCSync
+{
+    static KarhutlaEditorVillageNPCSync()
+    {
+        EditorApplication.delayCall += RunSync;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (_, __) => EditorApplication.delayCall += RunSync;
+    }
+
+    private static void RunSync()
+    {
+        if (Application.isPlaying) return;
+        KarhutlaStoryPrologue[] instances = Object.FindObjectsByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < instances.Length; i++)
+        {
+            if (instances[i] != null && instances[i].gameObject.scene.IsValid() && instances[i].gameObject.scene.isLoaded)
+            {
+                instances[i].EnsureAllVillageNPCsInEditor();
+            }
+        }
+    }
+}
 #endif

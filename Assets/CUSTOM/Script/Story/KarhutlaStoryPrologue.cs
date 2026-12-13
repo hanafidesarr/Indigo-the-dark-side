@@ -278,6 +278,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Referensi NPC Pak Kepala Desa (otomatis dibuat di depan 'Rumah_Warga_Desa (1)' jika kosong)")]
     public NPCWandererDialogue villageHeadNPC;
 
+    [Tooltip("Model 3D prefab untuk Pak Kepala Desa (default: Character_32.fbx)")]
+    public GameObject villageHeadModelPrefab;
+
     [Tooltip("Daftar titik Waypoint jalur Petani mengantar Anwar menuju Pak Kepala Desa (bisa digeser/diubah; titik akhir selalu otomatis mengikuti posisi terbaru Pak Kepala Desa)")]
     public List<Transform> farmerEscortWaypoints = new List<Transform>();
 
@@ -434,7 +437,18 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private bool hasPakBayuSpawned = false;
     private bool hasPickedUpFlashlight = false;
     private bool hasTalkedToVillageNPC = false;
-    private bool hasTalkedToVillageHead = false;
+    // Global story flag helper (sinkron dengan GlobalStoryFlags.HasTalkedToVillageHead agar bisa dipakai lintas script/scene)
+    public static bool HasTalkedToVillageHeadGlobal
+    {
+        get => GlobalStoryFlags.GetFlag(GlobalStoryFlags.HasTalkedToVillageHead);
+        set => GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, value);
+    }
+
+    private bool hasTalkedToVillageHead
+    {
+        get => GlobalStoryFlags.GetFlag(GlobalStoryFlags.HasTalkedToVillageHead);
+        set => GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, value);
+    }
     private bool isWaitingForSleepTask = false;
     private bool hasPlayedNightmare = false;
     private Transform villageHeadHouseBed;
@@ -536,6 +550,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             "Kolam_Ikan_Warga",
             "Gubuk_Sawah_Petani",
             "NPC_Interactive_Character",
+            "NPC_Interactive_Character_petani",
             "Warga Desa",
             "Lentera_Gubuk",
             "Lentera_Jalan",
@@ -1051,6 +1066,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void Start()
     {
+        // Reset flag global sesi chapter saat scene baru dimulai
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, false);
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, false);
+
         EnsureFlashlightOnBox();
         MoveKuntiMerangkakToVillage();
         EnsureIntersectionWeepingEvent();
@@ -1090,24 +1109,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         // 1. Cari NPC Petani
         if (villageStoryNPC == null)
         {
-            GameObject npcObj = FindGameObjectIncludingInactive("NPC_Interactive_Character");
-            if (npcObj != null)
-            {
-                villageStoryNPC = npcObj.GetComponent<NPCWandererDialogue>();
-            }
-        }
-
-        if (villageStoryNPC == null)
-        {
-            NPCWandererDialogue[] allNpcs = FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < allNpcs.Length; i++)
-            {
-                if (allNpcs[i] != null && !allNpcs[i].name.Contains("Pak_Bayu") && !allNpcs[i].name.Contains("Kepala_Desa"))
-                {
-                    villageStoryNPC = allNpcs[i];
-                    break;
-                }
-            }
+            villageStoryNPC = ResolveFarmerNPC();
         }
 
         if (villageStoryNPC == null) return;
@@ -1265,11 +1267,33 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
     }
 
+    private NPCWandererDialogue ResolveFarmerNPC()
+    {
+        if (villageStoryNPC != null) return villageStoryNPC;
+        GameObject npcObj = FindGameObjectIncludingInactive("NPC_Interactive_Character_petani");
+        if (npcObj == null) npcObj = FindGameObjectIncludingInactive("NPC_Interactive_Character");
+        if (npcObj != null) return npcObj.GetComponent<NPCWandererDialogue>();
+
+        NPCWandererDialogue[] allNpcs = FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allNpcs.Length; i++)
+        {
+            NPCWandererDialogue n = allNpcs[i];
+            if (n == null) continue;
+            string nm = n.name;
+            if (nm.Contains("Pak_Bayu") || nm.Contains("Rekan_Shift") || nm.Contains("Kepala_Desa") || nm.StartsWith("NPC_Warga_"))
+                continue;
+            return n;
+        }
+        return null;
+    }
+
     private void ApplyFarmerSittingIdlePose()
     {
+        if (villageStoryNPC == null) villageStoryNPC = ResolveFarmerNPC();
         GameObject farmerObj = villageStoryNPC != null
             ? villageStoryNPC.gameObject
-            : FindGameObjectIncludingInactive("NPC_Interactive_Character");
+            : FindGameObjectIncludingInactive("NPC_Interactive_Character_petani");
+        if (farmerObj == null) farmerObj = FindGameObjectIncludingInactive("NPC_Interactive_Character");
         if (farmerObj == null) return;
 
         // Pastikan NavMeshAgent & NPCWandererDialogue tidak menarik Petani kembali ke tanah
@@ -1441,11 +1465,27 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 #if UNITY_EDITOR
     private bool editorFarmerWpQueued = false;
 
+    [UnityEditor.InitializeOnLoadMethod]
+    private static void AutoEnsureVillageNPCsOnEditorLoad()
+    {
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            if (Application.isPlaying) return;
+            KarhutlaStoryPrologue[] instances = FindObjectsByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < instances.Length; i++)
+            {
+                if (instances[i] != null && instances[i].gameObject.scene.IsValid() && instances[i].gameObject.scene.isLoaded)
+                {
+                    instances[i].EnsureAllVillageNPCsInEditor();
+                }
+            }
+        };
+    }
+
     private void OnValidate()
     {
         if (Application.isPlaying || editorFarmerWpQueued) return;
         if (!gameObject.scene.IsValid() || !gameObject.scene.isLoaded) return;
-        if (farmerEscortWaypoints != null && farmerEscortWaypoints.Count > 0 && farmerEscortWaypoints.TrueForAll(t => t != null)) return;
 
         editorFarmerWpQueued = true;
         UnityEditor.EditorApplication.delayCall += () =>
@@ -1453,12 +1493,132 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             editorFarmerWpQueued = false;
             if (this == null || Application.isPlaying) return;
             if (!gameObject.scene.IsValid() || !gameObject.scene.isLoaded) return;
-            EnsureFarmerEscortWaypoints();
-            if (farmerEscortWaypoints != null && farmerEscortWaypoints.Count > 0)
-            {
-                UnityEditor.EditorUtility.SetDirty(this);
-            }
+            EnsureAllVillageNPCsInEditor();
         };
+    }
+
+    public void EnsureAllVillageNPCsInEditor()
+    {
+        if (Application.isPlaying) return;
+        bool changed = false;
+
+        if (villageStoryNPC == null)
+        {
+            villageStoryNPC = ResolveFarmerNPC();
+            if (villageStoryNPC != null)
+            {
+                changed = true;
+            }
+        }
+
+        if (terrainDesa == null)
+        {
+            terrainDesa = FindGameObjectIncludingInactive("Terrain_Desa");
+        }
+
+        float targetHeight = MeasurePakBayuHeight();
+
+        // 1. Pastikan NPC_Pak_Kepala_Desa muncul di Edit Mode (model Character_32)
+        if (villageHeadNPC == null && FindGameObjectIncludingInactive("NPC_Pak_Kepala_Desa") == null)
+        {
+            EnsureVillageHeadNPC(targetHeight);
+            changed = true;
+        }
+        else if (villageHeadNPC == null)
+        {
+            GameObject existingHead = FindGameObjectIncludingInactive("NPC_Pak_Kepala_Desa");
+            if (existingHead != null)
+            {
+                villageHeadNPC = existingHead.GetComponent<NPCWandererDialogue>();
+                changed = true;
+            }
+        }
+
+        // 2. Pastikan 4 NPC Warga Desa (Ibu Siti, Pak Darma, Budi, Mbah Karto) muncul di Edit Mode
+        GameObject rumahUtama = FindGameObjectIncludingInactive("Rumah_Warga_Desa");
+        Vector3 villageCenter = rumahUtama != null ? rumahUtama.transform.position : new Vector3(400f, 6.3f, 85f);
+        Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+        Transform charsParent = villageStoryNPC != null ? villageStoryNPC.transform.parent : null;
+
+        var questSpecs = new (string name, Vector3 offset, string fbxPath)[]
+        {
+            ("NPC_Warga_IbuSiti",   new Vector3(6.5f, 0f, -10.0f), "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Female/Character_Female_01.fbx"),
+            ("NPC_Warga_PakDarma",  new Vector3(-16.0f, 0f, -6.0f), "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Male/Character_06.fbx"),
+            ("NPC_Warga_Budi",      new Vector3(13.0f, 0f, 4.0f),   "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Male/Character_10.fbx"),
+            ("NPC_Warga_MbahKarto", new Vector3(-9.0f, 0f, 12.0f),  "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Male/Character_30.fbx"),
+        };
+
+        for (int i = 0; i < questSpecs.Length; i++)
+        {
+            var spec = questSpecs[i];
+            if (FindGameObjectIncludingInactive(spec.name) != null) continue;
+            if (villageStoryNPC == null) continue;
+
+            Vector3 pos = villageCenter + spec.offset;
+            if (desaT != null) pos.y = desaT.SampleHeight(pos) + desaT.transform.position.y;
+
+            GameObject npcObj = Instantiate(villageStoryNPC.gameObject, pos, Quaternion.Euler(0f, 180f, 0f), charsParent);
+            npcObj.name = spec.name;
+            npcObj.SetActive(true);
+
+            NPCWandererDialogue npcComp = npcObj.GetComponent<NPCWandererDialogue>();
+            GameObject modelPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(spec.fbxPath);
+            if (modelPrefab != null)
+            {
+                RuntimeAnimatorController animCtrl = null;
+                Animator existingAnim = npcObj.GetComponentInChildren<Animator>(true);
+                if (existingAnim != null) animCtrl = existingAnim.runtimeAnimatorController;
+
+                Vector3 oldScale = new Vector3(0.35363078f, 0.35363078f, 0.35363078f);
+                for (int c = npcObj.transform.childCount - 1; c >= 0; c--)
+                {
+                    Transform child = npcObj.transform.GetChild(c);
+                    if (child.GetComponentInChildren<SkinnedMeshRenderer>(true) != null || child.GetComponent<Animator>() != null)
+                    {
+                        oldScale = child.localScale;
+                        DestroyImmediate(child.gameObject);
+                    }
+                }
+
+                GameObject newModel = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(modelPrefab, npcObj.transform);
+                if (newModel == null) newModel = Instantiate(modelPrefab, npcObj.transform);
+                newModel.transform.localPosition = Vector3.zero;
+                newModel.transform.localRotation = Quaternion.identity;
+                newModel.transform.localScale = oldScale;
+
+                Animator newAnim = newModel.GetComponentInChildren<Animator>(true);
+                if (newAnim == null) newAnim = newModel.AddComponent<Animator>();
+                if (animCtrl != null) newAnim.runtimeAnimatorController = animCtrl;
+                newAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                newAnim.applyRootMotion = false;
+                if (npcComp != null) npcComp.animator = newAnim;
+            }
+
+            if (npcComp != null)
+            {
+                ApplyVillageCharacterScaleAndAnimator(npcComp, targetHeight, true);
+                npcComp.stayInPlace = true;
+                npcComp.skipSnapToGround = false;
+                npcComp.useCutsceneDialogueSystem = true;
+                npcComp.disableDialogueModal = true;
+                npcComp.enableTypingEffect = false;
+                npcComp.lookAtPlayerWhileTalking = true;
+            }
+            changed = true;
+        }
+
+        // 3. Pastikan Waypoints Petani -> Kepala Desa muncul di Edit Mode
+        if (farmerEscortWaypoints == null || farmerEscortWaypoints.Count == 0 || !farmerEscortWaypoints.TrueForAll(t => t != null))
+        {
+            EnsureFarmerEscortWaypoints();
+            changed = true;
+        }
+
+        if (changed)
+        {
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+        }
     }
 #endif
 
@@ -1511,17 +1671,51 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 headObj.transform.SetParent(villageStoryNPC.transform.parent, true);
             }
 
-            // Sedikit bedakan warna pakaian Pak Kepala Desa agar mudah dibedakan dari Petani
-            Renderer[] rends = headObj.GetComponentsInChildren<Renderer>(true);
-            for (int i = 0; i < rends.Length; i++)
+            // Ganti model visual Pak Kepala Desa dengan Character_32 (jika tersedia)
+            GameObject headModelPrefab = villageHeadModelPrefab;
+#if UNITY_EDITOR
+            if (headModelPrefab == null)
             {
-                if (rends[i].material != null && rends[i].material.HasProperty("_Color"))
-                {
-                    rends[i].material.color = new Color(0.82f, 0.85f, 0.92f, 1f);
-                }
+                headModelPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Male/Character_32.fbx");
             }
-
+#endif
             villageHeadNPC = headObj.GetComponent<NPCWandererDialogue>();
+            if (headModelPrefab != null)
+            {
+                RuntimeAnimatorController npcAnimCtrl = null;
+                Animator existingHeadAnim = headObj.GetComponentInChildren<Animator>(true);
+                if (existingHeadAnim != null)
+                {
+                    npcAnimCtrl = existingHeadAnim.runtimeAnimatorController;
+                }
+
+                // Hapus child model hasil clone dari Petani
+                Vector3 oldLocalScale = new Vector3(0.35363078f, 0.35363078f, 0.35363078f);
+                for (int i = headObj.transform.childCount - 1; i >= 0; i--)
+                {
+                    Transform child = headObj.transform.GetChild(i);
+                    if (child.GetComponentInChildren<SkinnedMeshRenderer>(true) != null || child.GetComponent<Animator>() != null)
+                    {
+                        oldLocalScale = child.localScale;
+                        if (Application.isPlaying) Destroy(child.gameObject);
+                        else DestroyImmediate(child.gameObject);
+                    }
+                }
+
+                GameObject newModel = Instantiate(headModelPrefab, headObj.transform);
+                newModel.name = "Character_32";
+                newModel.transform.localPosition = Vector3.zero;
+                newModel.transform.localRotation = Quaternion.identity;
+                newModel.transform.localScale = oldLocalScale;
+
+                Animator newAnim = newModel.GetComponentInChildren<Animator>(true);
+                if (newAnim == null) newAnim = newModel.AddComponent<Animator>();
+                if (npcAnimCtrl != null) newAnim.runtimeAnimatorController = npcAnimCtrl;
+                newAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                newAnim.applyRootMotion = false;
+                if (villageHeadNPC != null) villageHeadNPC.animator = newAnim;
+            }
             if (!cachedDesaObjects.Contains(headObj))
             {
                 cachedDesaObjects.Add(headObj);
@@ -1533,6 +1727,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         ApplyVillageCharacterScaleAndAnimator(villageHeadNPC, targetHeight);
 
         villageHeadNPC.stayInPlace = true;
+        villageHeadNPC.skipSnapToGround = false;
         villageHeadNPC.useCutsceneDialogueSystem = true;
         villageHeadNPC.disableDialogueModal = true;
         villageHeadNPC.lookAtPlayerWhileTalking = true;
@@ -1579,6 +1774,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (hasTalkedToVillageNPC) return;
         hasTalkedToVillageNPC = true;
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, true);
 
         ShowObjective("[!] " + missionObjectiveFollowFarmer);
         ShowMonologueAuto("Ratih...? Siapa dia? Lebih baik aku ikuti Bapak petani ini ke rumah Pak Kepala Desa.", 4.5f);
@@ -1599,6 +1795,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         villageStoryNPC.enabled = false;
 
         Terrain desaT = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+        Vector3 farmerStartPos = villageStoryNPC.transform.position;
+        Quaternion farmerStartRot = villageStoryNPC.transform.rotation;
         Animator farmerAnim = villageStoryNPC.animator != null
             ? villageStoryNPC.animator
             : villageStoryNPC.GetComponentInChildren<Animator>(true);
@@ -1682,8 +1880,19 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, false);
         }
 
-        // Petani menyapa singkat Kepala Desa lalu pamit pergi
-        ShowMonologueAuto("[Petani] \"Pak Kades, ini ada petugas Perhutani yang terjatuh dari tebing. Saya permisi kembali ke ladang dulu ya, Pak.\"", 4.2f);
+        // Hadapkan Petani langsung ke arah Pak Kepala Desa saat melapor & menunggu dialog selesai
+        if (villageStoryNPC != null && villageHeadNPC != null)
+        {
+            Vector3 toHead = villageHeadNPC.transform.position - villageStoryNPC.transform.position;
+            toHead.y = 0f;
+            if (toHead.sqrMagnitude > 0.01f)
+            {
+                villageStoryNPC.transform.rotation = Quaternion.LookRotation(toHead.normalized, Vector3.up);
+            }
+        }
+
+        // Petani melapor singkat ke Kepala Desa, lalu tetap menunggu menghadap Kepala Desa hingga dialog Kepala Desa & Anwar selesai
+        ShowMonologueAuto("[Petani] \"Pak Kades, ini ada petugas Perhutani yang terjatuh dari tebing.\"", 4.0f);
         ShowObjective("[!] " + missionObjectiveTalkVillageHead);
 
         // Aktifkan interaksi Pak Kepala Desa
@@ -1694,32 +1903,92 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             villageHeadNPC.triggerOnClick = true;
         }
 
-        yield return new WaitForSeconds(1.8f);
+        // Tunggu sampai Pak Kepala Desa & Anwar selesai berdialog sambil tetap menghadap Kepala Desa
+        while (!hasTalkedToVillageHead && villageStoryNPC != null)
+        {
+            if (villageHeadNPC != null)
+            {
+                Vector3 toHead = villageHeadNPC.transform.position - villageStoryNPC.transform.position;
+                toHead.y = 0f;
+                if (toHead.sqrMagnitude > 0.01f)
+                {
+                    Quaternion headLook = Quaternion.LookRotation(toHead.normalized, Vector3.up);
+                    villageStoryNPC.transform.rotation = Quaternion.Slerp(villageStoryNPC.transform.rotation, headLook, Time.unscaledDeltaTime * 6f);
+                }
+            }
+            yield return null;
+        }
 
-        // Petani berjalan pergi menjauh menuju ladang/pinggir desa
+        yield return new WaitForSeconds(0.6f);
+
+        // Setelah Kepala Desa & Player selesai berdialog, Petani berjalan kembali ke gubuk melewati Waypoints secara terbalik (WP terakhir -> WP 1 -> gubuk)
         if (villageStoryNPC != null)
         {
-            Vector3 leavePos = villageStoryNPC.transform.position + new Vector3(14f, 0f, -12f);
-            if (farmerAnim != null) farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, true);
-
-            float leaveElapsed = 0f;
-            while (leaveElapsed < 8f && villageStoryNPC != null)
+            List<Vector3> returnRoute = new List<Vector3>();
+            if (farmerEscortWaypoints != null && farmerEscortWaypoints.Count > 0)
             {
-                leaveElapsed += Time.deltaTime;
-                Vector3 cur = villageStoryNPC.transform.position;
-                Vector3 toLeave = leavePos - cur;
-                toLeave.y = 0f;
-                if (toLeave.magnitude <= 0.6f) break;
-
-                Vector3 dir = toLeave.normalized;
-                Vector3 nextPos = cur + dir * (1.6f * Time.deltaTime);
-                if (desaT != null) nextPos.y = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
-                villageStoryNPC.transform.position = nextPos;
-                villageStoryNPC.transform.rotation = Quaternion.Slerp(villageStoryNPC.transform.rotation, Quaternion.LookRotation(dir, Vector3.up), Time.deltaTime * 5f);
-                yield return null;
+                for (int i = farmerEscortWaypoints.Count - 1; i >= 0; i--)
+                {
+                    if (farmerEscortWaypoints[i] != null)
+                    {
+                        returnRoute.Add(farmerEscortWaypoints[i].position);
+                    }
+                }
+            }
+            // Titik akhir kembali ke posisi awal Petani di gubuk
+            if (returnRoute.Count == 0 || Vector3.Distance(returnRoute[returnRoute.Count - 1], farmerStartPos) > 0.8f)
+            {
+                returnRoute.Add(farmerStartPos);
             }
 
-            if (farmerAnim != null) farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, false);
+            if (farmerAnim != null)
+            {
+                SetAnimatorBoolSafe(farmerAnim, "Sit", false);
+                farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, true);
+            }
+
+            for (int rIdx = 0; rIdx < returnRoute.Count; rIdx++)
+            {
+                Vector3 retTarget = returnRoute[rIdx];
+                bool isFinalGubukLeg = (rIdx == returnRoute.Count - 1);
+                float retElapsed = 0f;
+                while (retElapsed < 14f && villageStoryNPC != null)
+                {
+                    retElapsed += Time.deltaTime;
+                    Vector3 cur = villageStoryNPC.transform.position;
+                    Vector3 toRet = retTarget - cur;
+                    toRet.y = 0f;
+                    if (toRet.magnitude <= 0.55f) break;
+
+                    Vector3 dir = toRet.normalized;
+                    Vector3 nextPos = cur + dir * (1.75f * Time.deltaTime);
+                    if (isFinalGubukLeg)
+                    {
+                        nextPos.y = Mathf.MoveTowards(cur.y, farmerStartPos.y, Time.deltaTime * 2.5f);
+                    }
+                    else if (desaT != null)
+                    {
+                        float gY = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
+                        nextPos.y = Mathf.MoveTowards(cur.y, gY, Time.deltaTime * 2.5f);
+                    }
+                    villageStoryNPC.transform.position = nextPos;
+                    villageStoryNPC.transform.rotation = Quaternion.Slerp(
+                        villageStoryNPC.transform.rotation,
+                        Quaternion.LookRotation(dir, Vector3.up),
+                        Time.deltaTime * 6f
+                    );
+                    yield return null;
+                }
+            }
+
+            // Duduk kembali di gubuk pada posisi & rotasi awal
+            villageStoryNPC.transform.position = farmerStartPos;
+            villageStoryNPC.transform.rotation = farmerStartRot;
+            if (farmerAnim != null)
+            {
+                farmerAnim.SetBool(villageStoryNPC.walkBoolParameter, false);
+                SetAnimatorBoolSafe(farmerAnim, "Sit", true);
+            }
         }
     }
 
@@ -2192,29 +2461,38 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         string objName, string speakerName, Vector3 pos, Terrain desaT, Transform parent, Color tint,
         string speech, string choiceA, string replyA, string choiceB, string replyB)
     {
-        if (villageStoryNPC == null) return null;
+        GameObject clone = FindGameObjectIncludingInactive(objName);
+        bool reusedExisting = clone != null;
 
-        if (desaT != null) pos.y = desaT.SampleHeight(pos) + desaT.transform.position.y;
-        GameObject clone = Instantiate(villageStoryNPC.gameObject, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
-        clone.name = objName;
-        clone.SetActive(true);
-
-        Renderer[] rends = clone.GetComponentsInChildren<Renderer>(true);
-        for (int i = 0; i < rends.Length; i++)
+        if (!reusedExisting)
         {
-            if (rends[i].material != null && rends[i].material.HasProperty("_Color"))
+            if (villageStoryNPC == null) return null;
+            if (desaT != null) pos.y = desaT.SampleHeight(pos) + desaT.transform.position.y;
+            clone = Instantiate(villageStoryNPC.gameObject, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), parent);
+            clone.name = objName;
+
+            Renderer[] rends = clone.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
             {
-                rends[i].material.color = tint;
+                if (rends[i].material != null && rends[i].material.HasProperty("_Color"))
+                {
+                    rends[i].material.color = tint;
+                }
             }
         }
+
+        clone.SetActive(true);
+        if (!cachedDesaObjects.Contains(clone)) cachedDesaObjects.Add(clone);
 
         NPCWandererDialogue npc = clone.GetComponent<NPCWandererDialogue>();
         if (npc != null)
         {
-            ApplyVillageCharacterScaleAndAnimator(npc, MeasurePakBayuHeight());
+            ApplyVillageCharacterScaleAndAnimator(npc, MeasurePakBayuHeight(), !reusedExisting);
             npc.stayInPlace = true;
+            npc.skipSnapToGround = reusedExisting;
             npc.useCutsceneDialogueSystem = true;
             npc.disableDialogueModal = true;
+            npc.enableTypingEffect = false;
             npc.lookAtPlayerWhileTalking = true;
             npc.triggerOnProximity = true;
             npc.triggerOnTouch = true;
@@ -2977,6 +3255,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         SetPlayerMovementActive(true);
 
         // Pastikan Senter berada di atas Box, KuntiMerangkak dipindah ke Desa, & Event Hutan siap
+        // Reset flag global sesi chapter saat scene baru dimulai
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, false);
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, false);
+
         EnsureFlashlightOnBox();
         MoveKuntiMerangkakToVillage();
         EnsureIntersectionWeepingEvent();

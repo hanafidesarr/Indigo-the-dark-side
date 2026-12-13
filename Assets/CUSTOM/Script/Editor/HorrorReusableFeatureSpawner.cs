@@ -51,7 +51,9 @@ public static class HorrorReusableFeatureSpawner
         npc.stayInPlace = true;
         npc.useCutsceneDialogueSystem = true;
         npc.disableDialogueModal = true;
+        npc.enableTypingEffect = false;
         npc.audioSource = audio;
+        AttachDefaultPSXModel(go, npc, "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Male/Character_12.fbx");
 
         PlayerController player = Object.FindFirstObjectByType<PlayerController>();
         if (player != null) npc.playerTransform = player.transform;
@@ -94,6 +96,135 @@ public static class HorrorReusableFeatureSpawner
         io.m_removeItemAfterUse = false;
 
         FinalizeSpawn(go, "InteractObject siap dipakai. Isi m_itemToInteractId & Interact_Event di Inspector.");
+    }
+
+    [MenuItem("Horror Tools/Fitur/A. UI, Dialog & Interaksi/4. NPC 1 Mengantar ke NPC 2 (Escort & Meet)", false, 13)]
+    public static void SpawnNPCEscortMeetFeature()
+    {
+        GameObject root = new GameObject("NPC_Escort_Meet_Event");
+        PlaceAtSceneViewOrParent(root, Vector3.one);
+
+        NPCEscortMeetController ctrl = root.AddComponent<NPCEscortMeetController>();
+        ctrl.completionFlagKey = "HasTalkedToNPC2";
+        ctrl.faceNPC2WhileWaiting = true;
+        ctrl.unlockNPC2OnArrival = true;
+        ctrl.npc1LeavesAfterNPC2Dialogue = true;
+        ctrl.returnToStartViaWaypoints = true;
+        ctrl.arrivalReportText = "[NPC 1] \"Pak, saya antar orang baru ini kemari.\"";
+
+        PlayerController player = Object.FindFirstObjectByType<PlayerController>();
+
+        // Helper lokal membuat NPC dasar
+        NPCWandererDialogue CreateNpcNode(string nodeName, Vector3 localPos, float yaw, string speaker, string speech, string replyThought, bool isTarget)
+        {
+            GameObject npcObj = new GameObject(nodeName);
+            npcObj.transform.SetParent(root.transform, false);
+            npcObj.transform.localPosition = localPos;
+            npcObj.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+            CapsuleCollider col = npcObj.AddComponent<CapsuleCollider>();
+            col.height = 1.8f;
+            col.center = new Vector3(0f, 0.9f, 0f);
+            col.radius = 0.4f;
+            col.isTrigger = true;
+
+            AudioSource audio = npcObj.AddComponent<AudioSource>();
+            audio.playOnAwake = false;
+
+            NPCWandererDialogue npc = npcObj.AddComponent<NPCWandererDialogue>();
+            npc.stayInPlace = true;
+            npc.useCutsceneDialogueSystem = true;
+            npc.disableDialogueModal = true;
+            npc.enableTypingEffect = false;
+            npc.lookAtPlayerWhileTalking = true;
+            npc.audioSource = audio;
+            if (player != null) npc.playerTransform = player.transform;
+            if (isTarget)
+            {
+                npc.triggerOnProximity = false;
+                npc.triggerOnTouch = false;
+                npc.triggerOnClick = false;
+            }
+
+            npc.dialogues = new List<NPCWandererDialogue.DialogueLine>
+            {
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = speaker,
+                    speechText = speech,
+                    playerThought = replyThought,
+                    hasChoices = false
+                }
+            };
+            string modelPath = isTarget
+                ? "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Male/Character_32.fbx"
+                : "Assets/CUSTOM/Character Global/Characters_PSX_Library/Models/Male/Character_12.fbx";
+            AttachDefaultPSXModel(npcObj, npc, modelPath);
+            return npc;
+        }
+
+        ctrl.npc1 = CreateNpcNode(
+            "NPC_1_Pengantar",
+            Vector3.zero,
+            0f,
+            "NPC 1",
+            "Sebaiknya saya antar kamu bertemu dengannya sekarang.",
+            "Baik, saya ikut.",
+            false
+        );
+
+        ctrl.npc2 = CreateNpcNode(
+            "NPC_2_Tujuan",
+            new Vector3(0f, 0f, 8f),
+            180f,
+            "NPC 2",
+            "Selamat datang. Ada hal penting yang perlu saya sampaikan kepadamu.",
+            "Baik, silakan jelaskan.",
+            true
+        );
+
+        // Waypoints jalur NPC 1 -> NPC 2
+        GameObject wpRoot = new GameObject("Waypoints_NPC1_Ke_NPC2");
+        wpRoot.transform.SetParent(root.transform, false);
+        ctrl.escortWaypoints = new List<Transform>();
+        Vector3[] defaultWps = { new Vector3(0f, 0f, 2.5f), new Vector3(0.8f, 0f, 5.2f) };
+        for (int i = 0; i < defaultWps.Length; i++)
+        {
+            GameObject wp = new GameObject("WP_" + (i + 1));
+            wp.transform.SetParent(wpRoot.transform, false);
+            wp.transform.localPosition = defaultWps[i];
+            ctrl.escortWaypoints.Add(wp.transform);
+        }
+
+        // Titik pergi NPC 1 setelah dialog NPC 2 & Player selesai
+        GameObject leaveObj = new GameObject("Titik_Pergi_NPC1");
+        leaveObj.transform.SetParent(root.transform, false);
+        leaveObj.transform.localPosition = new Vector3(8f, 0f, 4f);
+        ctrl.leaveTargetPoint = leaveObj.transform;
+
+        FinalizeSpawn(root, "Fitur NPC 1 Mengantar ke NPC 2 siap dipakai! Geser Waypoints, NPC 1/NPC 2, atau ganti slot NPC di Inspector.");
+    }
+
+    private static void AttachDefaultPSXModel(GameObject npcObj, NPCWandererDialogue npc, string fbxPath)
+    {
+        if (npcObj == null) return;
+        GameObject fbxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+        if (fbxPrefab == null) return;
+
+        GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(fbxPrefab, npcObj.transform);
+        if (model == null) model = Object.Instantiate(fbxPrefab, npcObj.transform);
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
+        model.transform.localScale = new Vector3(0.35363078f, 0.35363078f, 0.35363078f);
+
+        Animator anim = model.GetComponentInChildren<Animator>(true);
+        if (anim == null) anim = model.AddComponent<Animator>();
+        RuntimeAnimatorController ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+            "Assets/CUSTOM/Scenes/Karthulia/Character/PSX_NPCs/PSX_NPC_Humanoid.controller");
+        if (ctrl != null) anim.runtimeAnimatorController = ctrl;
+        anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        anim.applyRootMotion = false;
+        if (npc != null) npc.animator = anim;
     }
 
     // =========================================================================
