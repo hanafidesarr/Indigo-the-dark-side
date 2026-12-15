@@ -1,87 +1,26 @@
 #if UNITY_EDITOR
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-/// One-shot: memastikan CapsuleCollider batang pada prefab pohon Terrain_Desa_Karthulia
-/// berukuran pas (r=0.35m) dan memaksa PhysX TerrainCollider me-rebuild cache tree colliders
-/// (RefreshPrototypes -> tc.terrainData = null -> tc.terrainData = td).
-/// - TIDAK mengubah daftar treePrototypes, detailPrototypes, maupun jumlah/posisi pohon & grass.
+/// One-shot sesuai permintaan USER: meninggikan seluruh segmen pagar di Pagar_Pembatas_Hutan
+/// agar setinggi tiang Gapura_Hutan_Terlarang (~4.2m), tetap rapat & menapak tanah.
+/// - TIDAK menyentuh treePrototypes, detailPrototypes, maupun pohon/grass terrain.
 /// </summary>
 [InitializeOnLoad]
 public static class KarthuliaDesaGrassAndTreesAutoSetup
 {
-    private const string LogPrefix = "[DesaTreeColliders] ";
-    private const string DonePrefKey = "NSN_Karthulia_RebuildTreeColliderCache_v2";
-    private const string MovePlayerDoneKey = "NSN_Karthulia_MovePlayerNearGubukPetani_v1";
+    private const string LogPrefix = "[TallFenceGapura] ";
+    private const string DonePrefKey = "NSN_Karthulia_TallFenceMatchGapura_v1";
 
     static KarthuliaDesaGrassAndTreesAutoSetup()
     {
-        EditorApplication.delayCall += TryRebuildTreeColliders;
-        EditorApplication.delayCall += TryMovePlayerNearGubukPetani;
+        EditorApplication.delayCall += TryRaiseFenceToGapuraHeight;
     }
 
-    private static void TryMovePlayerNearGubukPetani()
-    {
-        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying || BuildPipeline.isBuildingPlayer)
-            return;
-
-        if (EditorPrefs.GetBool(MovePlayerDoneKey, false))
-            return;
-
-        Transform playerTr = null;
-        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
-        if (prologue != null && prologue.playerTransform != null)
-            playerTr = prologue.playerTransform;
-        if (playerTr == null)
-        {
-            PlayerController pc = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
-            if (pc != null) playerTr = pc.transform;
-        }
-        if (playerTr == null)
-        {
-            GameObject tagged = GameObject.FindWithTag("Player");
-            if (tagged != null) playerTr = tagged.transform;
-        }
-        if (playerTr == null)
-            return;
-
-        GameObject petaniObj = GameObject.Find("NPC_Interactive_Character_petani");
-        GameObject gubukObj = GameObject.Find("Gubuk_Sawah_Petani deket hutan");
-        Vector3 targetFocus = petaniObj != null
-            ? petaniObj.transform.position
-            : (gubukObj != null ? gubukObj.transform.position : new Vector3(464.35f, 6.5f, 109.34f));
-
-        // Tempatkan Player ~4.5m di depan gubuk & petani (menghadap langsung ke petani)
-        Vector3 newPos = new Vector3(targetFocus.x, targetFocus.y, targetFocus.z - 4.5f);
-        Terrain desaTerrain = FindDesaTerrain();
-        if (desaTerrain != null)
-        {
-            float groundY = desaTerrain.SampleHeight(newPos) + desaTerrain.transform.position.y;
-            newPos.y = groundY + 1.05f;
-        }
-
-        Undo.RecordObject(playerTr, "Move Player Near Gubuk & Petani");
-        playerTr.position = newPos;
-
-        Vector3 lookDir = targetFocus - newPos;
-        lookDir.y = 0f;
-        if (lookDir.sqrMagnitude > 0.001f)
-            playerTr.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
-
-        EditorUtility.SetDirty(playerTr);
-        UnityEngine.SceneManagement.Scene scene = playerTr.gameObject.scene;
-        if (scene.IsValid() && scene.isLoaded)
-        {
-            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
-            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
-        }
-
-        EditorPrefs.SetBool(MovePlayerDoneKey, true);
-        Debug.Log(LogPrefix + $"Player dipindahkan ke dekat Gubuk & Petani di {newPos} (menghadap {targetFocus}) dan scene disimpan!");
-    }
-
-    private static void TryRebuildTreeColliders()
+    private static void TryRaiseFenceToGapuraHeight()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying || BuildPipeline.isBuildingPlayer)
             return;
@@ -89,76 +28,92 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
         if (EditorPrefs.GetBool(DonePrefKey, false))
             return;
 
-        Terrain desaTerrain = FindDesaTerrain();
-        if (desaTerrain == null || desaTerrain.terrainData == null)
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (!activeScene.IsValid() || !activeScene.isLoaded || !activeScene.name.Contains("Karthulia"))
             return;
 
-        TerrainData td = desaTerrain.terrainData;
-        TreePrototype[] protos = td.treePrototypes ?? new TreePrototype[0];
-        int updatedPrefabs = 0;
+        GameObject fenceParent = FindObjectByName("Pagar_Pembatas_Hutan");
+        if (fenceParent == null)
+            return;
 
-        for (int i = 0; i < protos.Length; i++)
+        Terrain desaTerrain = FindDesaTerrain();
+        if (desaTerrain == null)
+            return;
+
+        // Ukur tinggi tiang Gapura_Hutan_Terlarang (default 4.2m)
+        float targetHeight = 4.2f;
+        GameObject tiangKiri = FindObjectByName("Tiang_Kiri");
+        if (tiangKiri != null && tiangKiri.transform.parent != null && tiangKiri.transform.parent.name == "Gapura_Hutan_Terlarang")
         {
-            if (protos[i] == null || protos[i].prefab == null) continue;
-            string prefabPath = AssetDatabase.GetAssetPath(protos[i].prefab);
-            if (string.IsNullOrEmpty(prefabPath) || !prefabPath.EndsWith(".prefab")) continue;
-
-            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
-            if (root == null) continue;
-
-            try
-            {
-                CapsuleCollider col = root.GetComponent<CapsuleCollider>();
-                if (col == null) col = root.AddComponent<CapsuleCollider>();
-
-                float treeHeight = 7.0f;
-                MeshFilter mf = root.GetComponentInChildren<MeshFilter>(true);
-                if (mf != null && mf.sharedMesh != null && mf.sharedMesh.bounds.size.y > 0.5f)
-                {
-                    treeHeight = mf.sharedMesh.bounds.size.y;
-                }
-
-                col.isTrigger = false;
-                col.direction = 1;
-                col.radius = 0.35f;
-                col.height = Mathf.Max(2.0f, treeHeight * 0.85f);
-                col.center = new Vector3(0f, col.height * 0.5f, 0f);
-
-                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-                updatedPrefabs++;
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(root);
-            }
+            Renderer r = tiangKiri.GetComponent<Renderer>();
+            if (r != null && r.bounds.size.y > 1.5f)
+                targetHeight = r.bounds.size.y;
         }
 
-        // 1. Refresh prototypes DULU agar TerrainData membaca CapsuleCollider terbaru
-        td.RefreshPrototypes();
-        EditorUtility.SetDirty(td);
-        AssetDatabase.SaveAssets();
-
-        // 2. Baru paksa PhysX TerrainCollider rebuild cache tree colliders via reassign terrainData
-        TerrainCollider tc = desaTerrain.GetComponent<TerrainCollider>();
-        if (tc != null)
+        int updated = 0;
+        for (int i = 0; i < fenceParent.transform.childCount; i++)
         {
-            SerializedObject so = new SerializedObject(tc);
-            SerializedProperty prop = so.FindProperty("m_EnableTreeColliders");
-            if (prop != null && !prop.boolValue)
+            Transform seg = fenceParent.transform.GetChild(i);
+            if (seg == null) continue;
+
+            if (!TryGetBounds(seg.gameObject, out Bounds b) || b.size.y < 0.05f)
+                continue;
+
+            Undo.RecordObject(seg, "Raise Fence To Gapura Height");
+
+            // Skalakan tinggi (Y) agar setinggi tiang gapura, lebar tetap sama agar sambungan tetap rapat
+            float heightRatio = targetHeight / b.size.y;
+            Vector3 ls = seg.localScale;
+            ls.y *= heightRatio;
+            seg.localScale = ls;
+
+            // Grounding ulang presisi ke kontur Terrain_Desa_Karthulia
+            if (TryGetBounds(seg.gameObject, out Bounds newB))
             {
-                prop.boolValue = true;
-                so.ApplyModifiedPropertiesWithoutUndo();
+                float groundY = desaTerrain.SampleHeight(seg.position) + desaTerrain.transform.position.y;
+                float bottomOffset = seg.position.y - newB.min.y;
+                Vector3 pos = seg.position;
+                pos.y = groundY + bottomOffset - 0.08f;
+                seg.position = pos;
             }
-            tc.enabled = true;
-            tc.terrainData = null;
-            tc.terrainData = td;
-            EditorUtility.SetDirty(tc);
+
+            EditorUtility.SetDirty(seg);
+            updated++;
         }
 
-        desaTerrain.Flush();
+        if (updated > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(activeScene);
+            EditorSceneManager.SaveScene(activeScene);
+        }
 
         EditorPrefs.SetBool(DonePrefKey, true);
-        Debug.Log(LogPrefix + $"Cache PhysX Tree Colliders berhasil di-rebuild untuk {updatedPrefabs} prefab pohon (r=0.35m) di Terrain_Desa_Karthulia!");
+        Debug.Log(LogPrefix + $"Berhasil meninggikan {updated} segmen pagar di Pagar_Pembatas_Hutan menjadi setinggi Gapura ({targetHeight:F2}m) & scene disimpan!");
+    }
+
+    private static bool TryGetBounds(GameObject go, out Bounds bounds)
+    {
+        Renderer[] rends = go.GetComponentsInChildren<Renderer>(true);
+        bounds = new Bounds();
+        bool has = false;
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i] == null) continue;
+            if (!has) { bounds = rends[i].bounds; has = true; }
+            else bounds.Encapsulate(rends[i].bounds);
+        }
+        return has;
+    }
+
+    private static GameObject FindObjectByName(string objName)
+    {
+        Transform[] all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null && string.Equals(all[i].name.Trim(), objName, System.StringComparison.OrdinalIgnoreCase))
+                return all[i].gameObject;
+        }
+        return null;
     }
 
     private static Terrain FindDesaTerrain()

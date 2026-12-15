@@ -813,9 +813,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 TerrainCollider tc = terrainDesa.GetComponent<TerrainCollider>();
                 if (tc != null && td != null && td.terrainData != null)
                 {
+                    if (tc.terrainData != td.terrainData)
+                        tc.terrainData = td.terrainData;
                     tc.enabled = true;
-                    tc.terrainData = null;
-                    tc.terrainData = td.terrainData;
                 }
             }
         }
@@ -1153,6 +1153,28 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
         else
         {
+            // Safety grounding: pastikan Player berdiri tepat di atas permukaan Terrain_Desa agar tidak jatuh
+            if (playerTransform != null && terrainDesa != null)
+            {
+                Terrain desaT = terrainDesa.GetComponent<Terrain>();
+                if (desaT != null)
+                {
+                    float groundY = desaT.SampleHeight(playerTransform.position) + desaT.transform.position.y;
+                    CharacterController cc = playerTransform.GetComponent<CharacterController>();
+                    float footOffset = cc != null ? Mathf.Max(0f, (cc.height * 0.5f) - cc.center.y) : 1.0f;
+                    float minSafeY = groundY + footOffset + 0.15f;
+                    if (playerTransform.position.y < minSafeY || playerTransform.position.y > groundY + 6f)
+                    {
+                        if (cc != null) cc.enabled = false;
+                        Vector3 p = playerTransform.position;
+                        p.y = minSafeY;
+                        playerTransform.position = p;
+                        Physics.SyncTransforms();
+                        if (cc != null) cc.enabled = true;
+                    }
+                }
+            }
+
             // Jika langsung mulai testing di Desa, tampilkan objektif awal Desa agar alur Bagian 2 mudah dicek
             ShowObjective("[!] " + missionObjective2);
         }
