@@ -73,6 +73,32 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Terrain Desa (Siang Asap Gambut)")]
     public GameObject terrainDesa;
 
+    [Header("=== KABUT ASAP GAMBUT DESA (SIANG KARHUTLA) ===")]
+    [Tooltip("Aktifkan kabut asap gambut siang di Desa Karhutla (jarak pandang ~30-45m, samarkan pop-in rumput/pohon)")]
+    public bool enableDesaPeatFog = true;
+
+    [Tooltip("Warna kabut asap gambut siang hari (smoky dusk mauve-taupe selaras referensi)")]
+    public Color desaPeatFogColor = new Color(0.50f, 0.45f, 0.44f, 1f);
+
+    [Tooltip("Kepadatan kabut asap saat pertama tiba di desa (ExponentialSquared, rekomendasi 0.022 - 0.030)")]
+    [Range(0f, 0.06f)]
+    public float desaPeatFogDensity = 0.026f;
+
+    [Tooltip("Warna kabut asap lebih pekat/kelabu-oranye setelah mimpi api Ratih (Bagian 3 / Klimaks)")]
+    public Color desaClimaxFogColor = new Color(0.52f, 0.41f, 0.36f, 1f);
+
+    [Tooltip("Kepadatan kabut asap setelah mimpi api Ratih (rekomendasi 0.028 - 0.036)")]
+    [Range(0f, 0.06f)]
+    public float desaClimaxFogDensity = 0.033f;
+
+    [Tooltip("Kecerahan Skybox siang berkabut asap (turunkan agar langit tidak terlalu terang dan menyatu dengan kabut)")]
+    [Range(0.2f, 1.3f)]
+    public float desaSkyboxExposure = 0.48f;
+
+    [Tooltip("Ketebalan atmosfer asap di horizon Skybox (makin besar makin keruh/berasap)")]
+    [Range(0.5f, 4.0f)]
+    public float desaAtmosphereThickness = 2.6f;
+
     [Header("=== UI REFERENCES (Auto-Created if empty) ===")]
     public Canvas storyCanvas;
     public CanvasGroup lightningFlashPanel;
@@ -924,17 +950,14 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             t.drawInstanced = true;
             if (t.name.Contains("Hutan"))
             {
+                // Pertahankan detailObjectDistance & detailObjectDensity sesuai setting Terrain di Editor
 #if UNITY_ANDROID || UNITY_IOS
-                t.detailObjectDistance = 22f;
-                t.detailObjectDensity = 0.35f;
                 t.treeDistance = 35f;
                 t.treeBillboardDistance = 10f;
                 t.treeMaximumFullLODCount = 2;
                 t.heightmapPixelError = 24f;
                 t.basemapDistance = 20f;
 #else
-                t.detailObjectDistance = 45f;
-                t.detailObjectDensity = 1.0f;
                 t.treeDistance = 45f;
                 t.treeBillboardDistance = 12f;
                 t.treeMaximumFullLODCount = 4;
@@ -984,30 +1007,33 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             Shader procShader = Shader.Find("Skybox/Procedural");
             if (procShader != null) cachedDaySkybox.shader = procShader;
 
-            cachedDaySkybox.EnableKeyword("_SUNDISK_HIGH_QUALITY");
-            if (cachedDaySkybox.HasProperty("_SunDisk")) cachedDaySkybox.SetFloat("_SunDisk", 2f);
-            if (cachedDaySkybox.HasProperty("_SunSize")) cachedDaySkybox.SetFloat("_SunSize", 0.04f);
-            if (cachedDaySkybox.HasProperty("_SunSizeConvergence")) cachedDaySkybox.SetFloat("_SunSizeConvergence", 5f);
-            if (cachedDaySkybox.HasProperty("_AtmosphereThickness")) cachedDaySkybox.SetFloat("_AtmosphereThickness", 1.35f);
-            if (cachedDaySkybox.HasProperty("_SkyTint")) cachedDaySkybox.SetColor("_SkyTint", new Color(0.70f, 0.65f, 0.58f, 1f));
-            if (cachedDaySkybox.HasProperty("_GroundColor")) cachedDaySkybox.SetColor("_GroundColor", new Color(0.32f, 0.28f, 0.22f, 1f));
-            if (cachedDaySkybox.HasProperty("_Exposure")) cachedDaySkybox.SetFloat("_Exposure", 0.95f);
+            ApplyDesaSkyboxHazeParams(cachedDaySkybox, false);
 
             RenderSettings.skybox = cachedDaySkybox;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             AssetBundleSkyboxShaderFixer.FixSkyboxRuntime();
         }
 
-        // 2. Ambient Trilight Siang Terang (Terrain_Desa)
+        // 2. Ambient Trilight Sore/Siang Berkabut Asap (Moody Dusk-Haze selaras referensi)
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.72f, 0.70f, 0.64f, 1f);
-        RenderSettings.ambientEquatorColor = new Color(0.52f, 0.50f, 0.45f, 1f);
-        RenderSettings.ambientGroundColor = new Color(0.28f, 0.25f, 0.20f, 1f);
-        RenderSettings.ambientIntensity = 1.0f;
+        RenderSettings.ambientSkyColor = new Color(0.44f, 0.39f, 0.38f, 1f);
+        RenderSettings.ambientEquatorColor = new Color(0.35f, 0.31f, 0.29f, 1f);
+        RenderSettings.ambientGroundColor = new Color(0.16f, 0.14f, 0.12f, 1f);
+        RenderSettings.ambientIntensity = 0.85f;
 
-        // 3. Fog Siang Dimatikan
-        RenderSettings.fog = false;
-        RenderSettings.fogDensity = 0f;
+        // 3. Kabut Asap Gambut Siang (Karhutla) — sedang-tebal (jarak pandang ~30-45m, samarkan pop-in & perkuat atmosfer)
+        RenderSettings.fog = enableDesaPeatFog;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = desaPeatFogColor;
+        RenderSettings.fogDensity = enableDesaPeatFog ? desaPeatFogDensity : 0f;
+        if (KarthuliaAtmosphereController.Instance != null)
+        {
+            KarthuliaAtmosphereController.Instance.enableDayPeatFog = enableDesaPeatFog;
+            KarthuliaAtmosphereController.Instance.dayFogColor = desaPeatFogColor;
+            KarthuliaAtmosphereController.Instance.dayFogDensity = desaPeatFogDensity;
+            KarthuliaAtmosphereController.Instance.climaxDayFogColor = desaClimaxFogColor;
+            KarthuliaAtmosphereController.Instance.climaxDayFogDensity = desaClimaxFogDensity;
+        }
 
         // 4. Directional Light (Sunlight Siang Terik Tanpa Shadow) & Matikan Senter Malam
         QualitySettings.shadows = ShadowQuality.Disable;
@@ -1018,9 +1044,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             l.shadows = LightShadows.None;
             if (l.type == LightType.Directional)
             {
-                l.transform.rotation = Quaternion.Euler(52f, -30f, 0f);
-                l.intensity = 1.05f;
-                l.color = new Color(1.0f, 0.95f, 0.85f, 1f);
+                l.transform.rotation = Quaternion.Euler(24f, -35f, 0f);
+                l.intensity = 0.85f;
+                l.color = new Color(1.0f, 0.78f, 0.58f, 1f);
                 RenderSettings.sun = l;
             }
             else if (l.type == LightType.Spot || l.type == LightType.Point)
@@ -1051,8 +1077,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             t.reflectionProbeUsage = ReflectionProbeUsage.Off;
             t.drawInstanced = true;
 #if UNITY_ANDROID || UNITY_IOS
-            t.detailObjectDistance = 30f;
-            t.detailObjectDensity = 0.35f;
+            // Pertahankan detailObjectDistance & detailObjectDensity sesuai setting Terrain di Editor
             t.treeDistance = 45f;
             t.treeBillboardDistance = 14f;
             t.treeMaximumFullLODCount = 3;
@@ -1062,6 +1087,34 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         DynamicGI.UpdateEnvironment();
+    }
+
+    private void ApplyDesaSkyboxHazeParams(Material skyMat, bool climax)
+    {
+        if (skyMat == null) return;
+
+        Color fogCol = climax ? desaClimaxFogColor : desaPeatFogColor;
+        Color skyTint = new Color(
+            Mathf.Clamp01(fogCol.r * 0.78f),
+            Mathf.Clamp01(fogCol.g * 0.76f),
+            Mathf.Clamp01(fogCol.b * 0.74f),
+            1f);
+        Color groundCol = new Color(
+            Mathf.Clamp01(fogCol.r * 0.72f),
+            Mathf.Clamp01(fogCol.g * 0.70f),
+            Mathf.Clamp01(fogCol.b * 0.66f),
+            1f);
+
+        // Redupkan piringan matahari & naikkan ketebalan atmosfer agar langit berkabut asap (tidak terang menyilaukan)
+        skyMat.DisableKeyword("_SUNDISK_HIGH_QUALITY");
+        skyMat.EnableKeyword("_SUNDISK_SIMPLE");
+        if (skyMat.HasProperty("_SunDisk")) skyMat.SetFloat("_SunDisk", 1f);
+        if (skyMat.HasProperty("_SunSize")) skyMat.SetFloat("_SunSize", 0.055f);
+        if (skyMat.HasProperty("_SunSizeConvergence")) skyMat.SetFloat("_SunSizeConvergence", 2.2f);
+        if (skyMat.HasProperty("_AtmosphereThickness")) skyMat.SetFloat("_AtmosphereThickness", climax ? desaAtmosphereThickness + 0.4f : desaAtmosphereThickness);
+        if (skyMat.HasProperty("_SkyTint")) skyMat.SetColor("_SkyTint", skyTint);
+        if (skyMat.HasProperty("_GroundColor")) skyMat.SetColor("_GroundColor", groundCol);
+        if (skyMat.HasProperty("_Exposure")) skyMat.SetFloat("_Exposure", climax ? Mathf.Max(0.25f, desaSkyboxExposure - 0.08f) : desaSkyboxExposure);
     }
 
     private void Start()
@@ -1484,7 +1537,40 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void OnValidate()
     {
-        if (Application.isPlaying || editorFarmerWpQueued) return;
+        if (Application.isPlaying)
+        {
+            bool isDesaActive = (terrainDesa != null && terrainDesa.activeInHierarchy)
+                || (KarthuliaAtmosphereController.Instance != null
+                    && KarthuliaAtmosphereController.Instance.currentMode == KarthuliaAtmosphereController.AtmosphereMode.Day_Desa);
+            if (isDesaActive)
+            {
+                RenderSettings.fog = enableDesaPeatFog;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = hasSetupPart3Village ? desaClimaxFogColor : desaPeatFogColor;
+                RenderSettings.fogDensity = enableDesaPeatFog
+                    ? (hasSetupPart3Village ? desaClimaxFogDensity : desaPeatFogDensity)
+                    : 0f;
+
+                if (RenderSettings.skybox != null)
+                {
+                    ApplyDesaSkyboxHazeParams(RenderSettings.skybox, hasSetupPart3Village);
+                }
+
+                if (KarthuliaAtmosphereController.Instance != null)
+                {
+                    KarthuliaAtmosphereController.Instance.enableDayPeatFog = enableDesaPeatFog;
+                    KarthuliaAtmosphereController.Instance.dayFogColor = desaPeatFogColor;
+                    KarthuliaAtmosphereController.Instance.dayFogDensity = desaPeatFogDensity;
+                    KarthuliaAtmosphereController.Instance.climaxDayFogColor = desaClimaxFogColor;
+                    KarthuliaAtmosphereController.Instance.climaxDayFogDensity = desaClimaxFogDensity;
+                    KarthuliaAtmosphereController.Instance.daySkyboxExposure = desaSkyboxExposure;
+                    KarthuliaAtmosphereController.Instance.dayAtmosphereThickness = desaAtmosphereThickness;
+                }
+            }
+            return;
+        }
+
+        if (editorFarmerWpQueued) return;
         if (!gameObject.scene.IsValid() || !gameObject.scene.isLoaded) return;
 
         editorFarmerWpQueued = true;
@@ -2315,6 +2401,26 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (hasSetupPart3Village) return;
         hasSetupPart3Village = true;
+
+        // Tebalkan kabut asap gambut secara halus pasca mimpi api Ratih (meningkatkan tensi Bagian 3)
+        if (enableDesaPeatFog)
+        {
+            if (KarthuliaAtmosphereController.Instance != null)
+            {
+                KarthuliaAtmosphereController.Instance.SetVillagePeatFog(true, 3.0f);
+            }
+            else
+            {
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = desaClimaxFogColor;
+                RenderSettings.fogDensity = desaClimaxFogDensity;
+            }
+            if (RenderSettings.skybox != null)
+            {
+                ApplyDesaSkyboxHazeParams(RenderSettings.skybox, true);
+            }
+        }
 
         if (storyCollectibleManager == null)
         {

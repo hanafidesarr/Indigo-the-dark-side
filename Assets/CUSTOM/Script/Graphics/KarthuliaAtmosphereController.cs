@@ -28,16 +28,27 @@ public class KarthuliaAtmosphereController : MonoBehaviour
     public float moonIntensity = 0.35f; // Cahaya bulan perak malam horor, daratan dan pepohonan terlihat jelas
     public Vector3 moonRotation = new Vector3(42f, -45f, 0f);
 
-    [Header("=== DAY SETTINGS (DESA) ===")]
+    [Header("=== DAY SETTINGS (DESA - SIANG ASAP GAMBUT) ===")]
     public Material daySkyboxMaterial;
-    public Color daySkyAmbient = new Color(0.72f, 0.70f, 0.64f, 1f);
-    public Color dayEquatorAmbient = new Color(0.52f, 0.50f, 0.45f, 1f);
-    public Color dayGroundAmbient = new Color(0.28f, 0.25f, 0.20f, 1f);
-    public Color dayFogColor = new Color(0.68f, 0.64f, 0.56f, 1f); // Kabut asap gambut siang
-    public float dayFogDensity = 0.016f;
-    public Color sunColor = new Color(1.0f, 0.95f, 0.85f, 1f);
-    public float sunIntensity = 1.05f;
-    public Vector3 sunRotation = new Vector3(52f, -30f, 0f);
+    public Color daySkyAmbient = new Color(0.44f, 0.39f, 0.38f, 1f);
+    public Color dayEquatorAmbient = new Color(0.35f, 0.31f, 0.29f, 1f);
+    public Color dayGroundAmbient = new Color(0.16f, 0.14f, 0.12f, 1f);
+    [Tooltip("Aktifkan kabut asap gambut siang hari di Desa Karhutla (jarak pandang ~30-45m, samarkan pop-in rumput/pohon)")]
+    public bool enableDayPeatFog = true;
+    public Color dayFogColor = new Color(0.50f, 0.45f, 0.44f, 1f); // Kabut asap dusk mauve-taupe (selaras referensi)
+    [Range(0f, 0.06f)]
+    public float dayFogDensity = 0.026f;
+    [Tooltip("Warna kabut asap lebih pekat/oranye-kelabu setelah mimpi api Ratih (Bagian 3 / Klimaks)")]
+    public Color climaxDayFogColor = new Color(0.52f, 0.41f, 0.36f, 1f);
+    [Range(0f, 0.06f)]
+    public float climaxDayFogDensity = 0.033f;
+    [Range(0.2f, 1.3f)]
+    public float daySkyboxExposure = 0.48f;
+    [Range(0.5f, 4.0f)]
+    public float dayAtmosphereThickness = 2.6f;
+    public Color sunColor = new Color(1.0f, 0.78f, 0.58f, 1f);
+    public float sunIntensity = 0.85f;
+    public Vector3 sunRotation = new Vector3(24f, -35f, 0f);
 
     [Header("=== SHARED LIGHT REFERENCE ===")]
     public Light mainLight;
@@ -78,8 +89,41 @@ public class KarthuliaAtmosphereController : MonoBehaviour
     /// </summary>
     public void SetStormFog(bool isStorm, float duration = 2.5f)
     {
+        if (currentMode == AtmosphereMode.Day_Desa && enableDayPeatFog)
+            return;
         RenderSettings.fog = false;
         RenderSettings.fogDensity = 0f;
+    }
+
+    /// <summary>
+    /// Mengatur transisi halus kabut asap gambut siang di Desa Karhutla
+    /// (normal saat awal tiba di desa, menebal & agak kelabu-oranye setelah mimpi api Ratih).
+    /// </summary>
+    public void SetVillagePeatFog(bool climaxIntensity, float duration = 2.5f)
+    {
+        if (!enableDayPeatFog)
+        {
+            RenderSettings.fog = false;
+            RenderSettings.fogDensity = 0f;
+            return;
+        }
+
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+
+        float targetDensity = climaxIntensity ? climaxDayFogDensity : dayFogDensity;
+        Color targetColor = climaxIntensity ? climaxDayFogColor : dayFogColor;
+
+        if (fogRoutine != null) StopCoroutine(fogRoutine);
+        if (duration <= 0.01f || !isActiveAndEnabled)
+        {
+            RenderSettings.fogDensity = targetDensity;
+            RenderSettings.fogColor = targetColor;
+        }
+        else
+        {
+            fogRoutine = StartCoroutine(TransitionFogRoutine(targetDensity, targetColor, duration));
+        }
     }
 
     private System.Collections.IEnumerator TransitionFogRoutine(float targetDensity, Color targetColor, float duration)
@@ -232,14 +276,15 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             Shader procShader = Shader.Find("Skybox/Procedural");
             if (procShader != null) daySkyboxMaterial.shader = procShader;
 
-            daySkyboxMaterial.EnableKeyword("_SUNDISK_HIGH_QUALITY");
-            if (daySkyboxMaterial.HasProperty("_SunDisk")) daySkyboxMaterial.SetFloat("_SunDisk", 2f);
-            if (daySkyboxMaterial.HasProperty("_SunSize")) daySkyboxMaterial.SetFloat("_SunSize", 0.04f);
-            if (daySkyboxMaterial.HasProperty("_SunSizeConvergence")) daySkyboxMaterial.SetFloat("_SunSizeConvergence", 5f);
-            if (daySkyboxMaterial.HasProperty("_AtmosphereThickness")) daySkyboxMaterial.SetFloat("_AtmosphereThickness", 1.35f);
-            if (daySkyboxMaterial.HasProperty("_SkyTint")) daySkyboxMaterial.SetColor("_SkyTint", new Color(0.70f, 0.65f, 0.58f, 1f));
-            if (daySkyboxMaterial.HasProperty("_GroundColor")) daySkyboxMaterial.SetColor("_GroundColor", new Color(0.32f, 0.28f, 0.22f, 1f));
-            if (daySkyboxMaterial.HasProperty("_Exposure")) daySkyboxMaterial.SetFloat("_Exposure", 0.95f);
+            daySkyboxMaterial.DisableKeyword("_SUNDISK_HIGH_QUALITY");
+            daySkyboxMaterial.EnableKeyword("_SUNDISK_SIMPLE");
+            if (daySkyboxMaterial.HasProperty("_SunDisk")) daySkyboxMaterial.SetFloat("_SunDisk", 1f);
+            if (daySkyboxMaterial.HasProperty("_SunSize")) daySkyboxMaterial.SetFloat("_SunSize", 0.055f);
+            if (daySkyboxMaterial.HasProperty("_SunSizeConvergence")) daySkyboxMaterial.SetFloat("_SunSizeConvergence", 2.2f);
+            if (daySkyboxMaterial.HasProperty("_AtmosphereThickness")) daySkyboxMaterial.SetFloat("_AtmosphereThickness", dayAtmosphereThickness);
+            if (daySkyboxMaterial.HasProperty("_SkyTint")) daySkyboxMaterial.SetColor("_SkyTint", new Color(dayFogColor.r * 0.78f, dayFogColor.g * 0.76f, dayFogColor.b * 0.74f, 1f));
+            if (daySkyboxMaterial.HasProperty("_GroundColor")) daySkyboxMaterial.SetColor("_GroundColor", new Color(dayFogColor.r * 0.72f, dayFogColor.g * 0.70f, dayFogColor.b * 0.66f, 1f));
+            if (daySkyboxMaterial.HasProperty("_Exposure")) daySkyboxMaterial.SetFloat("_Exposure", daySkyboxExposure);
 
             RenderSettings.skybox = daySkyboxMaterial;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
@@ -253,9 +298,11 @@ public class KarthuliaAtmosphereController : MonoBehaviour
         RenderSettings.ambientGroundColor = dayGroundAmbient;
         RenderSettings.ambientIntensity = 1.0f;
 
-        // 3. Fog Siang (Dimatikan / Jernih)
-        RenderSettings.fog = false;
-        RenderSettings.fogDensity = 0f;
+        // 3. Kabut Asap Gambut Siang (Karhutla) — sedang-tebal agar atmosfer kuat & samarkan pop-in
+        RenderSettings.fog = enableDayPeatFog;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = dayFogColor;
+        RenderSettings.fogDensity = enableDayPeatFog ? dayFogDensity : 0f;
 
         // 4. Directional Light (Sunlight Terik Siang Tanpa Shadow) & Matikan Senter Malam
         QualitySettings.shadows = ShadowQuality.Disable;
@@ -292,6 +339,27 @@ public class KarthuliaAtmosphereController : MonoBehaviour
         DynamicGI.UpdateEnvironment();
         Debug.Log("[KarthuliaAtmosphereController] Berhasil beralih ke Atmosfer SIANG HARI (Terrain_Desa)!");
     }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (Application.isPlaying && currentMode == AtmosphereMode.Day_Desa)
+        {
+            RenderSettings.fog = enableDayPeatFog;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = dayFogColor;
+            RenderSettings.fogDensity = enableDayPeatFog ? dayFogDensity : 0f;
+
+            if (RenderSettings.skybox != null)
+            {
+                if (RenderSettings.skybox.HasProperty("_Exposure")) RenderSettings.skybox.SetFloat("_Exposure", daySkyboxExposure);
+                if (RenderSettings.skybox.HasProperty("_AtmosphereThickness")) RenderSettings.skybox.SetFloat("_AtmosphereThickness", dayAtmosphereThickness);
+                if (RenderSettings.skybox.HasProperty("_SkyTint")) RenderSettings.skybox.SetColor("_SkyTint", new Color(dayFogColor.r * 0.78f, dayFogColor.g * 0.76f, dayFogColor.b * 0.74f, 1f));
+                if (RenderSettings.skybox.HasProperty("_GroundColor")) RenderSettings.skybox.SetColor("_GroundColor", new Color(dayFogColor.r * 0.72f, dayFogColor.g * 0.70f, dayFogColor.b * 0.66f, 1f));
+            }
+        }
+    }
+#endif
 
     private void EnsureMainLight()
     {
