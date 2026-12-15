@@ -1393,50 +1393,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             villageStoryNPC.lookAtPlayerWhileTalking = true;
         }
 
-        // Cari gubuk terdekat di sekitar Petani (misal salinan Gubuk_Sawah_Petani yang disediakan user)
-        // TANPA mengubah posisi gubuk sama sekali; dudukkan Petani tepat di atas papan lantainya!
-        Transform nearestGubuk = FindNearestGubukNear(farmerObj.transform.position, 25f);
-        if (nearestGubuk != null)
-        {
-            bool gubukWasActive = nearestGubuk.gameObject.activeSelf;
-            if (!gubukWasActive) nearestGubuk.gameObject.SetActive(true);
-
-            // Hitung tinggi permukaan atas papan lantai gubuk (Lantai_Bambu_Panggung)
-            float floorTopY = nearestGubuk.position.y + 0.71f;
-            Transform lantai = FindDeepChild(nearestGubuk, "Lantai_Bambu_Panggung");
-            if (lantai != null)
-            {
-                Renderer lantaiRend = lantai.GetComponent<Renderer>();
-                if (lantaiRend != null && lantaiRend.bounds.size.y > 0.01f)
-                {
-                    floorTopY = lantaiRend.bounds.max.y;
-                }
-                else
-                {
-                    floorTopY = lantai.position.y + (lantai.lossyScale.y * 0.5f);
-                }
-            }
-
-            Vector3 seatPos = lantai != null ? lantai.position : nearestGubuk.position;
-            Vector3 gubukForward = nearestGubuk.forward;
-            gubukForward.y = 0f;
-            if (gubukForward.sqrMagnitude < 0.001f) gubukForward = farmerObj.transform.forward;
-            gubukForward.Normalize();
-
-            // Jika gubuk memiliki Bangku_Istirahat_Petani, dudukkan Petani tepat di bangku menghadap depan gubuk
-            Transform bangku = FindDeepChild(nearestGubuk, "Bangku_Istirahat_Petani");
-            if (bangku != null)
-            {
-                seatPos = bangku.position + gubukForward * 0.14f;
-            }
-
-            seatPos.y = floorTopY;
-            farmerObj.transform.position = seatPos;
-            farmerObj.transform.rotation = Quaternion.LookRotation(gubukForward, Vector3.up);
-
-            if (!gubukWasActive) nearestGubuk.gameObject.SetActive(false);
-        }
-
+        // Pertahankan posisi & rotasi Petani 100% sesuai yang diatur USER di Edit Mode (jangan teleport ke gubuk)
         Animator farmerAnim = (villageStoryNPC != null && villageStoryNPC.animator != null)
             ? villageStoryNPC.animator
             : farmerObj.GetComponentInChildren<Animator>(true);
@@ -1544,6 +1501,39 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             wpObj.transform.position = wpPos;
             farmerEscortWaypoints.Add(wpObj.transform);
         }
+    }
+
+    /// <summary>
+    /// Mendeteksi tinggi permukaan pijakan tertinggi di posisi NPC:
+    /// menggabungkan Terrain.SampleHeight dengan Raycast ke lantai/jembatan/ramp di atas tanah
+    /// agar Petani berjalan naik di atas papan jembatan (tidak turun menembus ke dasar sungai).
+    /// </summary>
+    private static float SampleWalkableSurfaceY(Vector3 pos, Terrain activeTerrain, Transform selfRoot, float fallbackY)
+    {
+        float bestY = activeTerrain != null
+            ? activeTerrain.SampleHeight(pos) + activeTerrain.transform.position.y
+            : fallbackY;
+
+        // Mulai raycast dari setinggi pinggang (+1.15m) agar TIDAK pernah menabrak atap gubuk/gapura di atas kepala
+        float maxStepUpY = pos.y + 0.85f;
+        Vector3 rayOrigin = new Vector3(pos.x, pos.y + 1.15f, pos.z);
+        RaycastHit[] hits = Physics.RaycastAll(rayOrigin, Vector3.down, 4.5f, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i].collider;
+            if (col == null) continue;
+            if (selfRoot != null && (col.transform == selfRoot || col.transform.IsChildOf(selfRoot))) continue;
+            if (col.CompareTag("Player")) continue;
+            if (hits[i].normal.y < 0.55f) continue; // Abaikan dinding/pegangan vertikal, ambil lantai & ramp
+            if (hits[i].point.y > maxStepUpY) continue; // Abaikan atap/overhang di atas kepala agar NPC tidak meloncat
+
+            if (hits[i].point.y > bestY)
+            {
+                bestY = hits[i].point.y;
+            }
+        }
+
+        return bestY;
     }
 
 #if UNITY_EDITOR
@@ -1979,11 +1969,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
                 Vector3 dir = toTarget.normalized;
                 Vector3 nextPos = cur + dir * (moveSpeed * Time.deltaTime);
-                if (desaT != null)
-                {
-                    float groundY = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
-                    nextPos.y = Mathf.MoveTowards(cur.y, groundY, Time.deltaTime * 2.5f);
-                }
+                float groundY = SampleWalkableSurfaceY(nextPos, desaT, villageStoryNPC.transform, cur.y);
+                nextPos.y = Mathf.MoveTowards(cur.y, groundY, Time.deltaTime * 6.0f);
                 villageStoryNPC.transform.position = nextPos;
 
                 Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
@@ -2081,12 +2068,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     Vector3 nextPos = cur + dir * (1.75f * Time.deltaTime);
                     if (isFinalGubukLeg)
                     {
-                        nextPos.y = Mathf.MoveTowards(cur.y, farmerStartPos.y, Time.deltaTime * 2.5f);
+                        nextPos.y = Mathf.MoveTowards(cur.y, farmerStartPos.y, Time.deltaTime * 4.0f);
                     }
-                    else if (desaT != null)
+                    else
                     {
-                        float gY = desaT.SampleHeight(nextPos) + desaT.transform.position.y;
-                        nextPos.y = Mathf.MoveTowards(cur.y, gY, Time.deltaTime * 2.5f);
+                        float gY = SampleWalkableSurfaceY(nextPos, desaT, villageStoryNPC.transform, cur.y);
+                        nextPos.y = Mathf.MoveTowards(cur.y, gY, Time.deltaTime * 6.0f);
                     }
                     villageStoryNPC.transform.position = nextPos;
                     villageStoryNPC.transform.rotation = Quaternion.Slerp(

@@ -1,33 +1,27 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// One-shot sesuai permintaan USER (Cara 1):
-/// Menambahkan mesh gundukan bukit organik bertekstur Terrain (ForestFloor_Layer: forest-floor-terrain_0043_01_S_enl.jpg)
-/// tepat di atas & samping Gua_Karhutla_Group sehingga dari luar/atas gua menyatu alami dengan bukit terrain,
-/// sementara mulut gua tetap terbuka 100% dan aman untuk Android APK (0 risiko shader TerrainHoles).
+/// One-shot sesuai laporan USER:
+/// Menyelaraskan jalur Waypoints_Petani_Ke_KepalaDesa agar melewati tepat di atas Jembatan_Sungai_2_Tengah
+/// (sebelumnya garis lurus WP_Petani_2 -> WP_Petani_3 melintasi sungai di X=412.7 yang 11.6m di samping jembatan!).
 /// </summary>
 [InitializeOnLoad]
 public static class KarthuliaDesaGrassAndTreesAutoSetup
 {
-    private const string LogPrefix = "[GuaBukitMound] ";
-    private const string DonePrefKey = "NSN_Karthulia_AddGuaTerrainMound_v1";
-    private const string CaveGroupName = "Gua_Karhutla_Group";
-    private const string MoundObjName = "Gundukan_Bukit_Atap_Gua";
-    private const string ForestFloorTexPath = "Assets/CUSTOM/Texture/forest-floor-terrain_0043_01_S_enl.jpg";
-    private const string MoundMeshPath = "Assets/CUSTOM/Scenes/Karthulia/Nature/Trees/Meshes/Gua_Bukit_Atap_Mesh.asset";
-    private const string MoundMatPath = "Assets/CUSTOM/Scenes/Karthulia/Nature/Trees/Materials/M_Gua_Bukit_ForestFloor.mat";
+    private const string LogPrefix = "[AlignPetaniBridgeWP] ";
+    private const string DonePrefKey = "NSN_Karthulia_AlignPetaniWaypointsBridge_v1";
 
     static KarthuliaDesaGrassAndTreesAutoSetup()
     {
-        EditorApplication.delayCall += TryAddTerrainMoundOverCave;
+        EditorApplication.delayCall += TryAlignPetaniWaypointsOverBridge;
     }
 
-    private static void TryAddTerrainMoundOverCave()
+    private static void TryAlignPetaniWaypointsOverBridge()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isPlaying || BuildPipeline.isBuildingPlayer)
             return;
@@ -39,212 +33,93 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
         if (!activeScene.IsValid() || !activeScene.isLoaded || !activeScene.name.Contains("Karthulia"))
             return;
 
-        GameObject caveRoot = FindExactObjectByName(CaveGroupName);
-        if (caveRoot == null)
+        GameObject wpRoot = FindExactObjectByName("Waypoints_Petani_Ke_KepalaDesa");
+        GameObject bridgeObj = FindExactObjectByName("Jembatan_Sungai_2_Tengah")
+            ?? FindExactObjectByName("Jembatan_Sungai_1_Utama");
+
+        if (wpRoot == null || bridgeObj == null)
         {
-            Debug.LogWarning(LogPrefix + "Gua_Karhutla_Group belum ditemukan di scene.");
+            Debug.LogWarning(LogPrefix + "Waypoints_Petani_Ke_KepalaDesa atau Jembatan_Sungai_2_Tengah tidak ditemukan.");
             return;
         }
 
         Terrain desaTerrain = FindDesaTerrain();
-        if (desaTerrain == null || desaTerrain.terrainData == null)
-            return;
+        Vector3 bridgePos = bridgeObj.transform.position;
+        Vector3 bridgeForward = bridgeObj.transform.forward;
+        bridgeForward.y = 0f;
+        if (bridgeForward.sqrMagnitude < 0.001f) bridgeForward = Vector3.forward;
+        bridgeForward.Normalize();
 
-        // Hapus gundukan lama jika ada sebelum membangun ulang
-        Transform oldMound = caveRoot.transform.Find(MoundObjName);
-        if (oldMound != null)
-            Object.DestroyImmediate(oldMound.gameObject);
-
-        // Hitung dimensi lokal rangka gua (dari Lantai_Gua & Atap_Puncak_*)
-        float halfW = 2.1f;
-        float halfD = 3.2f;
-        float caveHeight = 3.5f;
-
-        Transform lantai = caveRoot.transform.Find("Lantai_Gua");
-        if (lantai != null)
+        // Ukur panjang total jembatan dari Deck_Walkable_Collider
+        float halfSpan = 5.5f;
+        Transform deck = bridgeObj.transform.Find("Deck_Walkable_Collider");
+        if (deck != null)
         {
-            halfW = Mathf.Max(1.8f, (lantai.localScale.x - 1.2f) * 0.5f);
-            halfD = Mathf.Max(2.8f, (lantai.localScale.z - 1.2f) * 0.5f);
-        }
-        Transform atap1 = caveRoot.transform.Find("Atap_Puncak_1");
-        if (atap1 != null)
-        {
-            caveHeight = Mathf.Max(3.2f, atap1.localPosition.y + atap1.localScale.y * 0.5f);
+            BoxCollider bc = deck.GetComponent<BoxCollider>();
+            if (bc != null) halfSpan = bc.size.z * 0.5f + 2.2f;
         }
 
-        // Bangun mesh bukit organik rendah poligon (~648 tris) yang melengkung di atas atap gua & menyatu ke terrain sekitar
-        Mesh moundMesh = BuildOrganicHillMoundMesh(caveRoot.transform, desaTerrain, halfW, halfD, caveHeight);
+        // Ambil posisi awal (WP_Petani_1 di gubuk) & posisi akhir (WP terakhir di Pak Kepala Desa)
+        Transform firstWp = wpRoot.transform.childCount > 0 ? wpRoot.transform.GetChild(0) : null;
+        Transform lastWp = wpRoot.transform.childCount > 1 ? wpRoot.transform.GetChild(wpRoot.transform.childCount - 1) : null;
 
-        if (!AssetDatabase.IsValidFolder("Assets/CUSTOM/Scenes/Karthulia/Nature/Trees/Meshes"))
-            AssetDatabase.CreateFolder("Assets/CUSTOM/Scenes/Karthulia/Nature/Trees", "Meshes");
-        if (AssetDatabase.LoadAssetAtPath<Mesh>(MoundMeshPath) != null)
-            AssetDatabase.DeleteAsset(MoundMeshPath);
-        AssetDatabase.CreateAsset(moundMesh, MoundMeshPath);
+        Vector3 startPos = firstWp != null ? firstWp.position : new Vector3(464.5f, 5.65f, 107.62f);
+        Vector3 endPos = lastWp != null ? lastWp.position : new Vector3(386.4f, 6.0f, 76.3f);
 
-        Material moundMat = GetOrCreateForestFloorMoundMaterial();
+        // Pastikan ujung masuk jembatan berada di sisi yang sama dengan startPos (Utara/Gubuk), dan ujung keluar di sisi endPos (Selatan/Desa)
+        Vector3 endA = bridgePos - bridgeForward * halfSpan;
+        Vector3 endB = bridgePos + bridgeForward * halfSpan;
+        bool aCloserToStart = Vector3.SqrMagnitude(endA - startPos) <= Vector3.SqrMagnitude(endB - startPos);
+        Vector3 bridgeEntry = aCloserToStart ? endA : endB;
+        Vector3 bridgeExit = aCloserToStart ? endB : endA;
 
-        GameObject moundGO = new GameObject(MoundObjName);
-        moundGO.transform.SetParent(caveRoot.transform, false);
-        moundGO.transform.localPosition = Vector3.zero;
-        moundGO.transform.localRotation = Quaternion.identity;
-        moundGO.transform.localScale = Vector3.one;
-        moundGO.isStatic = true;
+        // Helper grounding Y
+        Vector3 Ground(Vector3 p)
+        {
+            if (desaTerrain != null)
+                p.y = desaTerrain.SampleHeight(p) + desaTerrain.transform.position.y;
+            return p;
+        }
 
-        MeshFilter mf = moundGO.AddComponent<MeshFilter>();
-        mf.sharedMesh = moundMesh;
+        // Bangun ulang daftar waypoint bersih melewati tepat tengah jembatan
+        for (int i = wpRoot.transform.childCount - 1; i >= 0; i--)
+        {
+            Object.DestroyImmediate(wpRoot.transform.GetChild(i).gameObject);
+        }
 
-        MeshRenderer mr = moundGO.AddComponent<MeshRenderer>();
-        mr.sharedMaterial = moundMat;
-        mr.shadowCastingMode = ShadowCastingMode.Off;
-        mr.receiveShadows = false;
+        (string name, Vector3 pos)[] route =
+        {
+            ("WP_Petani_1", Ground(startPos)),
+            ("WP_Petani_2_MasukJembatan", Ground(bridgeEntry)),
+            ("WP_Petani_3_TengahJembatan", new Vector3(bridgePos.x, bridgePos.y + 0.05f, bridgePos.z)),
+            ("WP_Petani_4_KeluarJembatan", Ground(bridgeExit)),
+            ("WP_Petani_5_JalanDesa", Ground(new Vector3(bridgeExit.x, endPos.y, endPos.z))),
+            ("WP_Petani_6_KepalaDesa", Ground(endPos))
+        };
 
-        // MeshCollider agar Player bisa berjalan di atas bukit atap gua dengan mulus
-        MeshCollider mc = moundGO.AddComponent<MeshCollider>();
-        mc.sharedMesh = moundMesh;
+        List<Transform> newList = new List<Transform>(route.Length);
+        for (int i = 0; i < route.Length; i++)
+        {
+            GameObject wp = new GameObject(route[i].name);
+            wp.transform.SetParent(wpRoot.transform, false);
+            wp.transform.position = route[i].pos;
+            newList.Add(wp.transform);
+        }
 
-        AssetDatabase.SaveAssets();
+        // Sinkronkan ke KarhutlaStoryPrologue.farmerEscortWaypoints
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        if (prologue != null)
+        {
+            Undo.RecordObject(prologue, "Update Petani Waypoints Over Bridge");
+            prologue.farmerEscortWaypoints = newList;
+            EditorUtility.SetDirty(prologue);
+        }
+
         EditorSceneManager.MarkSceneDirty(activeScene);
         EditorSceneManager.SaveScene(activeScene);
 
         EditorPrefs.SetBool(DonePrefKey, true);
-        Debug.Log(LogPrefix + $"Gundukan bukit organik bertekstur ForestFloor berhasil dipasang di atas {CaveGroupName} ({moundMesh.triangles.Length / 3} tris, menyatu ke kontur Terrain)!");
-    }
-
-    private static Mesh BuildOrganicHillMoundMesh(Transform caveTr, Terrain terrain, float halfW, float halfD, float caveHeight)
-    {
-        const int segX = 18;
-        const int segZ = 18;
-
-        float skirtSide = 4.8f;  // Pelebaran melandai ke sisi kiri & kanan terrain
-        float skirtBack = 5.5f;  // Pelebaran melandai ke belakang gua
-        float xMin = -(halfW + skirtSide);
-        float xMax = +(halfW + skirtSide);
-        float zMin = -halfD - 0.15f; // Mulai tepat di bibir atas mulut gua (mulut tetap terbuka 100%)
-        float zMax = +(halfD + skirtBack);
-
-        int cols = segX + 1;
-        int rows = segZ + 1;
-        Vector3[] verts = new Vector3[cols * rows];
-        Vector2[] uvs = new Vector2[cols * rows];
-
-        float floorWorldY = caveTr.position.y;
-
-        for (int rz = 0; rz < rows; rz++)
-        {
-            float vz = (float)rz / segZ; // 0 = mulut gua, 1 = ujung belakang bukit
-            float lz = Mathf.Lerp(zMin, zMax, vz);
-
-            for (int rx = 0; rx < cols; rx++)
-            {
-                float vx = (float)rx / segX;
-                float lx = Mathf.Lerp(xMin, xMax, vx);
-
-                Vector3 worldPt = caveTr.TransformPoint(new Vector3(lx, 0f, lz));
-                float terrainWorldY = terrain.SampleHeight(worldPt) + terrain.transform.position.y;
-                float terrainLocalY = terrainWorldY - floorWorldY;
-
-                // Faktor penutup lateral (1 di atas badan gua, melandai halus ke 0 di tepi luar samping)
-                float absX = Mathf.Abs(lx);
-                float bodyW = halfW + 0.85f;
-                float latT = absX <= bodyW
-                    ? 1f
-                    : 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((absX - bodyW) / (skirtSide - 0.85f)));
-
-                // Faktor penutup belakang (1 di sepanjang atap gua, melandai halus ke 0 di ujung belakang)
-                float backT = lz <= (halfD + 0.75f)
-                    ? 1f
-                    : 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((lz - (halfD + 0.75f)) / (skirtBack - 0.75f)));
-
-                // Bentuk lengkungan bukit di atas atap gua + variasi Perlin organik agar tidak kaku
-                float normX = Mathf.Clamp01(absX / Mathf.Max(0.5f, bodyW));
-                float domeArch = caveHeight + 0.75f - 0.55f * (normX * normX);
-                float noise = (Mathf.PerlinNoise(worldPt.x * 0.22f + 3.1f, worldPt.z * 0.22f + 7.4f) - 0.5f) * 0.65f;
-
-                float moundTopY = domeArch + noise * latT * backT;
-                float blend = latT * backT;
-
-                // Di tepi luar (blend -> 0), masukkan sedikit ke bawah tanah (-0.25m) agar sambungan rapat tanpa celah
-                float edgeGroundY = terrainLocalY - 0.25f;
-                float finalY = Mathf.Lerp(edgeGroundY, moundTopY, blend);
-
-                // Khusus baris paling depan (bibir mulut gua): bagian tengah tetap melengkung tinggi di atas pintu,
-                // sedangkan samping kiri-kanan turun halus memeluk tanah mulut gua
-                if (rz == 0 && absX < halfW - 0.2f)
-                {
-                    float mouthMinY = caveHeight - 0.15f - 0.35f * (normX * normX);
-                    finalY = Mathf.Max(finalY, mouthMinY);
-                }
-
-                // Pastikan gundukan di atas ruang dalam gua tidak pernah turun menembus atap interior
-                if (absX < halfW + 0.3f && lz >= -halfD && lz <= halfD + 0.3f)
-                {
-                    finalY = Mathf.Max(finalY, caveHeight + 0.12f - 0.35f * (normX * normX));
-                }
-
-                int idx = rz * cols + rx;
-                verts[idx] = new Vector3(lx, finalY, lz);
-                // Tiling UV 2.5m x 2.5m agar skala tekstur rumput persis sama dengan ForestFloor_Layer di Terrain
-                uvs[idx] = new Vector2(worldPt.x / 2.5f, worldPt.z / 2.5f);
-            }
-        }
-
-        int[] tris = new int[segX * segZ * 6];
-        int t = 0;
-        for (int rz = 0; rz < segZ; rz++)
-        {
-            for (int rx = 0; rx < segX; rx++)
-            {
-                int i0 = rz * cols + rx;
-                int i1 = i0 + 1;
-                int i2 = i0 + cols;
-                int i3 = i2 + 1;
-
-                tris[t++] = i0;
-                tris[t++] = i2;
-                tris[t++] = i1;
-
-                tris[t++] = i1;
-                tris[t++] = i2;
-                tris[t++] = i3;
-            }
-        }
-
-        Mesh mesh = new Mesh();
-        mesh.name = "Gua_Bukit_Atap_Mesh";
-        mesh.vertices = verts;
-        mesh.uv = uvs;
-        mesh.triangles = tris;
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
-    }
-
-    private static Material GetOrCreateForestFloorMoundMaterial()
-    {
-        if (!AssetDatabase.IsValidFolder("Assets/CUSTOM/Scenes/Karthulia/Nature/Trees/Materials"))
-            AssetDatabase.CreateFolder("Assets/CUSTOM/Scenes/Karthulia/Nature/Trees", "Materials");
-
-        Material mat = AssetDatabase.LoadAssetAtPath<Material>(MoundMatPath);
-        Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(ForestFloorTexPath);
-
-        if (mat == null)
-        {
-            Shader sh = Shader.Find("Legacy Shaders/Diffuse") ?? Shader.Find("Standard");
-            mat = new Material(sh);
-            mat.name = "M_Gua_Bukit_ForestFloor";
-            if (tex != null) mat.mainTexture = tex;
-            mat.color = Color.white;
-            mat.enableInstancing = true;
-            AssetDatabase.CreateAsset(mat, MoundMatPath);
-        }
-        else
-        {
-            if (tex != null) mat.mainTexture = tex;
-            mat.color = Color.white;
-            mat.enableInstancing = true;
-            EditorUtility.SetDirty(mat);
-        }
-        return mat;
+        Debug.Log(LogPrefix + $"Jalur Waypoints_Petani_Ke_KepalaDesa berhasil diselaraskan melewati {bridgeObj.name} ({route.Length} waypoints) & scene disimpan!");
     }
 
     private static GameObject FindExactObjectByName(string objName)

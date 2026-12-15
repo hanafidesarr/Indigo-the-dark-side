@@ -199,11 +199,8 @@ public class NPCEscortMeetController : MonoBehaviour
 
                 Vector3 dir = toTarget.normalized;
                 Vector3 next = cur + dir * (walkSpeed * Time.deltaTime);
-                if (activeTerrain != null)
-                {
-                    float gY = activeTerrain.SampleHeight(next) + activeTerrain.transform.position.y;
-                    next.y = Mathf.MoveTowards(cur.y, gY, Time.deltaTime * 2.5f);
-                }
+                float gY = SampleWalkableGroundY(next, activeTerrain, npc1.transform, cur.y);
+                next.y = Mathf.MoveTowards(cur.y, gY, Time.deltaTime * 6.0f);
                 npc1.transform.position = next;
                 npc1.transform.rotation = Quaternion.Slerp(
                     npc1.transform.rotation,
@@ -303,12 +300,12 @@ public class NPCEscortMeetController : MonoBehaviour
                     Vector3 next = cur + dir * (leaveSpeed * Time.deltaTime);
                     if (isFinalStartLeg)
                     {
-                        next.y = Mathf.MoveTowards(cur.y, npc1StartPos.y, Time.deltaTime * 2.5f);
+                        next.y = Mathf.MoveTowards(cur.y, npc1StartPos.y, Time.deltaTime * 4.0f);
                     }
-                    else if (activeTerrain != null)
+                    else
                     {
-                        float gY = activeTerrain.SampleHeight(next) + activeTerrain.transform.position.y;
-                        next.y = Mathf.MoveTowards(cur.y, gY, Time.deltaTime * 2.5f);
+                        float gY = SampleWalkableGroundY(next, activeTerrain, npc1.transform, cur.y);
+                        next.y = Mathf.MoveTowards(cur.y, gY, Time.deltaTime * 6.0f);
                     }
                     npc1.transform.position = next;
                     npc1.transform.rotation = Quaternion.Slerp(
@@ -348,10 +345,7 @@ public class NPCEscortMeetController : MonoBehaviour
 
                 Vector3 dir = toLeave.normalized;
                 Vector3 next = cur + dir * (leaveSpeed * Time.deltaTime);
-                if (activeTerrain != null)
-                {
-                    next.y = activeTerrain.SampleHeight(next) + activeTerrain.transform.position.y;
-                }
+                next.y = SampleWalkableGroundY(next, activeTerrain, npc1.transform, cur.y);
                 npc1.transform.position = next;
                 npc1.transform.rotation = Quaternion.Slerp(
                     npc1.transform.rotation,
@@ -392,6 +386,39 @@ public class NPCEscortMeetController : MonoBehaviour
             }
         }
         return Terrain.activeTerrain;
+    }
+
+    /// <summary>
+    /// Mendeteksi tinggi permukaan pijakan tertinggi di posisi NPC:
+    /// menggabungkan Terrain.SampleHeight dan Raycast ke lantai/jembatan/ramp di atas tanah
+    /// agar NPC otomatis naik ke atas jembatan (tidak menembus ke dasar sungai).
+    /// </summary>
+    private static float SampleWalkableGroundY(Vector3 pos, Terrain activeTerrain, Transform selfRoot, float fallbackY)
+    {
+        float bestY = activeTerrain != null
+            ? activeTerrain.SampleHeight(pos) + activeTerrain.transform.position.y
+            : fallbackY;
+
+        // Mulai raycast dari setinggi pinggang (+1.15m) agar tidak menabrak atap/overhang di atas kepala
+        float maxStepUpY = pos.y + 0.85f;
+        Vector3 rayOrigin = new Vector3(pos.x, pos.y + 1.15f, pos.z);
+        RaycastHit[] hits = Physics.RaycastAll(rayOrigin, Vector3.down, 4.5f, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i].collider;
+            if (col == null) continue;
+            if (selfRoot != null && (col.transform == selfRoot || col.transform.IsChildOf(selfRoot))) continue;
+            if (col.CompareTag("Player")) continue;
+            if (hits[i].normal.y < 0.55f) continue; // Abaikan dinding/pegangan vertikal, ambil lantai & ramp
+            if (hits[i].point.y > maxStepUpY) continue; // Abaikan atap agar NPC tidak meloncat
+
+            if (hits[i].point.y > bestY)
+            {
+                bestY = hits[i].point.y;
+            }
+        }
+
+        return bestY;
     }
 
     private static bool GetAnimatorBoolSafe(Animator anim, string paramName)
