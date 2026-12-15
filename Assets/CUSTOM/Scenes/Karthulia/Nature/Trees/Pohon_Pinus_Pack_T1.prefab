@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5083189384972110009}
   - component: {fileID: 3372671026163403122}
   - component: {fileID: 4954850645262695177}
+  - component: {fileID: 18569477433783070}
   m_Layer: 0
   m_Name: Pohon_Pinus_Pack_T1
   m_TagString: Untagged
@@ -86,3 +87,26 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!136 &18569477433783070
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6455027297272671290}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.35
+  m_Height: 5.9500003
+  m_Direction: 1
+  m_Center: {x: 0, y: 2.9750001, z: 0}

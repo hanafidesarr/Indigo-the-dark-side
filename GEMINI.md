@@ -23,3 +23,8 @@
   1. Aset yang sudah ada di dalam project (`Assets/CUSTOM/` & `Assets/HorrorEyes/`).
   2. Gudang aset pusat di `/Users/hanafidesar/Axeonsoft_AssetLibrary/` (baca katalognya di `/Users/hanafidesar/Axeonsoft_AssetLibrary/CATALOG_&_LICENSES.md`).
 - **Copy selektif dari `GameReady/`:** Jika aset ditemukan di `Axeonsoft_AssetLibrary`, salin hanya file yang dibutuhkan dari folder `GameReady/` ke project (jangan di-symlink dan jangan import mentah folder `_Raw/`).
+
+## Aturan Terrain Trees & Details (FIXED — DILARANG UBAH OTOMATIS)
+- **Daftar objek pada `Paint Trees` (`treePrototypes`) dan `Paint Details` (`detailPrototypes`) di Terrain (`Terrain_Desa_Karthulia` & `Terrain_Hutan`) sudah FINAL / FIXED.**
+- **DILARANG** menambah, menghapus, menimpa, atau memodifikasi `treePrototypes`, `detailPrototypes`, `treeInstances`, maupun `detailLayer` secara otomatis melalui script `[InitializeOnLoad]` atau Editor script apa pun.
+- Perubahan daftar pohon maupun detail mesh/grass di Terrain **hanya boleh dilakukan manual oleh USER sendiri di Unity Inspector** (kecuali USER secara eksplisit meminta modifikasi spesifik).

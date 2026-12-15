@@ -145,7 +145,7 @@ public static class KarhutlaEditorVillageNPCSync
     private static void RunSync()
     {
         if (Application.isPlaying) return;
-        EnsureDesaPSXTreesAssigned();
+        // DINONAKTIFKAN sesuai aturan GEMINI.md: daftar Paint Trees & Paint Details di Terrain sudah FIXED oleh user.
         KarhutlaStoryPrologue[] instances = Object.FindObjectsByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         for (int i = 0; i < instances.Length; i++)
         {

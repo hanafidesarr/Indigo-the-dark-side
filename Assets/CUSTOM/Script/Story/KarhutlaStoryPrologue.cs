@@ -810,6 +810,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 Terrain td = terrainDesa.GetComponent<Terrain>();
                 if (td != null) { td.drawHeightmap = true; td.enabled = true; }
+                TerrainCollider tc = terrainDesa.GetComponent<TerrainCollider>();
+                if (tc != null && td != null && td.terrainData != null)
+                {
+                    tc.enabled = true;
+                    tc.terrainData = null;
+                    tc.terrainData = td.terrainData;
+                }
             }
         }
 
@@ -1063,7 +1070,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
 #if UNITY_ANDROID || UNITY_IOS
-            cam.farClipPlane = 85f;
+            cam.farClipPlane = 95f;
 #else
             cam.farClipPlane = 120f;
 #endif
@@ -1076,13 +1083,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             t.shadowCastingMode = ShadowCastingMode.Off;
             t.reflectionProbeUsage = ReflectionProbeUsage.Off;
             t.drawInstanced = true;
+            // Transisi pohon mulus di balik kabut asap (anti pop-in mendadak)
+            t.treeDistance = 90f;
+            t.treeBillboardDistance = 60f;
+            t.treeCrossFadeLength = 15f;
+            t.treeMaximumFullLODCount = 50;
 #if UNITY_ANDROID || UNITY_IOS
             // Pertahankan detailObjectDistance & detailObjectDensity sesuai setting Terrain di Editor
-            t.treeDistance = 45f;
-            t.treeBillboardDistance = 14f;
-            t.treeMaximumFullLODCount = 3;
-            t.heightmapPixelError = 22f;
-            t.basemapDistance = 28f;
+            t.heightmapPixelError = 18f;
+            t.basemapDistance = 30f;
 #endif
         }
 

@@ -24,3 +24,10 @@ File ini menyimpan ide-ide fitur, otomasi, dan rencana pengembangan yang ingin d
   - Sangat cocok dengan aturan tumbal **dendam & rasa bersalah** (Dasamuka = 10 wajah / simbol amarah, keserakahan, dan nafsu).
   - Karena skalanya sangat besar dan bisa melebar luas, di *Indigo: The Dark Side* Chapter 1 cukup disebut samar sebagai **"Makhluk Itu"** terlebih dahulu, sementara pengungkapan penuh & klimaks Rahwana bisa dikembangkan untuk kisah besar / game baru berikutnya.
 - **Referensi:** `Assets/CUSTOM/Story/Story_Karhutla.md`
+
+### 3. [x] Lock Permanen Daftar Tree & Detail Mesh di Terrain (`Paint Trees` & `Paint Details`)
+- **Tanggal dicatat:** 2026-12-15
+- **Status:** `[x]` Aktif permanen (dicatat juga di `GEMINI.md` dan semua auto-injector script telah dinonaktifkan).
+- **Ringkasan:** Daftar objek di **Paint Trees** (`treePrototypes`) dan **Paint Details** (`detailPrototypes`) pada Terrain (terutama `Terrain_Desa_Karthulia`) sudah **FIXED**.
+- **Aturan:** Dilarang menambah kembali tree yang sudah dihapus user atau mengubah daftar tree/detail mesh secara otomatis lewat script — perubahan hanya dilakukan oleh user sendiri di Inspector.
+- **Referensi:** `GEMINI.md`, `Assets/CUSTOM/Script/Editor/NPCWandererDialogueEditor.cs`, `Assets/CUSTOM/Script/Editor/KarthuliaDesaGrassAndTreesAutoSetup.cs`
