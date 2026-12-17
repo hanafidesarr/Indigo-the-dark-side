@@ -194,9 +194,11 @@ public class KarthuliaAtmosphereController : MonoBehaviour
         RenderSettings.ambientGroundColor = nightGroundAmbient;
         RenderSettings.ambientIntensity = 0.35f;
 
-        // 3. Fog Dimatikan Total Sesuai Permintaan
-        RenderSettings.fog = false;
-        RenderSettings.fogDensity = 0f;
+        // 3. Kabut Malam Hutan (samarkan transisi billboard pohon & perkuat atmosfer horor)
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.025f, 0.032f, 0.048f, 1f);
+        RenderSettings.fogDensity = 0.034f;
 
         // 4. Directional Light (Moonlight - Redup Minim, Tanpa Shadow) & Senter Player Nyala
         QualitySettings.shadows = ShadowQuality.Disable;
@@ -232,7 +234,8 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             }
             else if (l.type == LightType.Point)
             {
-                l.renderMode = LightRenderMode.ForceVertex;
+                bool isCampfireLight = lName.Contains("Campfire") || lName.Contains("ApiUnggun") || pName.Contains("Campfire") || pName.Contains("ApiUnggun");
+                l.renderMode = isCampfireLight ? LightRenderMode.ForcePixel : LightRenderMode.ForceVertex;
                 // Pertahankan range & intensity yang diatur user di Inspector
                 if (l.range <= 0f) l.range = 9f;
                 if (l.intensity <= 0f) l.intensity = 1.2f;
@@ -323,6 +326,15 @@ public class KarthuliaAtmosphereController : MonoBehaviour
             l.shadows = LightShadows.None;
             if (l.type == LightType.Spot || l.type == LightType.Point)
             {
+                bool isHandLanternLight = GameControll.Instance != null
+                    && GameControll.Instance.inventory != null
+                    && GameControll.Instance.inventory.m_handLantern != null
+                    && l.transform.IsChildOf(GameControll.Instance.inventory.m_handLantern.transform);
+                if (isHandLanternLight)
+                {
+                    continue;
+                }
+
                 l.intensity = 0f;
                 l.enabled = false;
             }

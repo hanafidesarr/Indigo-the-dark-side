@@ -111,7 +111,7 @@ public class HorrorGraphicsManager : MonoBehaviour
         QualitySettings.shadows = ShadowQuality.Disable;
         QualitySettings.shadowDistance = 0f;
         QualitySettings.shadowCascades = 1;
-        QualitySettings.pixelLightCount = 1; // Flashlight (1) utama saja di mobile
+        QualitySettings.pixelLightCount = 3; // Cukup untuk Senter + Api Unggun + Lentera tanpa kelap-kelip di mobile
         QualitySettings.antiAliasing = 0;   // Disable MSAA on high-DPI screens (huge fillrate boost)
         QualitySettings.realtimeReflectionProbes = false;
         QualitySettings.billboardsFaceCameraPosition = true;
@@ -119,7 +119,7 @@ public class HorrorGraphicsManager : MonoBehaviour
         QualitySettings.shadows = ShadowQuality.Disable;
         QualitySettings.shadowDistance = 0f;
         QualitySettings.shadowCascades = 1;
-        QualitySettings.pixelLightCount = 1;
+        QualitySettings.pixelLightCount = 4;
         QualitySettings.antiAliasing = 0;
         QualitySettings.realtimeReflectionProbes = false;
 #endif

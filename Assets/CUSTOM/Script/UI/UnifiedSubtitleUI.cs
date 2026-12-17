@@ -105,30 +105,68 @@ public class UnifiedSubtitleUI : MonoBehaviour
             choicePanelContainer.SetActive(true);
         }
 
+        bool hasChoiceA = !string.IsNullOrEmpty(choiceA);
+        bool hasChoiceB = !string.IsNullOrEmpty(choiceB);
+
         if (choiceAButtonText != null)
         {
-            choiceAButtonText.text = "[1]  " + (string.IsNullOrEmpty(choiceA) ? "Pilihan 1" : choiceA);
+            choiceAButtonText.text = hasChoiceA ? choiceA : "";
             ApplyLanguageFontSafe(choiceAButtonText, _editorPlayerFont);
         }
         if (choiceBButtonText != null)
         {
-            choiceBButtonText.text = "[2]  " + (string.IsNullOrEmpty(choiceB) ? "Pilihan 2" : choiceB);
+            choiceBButtonText.text = hasChoiceB ? choiceB : "";
             ApplyLanguageFontSafe(choiceBButtonText, _editorPlayerFont);
         }
 
         if (choiceAButton != null)
         {
-            choiceAButton.gameObject.SetActive(true);
+            choiceAButton.gameObject.SetActive(hasChoiceA);
             choiceAButton.onClick.RemoveAllListeners();
-            if (onChoiceA != null) choiceAButton.onClick.AddListener(onChoiceA);
+            if (hasChoiceA && onChoiceA != null) choiceAButton.onClick.AddListener(onChoiceA);
         }
 
-        bool hasChoiceB = !string.IsNullOrEmpty(choiceB);
         if (choiceBButton != null)
         {
             choiceBButton.gameObject.SetActive(hasChoiceB);
             choiceBButton.onClick.RemoveAllListeners();
             if (hasChoiceB && onChoiceB != null) choiceBButton.onClick.AddListener(onChoiceB);
+        }
+
+        if (hasChoiceA) FitChoiceButtonToText(choiceAButton, choiceAButtonText);
+        if (hasChoiceB) FitChoiceButtonToText(choiceBButton, choiceBButtonText);
+
+        // Responsif: sesuaikan tinggi panel pilihan & jarak dengan teks pertanyaan NPC (1 tombol vs 2 tombol)
+        float spacing = 14f;
+        float totalChoicesH = 0f;
+        int visibleCount = 0;
+        if (hasChoiceA && choiceAButton != null)
+        {
+            totalChoicesH += choiceAButton.GetComponent<RectTransform>().sizeDelta.y;
+            visibleCount++;
+        }
+        if (hasChoiceB && choiceBButton != null)
+        {
+            totalChoicesH += choiceBButton.GetComponent<RectTransform>().sizeDelta.y;
+            visibleCount++;
+        }
+        if (visibleCount > 1) totalChoicesH += spacing;
+
+        float panelBottomY = 180f;
+        if (choicePanelContainer != null)
+        {
+            RectTransform panelRt = choicePanelContainer.GetComponent<RectTransform>();
+            if (panelRt != null)
+            {
+                panelRt.anchoredPosition = new Vector2(0f, panelBottomY);
+                panelRt.sizeDelta = new Vector2(panelRt.sizeDelta.x, totalChoicesH);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+            }
+        }
+        if (npcSubtitleText != null)
+        {
+            RectTransform npcRt = npcSubtitleText.rectTransform;
+            npcRt.anchoredPosition = new Vector2(npcRt.anchoredPosition.x, panelBottomY + totalChoicesH + 18f);
         }
     }
 
@@ -216,11 +254,11 @@ public class UnifiedSubtitleUI : MonoBehaviour
         panelRt.sizeDelta = new Vector2(1260f, 216f);
 
         VerticalLayoutGroup vlg = panel.AddComponent<VerticalLayoutGroup>();
-        vlg.spacing = 18f;
-        vlg.childAlignment = TextAnchor.MiddleCenter;
-        vlg.childControlWidth = true;
+        vlg.spacing = 14f;
+        vlg.childAlignment = TextAnchor.UpperCenter;
+        vlg.childControlWidth = false;
         vlg.childControlHeight = false;
-        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandWidth = false;
         vlg.childForceExpandHeight = false;
 
         choiceAButton = CreateNpcChoiceButton(panel.transform, "Button_NpcChoiceA", out choiceAButtonText);
@@ -257,9 +295,11 @@ public class UnifiedSubtitleUI : MonoBehaviour
 
         labelText = txtObj.AddComponent<Text>();
         labelText.font = _editorPlayerFont != null ? _editorPlayerFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        labelText.fontSize = 32;
+        labelText.fontSize = 30;
         labelText.fontStyle = FontStyle.Bold;
-        labelText.alignment = TextAnchor.MiddleLeft;
+        labelText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        labelText.verticalOverflow = VerticalWrapMode.Overflow;
+        labelText.alignment = TextAnchor.MiddleCenter;
         labelText.color = new Color(0.98f, 0.96f, 0.90f, 1f);
         labelText.raycastTarget = false;
 
@@ -268,6 +308,44 @@ public class UnifiedSubtitleUI : MonoBehaviour
         shadow.effectDistance = new Vector2(1.5f, -1.5f);
 
         return btn;
+    }
+
+    private void FitChoiceButtonToText(Button btn, Text label)
+    {
+        if (btn == null || label == null) return;
+
+        RectTransform btnRt = btn.GetComponent<RectTransform>();
+        if (btnRt == null) return;
+
+        const float padX = 56f;
+        const float padY = 26f;
+        const float minW = 160f;
+        const float maxW = 1120f;
+        const float minH = 66f;
+
+        if (btn.transform.parent != null)
+        {
+            VerticalLayoutGroup vlg = btn.transform.parent.GetComponent<VerticalLayoutGroup>();
+            if (vlg != null)
+            {
+                vlg.childControlWidth = false;
+                vlg.childForceExpandWidth = false;
+            }
+        }
+
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Overflow;
+
+        TextGenerationSettings singleLineSettings = label.GetGenerationSettings(new Vector2(10000f, 1000f));
+        float singleLineW = label.cachedTextGeneratorForLayout.GetPreferredWidth(label.text, singleLineSettings) / label.pixelsPerUnit;
+        float targetBtnW = Mathf.Clamp(singleLineW + padX, minW, maxW);
+
+        float innerTextW = Mathf.Max(40f, targetBtnW - padX);
+        TextGenerationSettings wrapSettings = label.GetGenerationSettings(new Vector2(innerTextW, 1000f));
+        float wrappedH = label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text, wrapSettings) / label.pixelsPerUnit;
+        float targetBtnH = Mathf.Max(minH, wrappedH + padY);
+
+        btnRt.sizeDelta = new Vector2(targetBtnW, targetBtnH);
     }
 
     private void OnDestroy()

@@ -120,13 +120,13 @@ public class GlobalCutsceneController : MonoBehaviour
 
     [Header("TEXT")]
 
-    [Tooltip("Jika nonaktif (default), teks dialog langsung tampil penuh tanpa efek typing.")]
-    public bool enableTypingEffect = false;
+    [Tooltip("Aktifkan efek mengetik (typewriter) pada teks dialog.")]
+    public bool enableTypingEffect = true;
 
     [Tooltip(
         "Typing speed default jika Step tidak memiliki speed sendiri."
     )]
-    public float defaultTypingSpeed = 0.05f;
+    public float defaultTypingSpeed = 0.055f;
 
     [Tooltip("Warna teks lawan bicara / NPC / Petugas (default: Kuning Jeruk / Oranye, sama dengan sistem NPC).")]
     public Color npcTextColor = new Color(1f, 0.58f, 0.0f, 1f);
@@ -289,6 +289,10 @@ public class GlobalCutsceneController : MonoBehaviour
     private int selectedChoiceIndex = -1;
     private bool skipRequested = false;
     private RectTransform skipButtonRect;
+    private GameObject dialoguePanelObj;
+    private RectTransform dialoguePanelRect;
+    private bool choicesCurrentlyVisible = false;
+    private float currentChoicesTotalH = 0f;
     private Text tapContinueText;
     private Vector2 originalCutsceneTextPos;
     private bool hasSavedCutsceneTextPos = false;
@@ -324,6 +328,7 @@ public class GlobalCutsceneController : MonoBehaviour
             defaultCutsceneFont = cutsceneText.font;
             cutsceneText.text = "";
             cutsceneText.gameObject.SetActive(false);
+            SyncDialoguePanelAndSkipButton(false);
         }
 
 
@@ -548,6 +553,7 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             skipDialogButton.gameObject.SetActive(false);
         }
+        SyncDialoguePanelAndSkipButton(false);
         if (choicePanelContainer != null)
         {
             choicePanelContainer.SetActive(false);
@@ -571,6 +577,7 @@ public class GlobalCutsceneController : MonoBehaviour
             defaultCutsceneFont = cutsceneText.font;
             cutsceneText.text = "";
             cutsceneText.gameObject.SetActive(false);
+            SyncDialoguePanelAndSkipButton(false);
         }
 
 
@@ -659,6 +666,7 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             choicePanelContainer.SetActive(false);
         }
+        SyncDialoguePanelAndSkipButton(false);
 
         if (GameControll.Instance != null)
         {
@@ -759,6 +767,7 @@ public class GlobalCutsceneController : MonoBehaviour
             cutsceneText != null)
         {
             cutsceneText.gameObject.SetActive(true);
+            SyncDialoguePanelAndSkipButton(true);
             cutsceneText.color = step.isNpcSpeaker ? npcTextColor : playerTextColor;
 
             float typingSpeed =
@@ -839,6 +848,7 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             cutsceneText.text = "";
             cutsceneText.gameObject.SetActive(false);
+            SyncDialoguePanelAndSkipButton(false);
         }
     }
 
@@ -1483,8 +1493,12 @@ public class GlobalCutsceneController : MonoBehaviour
         if (!enableTypingEffect || typingSpeed <= 0f)
         {
             cutsceneText.text = headerPrefix + bodyToType;
+            SyncDialoguePanelAndSkipButton(true);
             yield break;
         }
+
+        // Hitung ukuran panel di awal berdasarkan teks penuh agar panel tidak goyang saat typing
+        SyncDialoguePanelAndSkipButton(true, headerPrefix + bodyToType);
 
         float typingElapsed = 0f;
         foreach (char c in bodyToType)
@@ -1691,6 +1705,7 @@ public class GlobalCutsceneController : MonoBehaviour
         {
             cutsceneText.text = "";
             cutsceneText.gameObject.SetActive(false);
+            SyncDialoguePanelAndSkipButton(false);
         }
         if (spawnFadeCanvasGroup != null)
         {
@@ -1788,10 +1803,10 @@ public class GlobalCutsceneController : MonoBehaviour
 
         VerticalLayoutGroup vlg = panel.AddComponent<VerticalLayoutGroup>();
         vlg.spacing = 14f;
-        vlg.childAlignment = TextAnchor.MiddleCenter;
-        vlg.childControlWidth = true;
+        vlg.childAlignment = TextAnchor.UpperCenter;
+        vlg.childControlWidth = false;
         vlg.childControlHeight = false;
-        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandWidth = false;
         vlg.childForceExpandHeight = false;
 
         choiceAButton = CreateChoiceButton(panel.transform, "Button_ChoiceA", out choiceAButtonText);
@@ -1828,11 +1843,11 @@ public class GlobalCutsceneController : MonoBehaviour
 
         labelText = txtObj.AddComponent<Text>();
         labelText.font = defaultCutsceneFont != null ? defaultCutsceneFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        labelText.fontSize = 30;
+        labelText.fontSize = 28;
         labelText.fontStyle = FontStyle.Bold;
-        labelText.resizeTextForBestFit = true;
-        labelText.resizeTextMinSize = 20;
-        labelText.resizeTextMaxSize = 30;
+        labelText.resizeTextForBestFit = false;
+        labelText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        labelText.verticalOverflow = VerticalWrapMode.Overflow;
         labelText.alignment = TextAnchor.MiddleCenter;
         labelText.color = new Color(0.98f, 0.96f, 0.90f, 1f);
         labelText.raycastTarget = false;
@@ -1844,6 +1859,48 @@ public class GlobalCutsceneController : MonoBehaviour
         return btn;
     }
 
+    private void FitChoiceButtonToText(Button btn, Text label)
+    {
+        if (btn == null || label == null) return;
+
+        RectTransform btnRt = btn.GetComponent<RectTransform>();
+        if (btnRt == null) return;
+
+        const float padX = 56f;
+        const float padY = 26f;
+        const float minW = 160f;
+        const float maxW = 1120f;
+        const float minH = 62f;
+
+        // Pastikan layout container tidak memaksa lebar tombol menjadi full-width
+        if (btn.transform.parent != null)
+        {
+            VerticalLayoutGroup vlg = btn.transform.parent.GetComponent<VerticalLayoutGroup>();
+            if (vlg != null)
+            {
+                vlg.childControlWidth = false;
+                vlg.childForceExpandWidth = false;
+            }
+        }
+
+        label.resizeTextForBestFit = false;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Overflow;
+
+        // Hitung lebar ideal 1 baris dengan TextGenerator
+        TextGenerationSettings singleLineSettings = label.GetGenerationSettings(new Vector2(10000f, 1000f));
+        float singleLineW = label.cachedTextGeneratorForLayout.GetPreferredWidth(label.text, singleLineSettings) / label.pixelsPerUnit;
+        float targetBtnW = Mathf.Clamp(singleLineW + padX, minW, maxW);
+
+        // Hitung tinggi setelah wrap pada lebar tombol terpilih
+        float innerTextW = Mathf.Max(40f, targetBtnW - padX);
+        TextGenerationSettings wrapSettings = label.GetGenerationSettings(new Vector2(innerTextW, 1000f));
+        float wrappedH = label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text, wrapSettings) / label.pixelsPerUnit;
+        float targetBtnH = Mathf.Max(minH, wrappedH + padY);
+
+        btnRt.sizeDelta = new Vector2(targetBtnW, targetBtnH);
+    }
+
     private IEnumerator ExecuteStepChoices(CutsceneStep step)
     {
         EnsureChoiceUI();
@@ -1852,15 +1909,54 @@ public class GlobalCutsceneController : MonoBehaviour
 
         selectedChoiceIndex = -1;
 
-        string textA = LocalizationManager.Get(string.IsNullOrEmpty(step.choiceAText) ? "Pilihan 1" : step.choiceAText);
+        bool hasChoiceA = !string.IsNullOrEmpty(step.choiceAText);
         bool hasChoiceB = !string.IsNullOrEmpty(step.choiceBText);
+        if (!hasChoiceA && !hasChoiceB)
+            yield break;
+
+        string textA = hasChoiceA ? LocalizationManager.Get(step.choiceAText) : "";
         string textB = hasChoiceB ? LocalizationManager.Get(step.choiceBText) : "";
 
-        if (choiceAButtonText != null) choiceAButtonText.text = "[1]  " + textA;
-        if (choiceBButtonText != null) choiceBButtonText.text = hasChoiceB ? "[2]  " + textB : "";
+        if (choiceAButtonText != null) choiceAButtonText.text = textA;
+        if (choiceBButtonText != null) choiceBButtonText.text = textB;
 
-        choiceAButton.gameObject.SetActive(true);
+        choiceAButton.gameObject.SetActive(hasChoiceA);
         choiceBButton.gameObject.SetActive(hasChoiceB);
+
+        if (hasChoiceA) FitChoiceButtonToText(choiceAButton, choiceAButtonText);
+        if (hasChoiceB) FitChoiceButtonToText(choiceBButton, choiceBButtonText);
+
+        // Hitung tinggi total tombol jawaban secara responsif (1 tombol vs 2 tombol)
+        float spacing = 14f;
+        float totalChoicesH = 0f;
+        int visibleBtnCount = 0;
+        if (hasChoiceA)
+        {
+            totalChoicesH += choiceAButton.GetComponent<RectTransform>().sizeDelta.y;
+            visibleBtnCount++;
+        }
+        if (hasChoiceB)
+        {
+            totalChoicesH += choiceBButton.GetComponent<RectTransform>().sizeDelta.y;
+            visibleBtnCount++;
+        }
+        if (visibleBtnCount > 1) totalChoicesH += spacing;
+
+        float panelBottomY = 24f;
+        float choicesBottomY = panelBottomY + 18f;
+        if (choicePanelContainer != null)
+        {
+            RectTransform panelRt = choicePanelContainer.GetComponent<RectTransform>();
+            if (panelRt != null)
+            {
+                panelRt.anchoredPosition = new Vector2(0f, choicesBottomY);
+                panelRt.sizeDelta = new Vector2(panelRt.sizeDelta.x, totalChoicesH);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+            }
+        }
+        float choicesTopY = choicesBottomY + totalChoicesH;
+        choicesCurrentlyVisible = true;
+        currentChoicesTotalH = totalChoicesH;
 
         choiceAButton.onClick.RemoveAllListeners();
         choiceBButton.onClick.RemoveAllListeners();
@@ -1879,8 +1975,8 @@ public class GlobalCutsceneController : MonoBehaviour
             if (wasLookAround) playerController.locked = true;
         }
 
-        SetCutsceneTextRaisedForChoices(true);
-        UpdateSkipButtonPosition(true);
+        SetCutsceneTextRaisedForChoices(true, choicesTopY);
+        UpdateSkipButtonPosition(true, choicesTopY);
         choicePanelContainer.SetActive(true);
 
         while (selectedChoiceIndex < 0 && !skipRequested)
@@ -1894,6 +1990,8 @@ public class GlobalCutsceneController : MonoBehaviour
         }
 
         choicePanelContainer.SetActive(false);
+        choicesCurrentlyVisible = false;
+        currentChoicesTotalH = 0f;
         SetCutsceneTextRaisedForChoices(false);
         UpdateSkipButtonPosition(false);
 
@@ -1919,6 +2017,7 @@ public class GlobalCutsceneController : MonoBehaviour
         if (!string.IsNullOrEmpty(reply) && cutsceneText != null)
         {
             cutsceneText.gameObject.SetActive(true);
+            SyncDialoguePanelAndSkipButton(true);
             cutsceneText.color = step.isChoiceReplyNpc ? npcTextColor : playerTextColor;
             float typingSpeed = step.typingSpeed > 0f ? step.typingSpeed : defaultTypingSpeed;
             yield return StartCoroutine(TypeText(LocalizationManager.Get(reply), typingSpeed));
@@ -2108,9 +2207,9 @@ public class GlobalCutsceneController : MonoBehaviour
         skipButtonRect = btnObj.AddComponent<RectTransform>();
         skipButtonRect.anchorMin = new Vector2(0.5f, 0f);
         skipButtonRect.anchorMax = new Vector2(0.5f, 0f);
-        skipButtonRect.pivot = new Vector2(0.5f, 0f);
-        skipButtonRect.anchoredPosition = new Vector2(0f, 236f);
-        skipButtonRect.sizeDelta = new Vector2(210f, 54f);
+        skipButtonRect.pivot = new Vector2(1f, 0f);
+        skipButtonRect.anchoredPosition = new Vector2(760f, 220f);
+        skipButtonRect.sizeDelta = new Vector2(190f, 48f);
 
         Image bg = btnObj.AddComponent<Image>();
         bg.color = new Color(0.08f, 0.08f, 0.10f, 0.85f);
@@ -2145,7 +2244,122 @@ public class GlobalCutsceneController : MonoBehaviour
         btnObj.SetActive(false);
     }
 
-    private void SetCutsceneTextRaisedForChoices(bool raised)
+    private void EnsureDialoguePanelUI()
+    {
+        if (cutsceneText == null) return;
+        if (dialoguePanelObj != null && dialoguePanelRect != null) return;
+
+        Transform parent = cutsceneText.transform.parent;
+        if (parent == null) return;
+
+        Transform existing = parent.Find("Panel_DialogueBackground");
+        if (existing != null)
+        {
+            dialoguePanelObj = existing.gameObject;
+            dialoguePanelRect = existing.GetComponent<RectTransform>();
+            return;
+        }
+
+        dialoguePanelObj = new GameObject("Panel_DialogueBackground");
+        dialoguePanelObj.transform.SetParent(parent, false);
+        // Letakkan tepat di belakang cutsceneText agar teks tampil di atas panel
+        dialoguePanelObj.transform.SetSiblingIndex(cutsceneText.transform.GetSiblingIndex());
+
+        dialoguePanelRect = dialoguePanelObj.AddComponent<RectTransform>();
+        dialoguePanelRect.anchorMin = new Vector2(0.5f, 0f);
+        dialoguePanelRect.anchorMax = new Vector2(0.5f, 0f);
+        dialoguePanelRect.pivot = new Vector2(0.5f, 0f);
+        dialoguePanelRect.sizeDelta = new Vector2(1540f, 130f);
+
+        Image bg = dialoguePanelObj.AddComponent<Image>();
+        bg.color = new Color(0.04f, 0.04f, 0.06f, 0.80f);
+        bg.raycastTarget = false;
+
+        Outline border = dialoguePanelObj.AddComponent<Outline>();
+        border.effectColor = new Color(1f, 1f, 1f, 0.12f);
+        border.effectDistance = new Vector2(1.5f, -1.5f);
+
+        dialoguePanelObj.SetActive(false);
+    }
+
+    private void SyncDialoguePanelAndSkipButton(bool visible, string measureTextOverride = null)
+    {
+        if (!visible || cutsceneText == null)
+        {
+            choicesCurrentlyVisible = false;
+            currentChoicesTotalH = 0f;
+            if (dialoguePanelObj != null && dialoguePanelObj.activeSelf)
+                dialoguePanelObj.SetActive(false);
+            return;
+        }
+
+        EnsureDialoguePanelUI();
+        if (dialoguePanelObj == null || dialoguePanelRect == null) return;
+
+        // Pastikan panel selalu berada di belakang teks dialog DAN di belakang tombol pilihan jawaban
+        int minFrontIdx = cutsceneText.transform.GetSiblingIndex();
+        if (choicePanelContainer != null && choicePanelContainer.transform.parent == dialoguePanelObj.transform.parent)
+        {
+            minFrontIdx = Mathf.Min(minFrontIdx, choicePanelContainer.transform.GetSiblingIndex());
+        }
+        if (dialoguePanelObj.transform.GetSiblingIndex() > minFrontIdx)
+            dialoguePanelObj.transform.SetSiblingIndex(minFrontIdx);
+
+        RectTransform textRt = cutsceneText.rectTransform;
+        const float fixedPanelW = 1520f;
+        const float fixedPanelH = 250f;
+        const float maxPanelH = 460f;
+        const float panelBottomY = 24f;
+
+        float textW = textRt.sizeDelta.x > 100f ? textRt.sizeDelta.x : 1440f;
+
+        string sampleText = !string.IsNullOrEmpty(measureTextOverride) ? measureTextOverride : cutsceneText.text;
+        float prefH = 76f;
+        if (!string.IsNullOrEmpty(sampleText))
+        {
+            TextGenerationSettings settings = cutsceneText.GetGenerationSettings(new Vector2(textW, 600f));
+            prefH = cutsceneText.cachedTextGeneratorForLayout.GetPreferredHeight(sampleText, settings) / cutsceneText.pixelsPerUnit;
+        }
+
+        float neededH;
+        if (choicesCurrentlyVisible && currentChoicesTotalH > 0f)
+        {
+            float contentTopY = textRt.anchoredPosition.y + Mathf.Max(60f, prefH);
+            neededH = (contentTopY - panelBottomY) + 24f;
+        }
+        else
+        {
+            float contentTopY = textRt.anchoredPosition.y + prefH;
+            neededH = (contentTopY - panelBottomY) + 28f;
+        }
+
+        // Lebar & tinggi dasar fixed (1520 x 250); hanya melebar vertikal jika dialog/pilihan panjang
+        float panelW = fixedPanelW;
+        float panelH = Mathf.Clamp(Mathf.Max(fixedPanelH, neededH), fixedPanelH, maxPanelH);
+
+        dialoguePanelRect.anchorMin = new Vector2(0.5f, 0f);
+        dialoguePanelRect.anchorMax = new Vector2(0.5f, 0f);
+        dialoguePanelRect.pivot = new Vector2(0.5f, 0f);
+        dialoguePanelRect.anchoredPosition = new Vector2(textRt.anchoredPosition.x, panelBottomY);
+        dialoguePanelRect.sizeDelta = new Vector2(panelW, panelH);
+
+        if (!dialoguePanelObj.activeSelf)
+            dialoguePanelObj.SetActive(true);
+
+        // Posisikan tombol "Lewati" tepat di kanan atas di atas panel dialog
+        if (skipButtonRect != null)
+        {
+            skipButtonRect.anchorMin = new Vector2(0.5f, 0f);
+            skipButtonRect.anchorMax = new Vector2(0.5f, 0f);
+            skipButtonRect.pivot = new Vector2(1f, 0f);
+            skipButtonRect.anchoredPosition = new Vector2(
+                textRt.anchoredPosition.x + panelW * 0.5f,
+                panelBottomY + panelH + 10f
+            );
+        }
+    }
+
+    private void SetCutsceneTextRaisedForChoices(bool raised, float choicesTopY = 222f)
     {
         if (cutsceneText == null) return;
         RectTransform rt = cutsceneText.rectTransform;
@@ -2157,20 +2371,34 @@ public class GlobalCutsceneController : MonoBehaviour
 
         if (raised)
         {
-            // Naikkan pertanyaan lawan bicara tepat di atas Panel_CutsceneChoices (yang berada di y=26..222)
-            rt.anchoredPosition = new Vector2(originalCutsceneTextPos.x, Mathf.Max(originalCutsceneTextPos.y + 190f, 240f));
+            // Posisikan pertanyaan NPC tepat 16px di atas tombol jawaban, keduanya di dalam Panel_DialogueBackground
+            rt.anchoredPosition = new Vector2(originalCutsceneTextPos.x, choicesTopY + 16f);
         }
         else
         {
             rt.anchoredPosition = originalCutsceneTextPos;
         }
+
+        if (cutsceneText.gameObject.activeSelf)
+        {
+            SyncDialoguePanelAndSkipButton(true);
+        }
     }
 
-    private void UpdateSkipButtonPosition(bool choicesVisible)
+    private void UpdateSkipButtonPosition(bool choicesVisible, float choicesTopY = 222f)
     {
         if (skipButtonRect == null) return;
-        // Saat pilihan tampil di bawah & pertanyaan naik ke atasnya, tombol Skip ikut naik rapi di atas pertanyaan
-        skipButtonRect.anchoredPosition = choicesVisible ? new Vector2(0f, 445f) : new Vector2(0f, 236f);
+        if (cutsceneText != null && cutsceneText.gameObject.activeSelf)
+        {
+            SyncDialoguePanelAndSkipButton(true);
+            return;
+        }
+
+        // Fallback saat panel belum aktif: kanan atas area panel dialog default
+        skipButtonRect.anchorMin = new Vector2(0.5f, 0f);
+        skipButtonRect.anchorMax = new Vector2(0.5f, 0f);
+        skipButtonRect.pivot = new Vector2(1f, 0f);
+        skipButtonRect.anchoredPosition = new Vector2(770f, 180f);
     }
 }
 

@@ -18,7 +18,20 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
     private const string DoorGroupName = "Pintu_Rumah_Warga";
     private const string KepalaDesaHouseName = "Rumah_Warga_Kepala_Desa";
     private const string KepalaDesaMarkerName = "Struktur_Rumah_KepalaDesa_4x_v2";
-    private const string MovePlayerPetaniGubukPrefKey = "NSN_Karthulia_MovePlayerBackToPetaniGubuk_v1";
+    private const string MovePlayerPetaniGubukPrefKey = "NSN_Karthulia_MovePlayerToPetaniGubuk_v2";
+    private const string SyncInspectorDialoguesPrefKey = "NSN_Karthulia_SyncInspectorDialogues_v1";
+    private const string SyncEditorDrivenStoryPrefKey = "NSN_Karthulia_SyncEditorDrivenStory_v1";
+    private const string SyncPostMonologuePrefKey = "NSN_Karthulia_SyncPostDialogueMonologue_v1";
+    private const string EnableTypingPrefKey = "NSN_Karthulia_EnableTypingEffect_v2";
+    private const string SyncVillageHeadStoryV2PrefKey = "NSN_Karthulia_SyncVillageHeadStoryV2_v1";
+    private const string CreateDinnerPrintCutscenePrefKey = "NSN_Karthulia_CreateDinnerPrintCutscene_v1";
+    private const string SetupNightLanternAndHTPrefKey = "NSN_Karthulia_SetupNightLanternAndHT_v3";
+    private const string AddVillageNightLampsPrefKey = "NSN_Karthulia_AddVillageNightPoleLamps_v2";
+    private const string MovePlayerToForestStartPrefKey = "NSN_Karthulia_MovePlayerToForestStart_v1";
+    private const string FixSceneAudioReverbPrefKey = "NSN_Karthulia_FixSceneAudioReverb_v1";
+    private const string PlaceCigaretteOnCampfireBoxPrefKey = "NSN_Karthulia_PlaceCigaretteOnCampfireBox_v1";
+    private const string PlaceArmyBackpackInTentPrefKey = "NSN_Karthulia_PlaceArmyBackpackInTent_v1";
+    private const string FixBush01ShaderPrefKey = "NSN_Karthulia_FixBush01FoliageShader_v2";
 
     // Key ID 8 sudah terdaftar di ItemsDatabase scene Karthulia ("Key Secret Home" + icon kunci)
     private const int MysteriousRoomKeyId = 8;
@@ -100,8 +113,21 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
         }
 
         bool needMovePlayer = !EditorPrefs.GetBool(MovePlayerPetaniGubukPrefKey, false);
+        bool needSyncDialogues = !EditorPrefs.GetBool(SyncInspectorDialoguesPrefKey, false);
+        bool needSyncEditorStory = !EditorPrefs.GetBool(SyncEditorDrivenStoryPrefKey, false);
+        bool needSyncPostMonologue = !EditorPrefs.GetBool(SyncPostMonologuePrefKey, false);
+        bool needEnableTyping = !EditorPrefs.GetBool(EnableTypingPrefKey, false);
+        bool needSyncHeadStoryV2 = !EditorPrefs.GetBool(SyncVillageHeadStoryV2PrefKey, false);
+        bool needCreateDinnerPrint = !EditorPrefs.GetBool(CreateDinnerPrintCutscenePrefKey, false);
+        bool needSetupLanternHT = !EditorPrefs.GetBool(SetupNightLanternAndHTPrefKey, false);
+        bool needVillageNightLamps = !EditorPrefs.GetBool(AddVillageNightLampsPrefKey, false);
+        bool needMovePlayerForest = !EditorPrefs.GetBool(MovePlayerToForestStartPrefKey, false);
+        bool needFixAudioReverb = !EditorPrefs.GetBool(FixSceneAudioReverbPrefKey, false);
+        bool needPlaceCigarette = !EditorPrefs.GetBool(PlaceCigaretteOnCampfireBoxPrefKey, false);
+        bool needPlaceBackpack = !EditorPrefs.GetBool(PlaceArmyBackpackInTentPrefKey, false);
+        bool needFixBush01Shader = !EditorPrefs.GetBool(FixBush01ShaderPrefKey, false);
 
-        if (!needRegularDoors && kepalaDesaTr == null && !needMovePlayer)
+        if (!needRegularDoors && kepalaDesaTr == null && !needMovePlayer && !needSyncDialogues && !needSyncEditorStory && !needSyncPostMonologue && !needEnableTyping && !needSyncHeadStoryV2 && !needCreateDinnerPrint && !needSetupLanternHT && !needVillageNightLamps && !needMovePlayerForest && !needFixAudioReverb && !needPlaceCigarette && !needPlaceBackpack && !needFixBush01Shader)
             return;
 
         bool modified = false;
@@ -156,17 +182,1339 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
             }
         }
 
-        // 3. One-shot: Kembalikan Player ke dekat Gubuk Sawah Petani
+        // 3. One-shot: Pindahkan Player ke dekat Petani & Gubuk Sawah di Terrain_Desa
         if (needMovePlayer && TryMovePlayerNearPetaniGubuk(allTransforms))
         {
             EditorPrefs.SetBool(MovePlayerPetaniGubukPrefKey, true);
             modified = true;
         }
 
+        // 4. One-shot: Isi field dialog yang kosong (Size = 0) di Inspector KarhutlaStoryPrologue & NPC Petani/Kepala Desa
+        if (needSyncDialogues && TrySyncInspectorDialogues(allTransforms))
+        {
+            EditorPrefs.SetBool(SyncInspectorDialoguesPrefKey, true);
+            modified = true;
+        }
+
+        // 5. One-shot: Tempatkan 5 StoryCollectibleItem di Scene View & isi Event Dialogue Sets pada 4 NPC Warga + Kepala Desa
+        if (needSyncEditorStory && TrySyncEditorDrivenStoryObjects(allTransforms))
+        {
+            EditorPrefs.SetBool(SyncEditorDrivenStoryPrefKey, true);
+            modified = true;
+        }
+
+        // 6. One-shot: Isi Suara Dalam Hati (postDialogueMonologue) langsung di Inspector Petani & Kepala Desa
+        if (needSyncPostMonologue && TrySyncNpcPostDialogueMonologues(allTransforms))
+        {
+            EditorPrefs.SetBool(SyncPostMonologuePrefKey, true);
+            modified = true;
+        }
+
+        // 7. One-shot: Aktifkan kembali efek typing pada semua NPCWandererDialogue & GlobalCutsceneController di scene
+        if (needEnableTyping && TryEnableTypingEffectInScene())
+        {
+            EditorPrefs.SetBool(EnableTypingPrefKey, true);
+            modified = true;
+        }
+
+        // 8. One-shot: Sinkronkan alur cerita baru Kepala Desa (Dialog 1: bersih-bersih & makan -> Cutscene -> Dialog 2 Malam: tidur di Kamar 1)
+        if (needSyncHeadStoryV2 && TrySyncVillageHeadDinnerStoryV2(allTransforms))
+        {
+            EditorPrefs.SetBool(SyncVillageHeadStoryV2PrefKey, true);
+            modified = true;
+        }
+
+        // 9. One-shot: Duplikat StartCutscenePrint menjadi StartCutscenePrint_MakanKepalaDesa (editable teks & gambar background di Inspector)
+        if (needCreateDinnerPrint && TryCreateDinnerPrintCutsceneObject(allTransforms))
+        {
+            EditorPrefs.SetBool(CreateDinnerPrintCutscenePrefKey, true);
+            modified = true;
+        }
+
+        // 10. One-shot: Tempatkan Lentera (di luar rumah) & HT Terjatuh (di titik spawn desa) + update dialog malam Kepala Desa
+        if (needSetupLanternHT && TrySetupNightLanternAndDroppedHT(allTransforms))
+        {
+            EditorPrefs.SetBool(SetupNightLanternAndHTPrefKey, true);
+            modified = true;
+        }
+
+        // 11. One-shot: Tambahkan beberapa Lentera TIANG (sama seperti Terrain Hutan) di sepanjang jalan & rumah desa agar malam terang
+        if (needVillageNightLamps && TryPlaceVillageNightPoleLamps(allTransforms))
+        {
+            EditorPrefs.SetBool(AddVillageNightLampsPrefKey, true);
+            modified = true;
+        }
+
+        // 12. One-shot: Kembalikan posisi Player ke tenda/api unggun awal di Terrain Hutan (testing step selanjutnya cukup pakai Start Story Step)
+        if (needMovePlayerForest && TryMovePlayerToForestStart(allTransforms))
+        {
+            EditorPrefs.SetBool(MovePlayerToForestStartPrefKey, true);
+            modified = true;
+        }
+
+        // 13. One-shot: Nonaktifkan Audio Reverb Zone (preset Psychotic 7.56 detik di Main Camera) yang membuat semua suara bergema/aneh
+        if (needFixAudioReverb && TryDisableBrokenCameraReverbZone())
+        {
+            EditorPrefs.SetBool(FixSceneAudioReverbPrefKey, true);
+            modified = true;
+        }
+
+        // 14. One-shot: Tempatkan PS1 Low-Poly Cigarette & Lighter di atas Box dekat api unggun (Box_Senter_PosBlok2)
+        if (needPlaceCigarette && TryPlaceCigaretteAndLighterOnCampfireBox(allTransforms))
+        {
+            EditorPrefs.SetBool(PlaceCigaretteOnCampfireBoxPrefKey, true);
+            modified = true;
+        }
+
+        // 15. One-shot: Tempatkan Army Backpack (Prop_Village_ArmyBackpack.glb) di dalam tenda Hutan Karthulia
+        if (needPlaceBackpack && TryPlaceArmyBackpackInTent(allTransforms))
+        {
+            EditorPrefs.SetBool(PlaceArmyBackpackInTentPrefKey, true);
+            modified = true;
+        }
+
+        // 16. One-shot: Ganti shader M_Detail_Bush01.mat ke Custom/Karthulia Foliage Cutout (2-sisi + GPU Instancing) agar tidak hitam saat disorot senter
+        if (needFixBush01Shader && TryFixDetailBush01MaterialShader())
+        {
+            EditorPrefs.SetBool(FixBush01ShaderPrefKey, true);
+        }
+
         if (modified)
         {
             EditorSceneManager.MarkSceneDirty(activeScene);
             EditorSceneManager.SaveScene(activeScene);
+        }
+    }
+
+    private static bool TrySyncInspectorDialogues(Transform[] allTransforms)
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        if (prologue == null)
+            return false;
+
+        Undo.RecordObject(prologue, "Populate Inspector Dialogues");
+        prologue.PopulateEmptyInspectorDialogues();
+        EditorUtility.SetDirty(prologue);
+
+        // Sinkronkan juga ke komponen NPCWandererDialogue di NPC_Interactive_Character_petani & NPC_Pak_Kepala_Desa
+        // agar langsung terlihat & bisa diedit baik di Story Prologue maupun di Inspector NPC masing-masing!
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null) continue;
+            if (tr.name == "NPC_Interactive_Character_petani")
+            {
+                NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+                if (npc != null && prologue.farmerDialogues != null && prologue.farmerDialogues.Count > 0)
+                {
+                    Undo.RecordObject(npc, "Sync Farmer Inspector Dialogues");
+                    npc.dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>(prologue.farmerDialogues);
+                    EditorUtility.SetDirty(npc);
+                }
+            }
+            else if (tr.name == "NPC_Pak_Kepala_Desa")
+            {
+                NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+                if (npc != null && prologue.villageHeadDialogues != null && prologue.villageHeadDialogues.Count > 0)
+                {
+                    Undo.RecordObject(npc, "Sync Village Head Inspector Dialogues");
+                    npc.dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>(prologue.villageHeadDialogues);
+                    EditorUtility.SetDirty(npc);
+                }
+            }
+        }
+
+        Debug.Log(LogPrefix + "Seluruh dialog Inspector (termasuk dialog 'Ratih' Petani) berhasil diisi & disinkronkan ke scene Karthulia!");
+        return true;
+    }
+
+    private static bool TrySyncNpcPostDialogueMonologues(Transform[] allTransforms)
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        if (prologue == null) return false;
+
+        bool any = false;
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null) continue;
+
+            if (tr.name == "NPC_Interactive_Character_petani")
+            {
+                NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+                if (npc != null && string.IsNullOrEmpty(npc.postDialogueMonologue))
+                {
+                    Undo.RecordObject(npc, "Set Farmer Post-Dialogue Monologue");
+                    npc.postDialogueMonologue = !string.IsNullOrEmpty(prologue.monologueAfterFarmerDialogue)
+                        ? prologue.monologueAfterFarmerDialogue
+                        : "Ratih...? Siapa dia? Lebih baik aku ikuti Bapak petani ini ke rumah Pak Kepala Desa.";
+                    npc.postDialogueMonologueDuration = 4.5f;
+                    EditorUtility.SetDirty(npc);
+                    any = true;
+                }
+            }
+            else if (tr.name == "NPC_Pak_Kepala_Desa")
+            {
+                NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+                if (npc != null && string.IsNullOrEmpty(npc.postDialogueMonologue))
+                {
+                    Undo.RecordObject(npc, "Set Village Head Post-Dialogue Monologue");
+                    npc.postDialogueMonologue = !string.IsNullOrEmpty(prologue.monologueAfterVillageHeadDialogue)
+                        ? prologue.monologueAfterVillageHeadDialogue
+                        : "Aneh... kenapa Pak Kepala Desa begitu yakin Pak Bayu akan selamat? Lebih baik aku istirahat dulu di dipan dalam rumah.";
+                    npc.postDialogueMonologueDuration = 5.0f;
+                    EditorUtility.SetDirty(npc);
+                    any = true;
+                }
+            }
+        }
+
+        if (any)
+            Debug.Log(LogPrefix + "Teks Suara Dalam Hati (postDialogueMonologue) berhasil diisi di Inspector NPC Petani & Kepala Desa!");
+        return true;
+    }
+
+    private static bool TryEnableTypingEffectInScene()
+    {
+        int updated = 0;
+        const float targetTypingSpeed = 0.055f;
+
+        NPCWandererDialogue[] npcs = Object.FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < npcs.Length; i++)
+        {
+            if (npcs[i] != null && (!npcs[i].enableTypingEffect || npcs[i].typingSpeed < targetTypingSpeed - 0.001f))
+            {
+                Undo.RecordObject(npcs[i], "Configure Typing Speed");
+                npcs[i].enableTypingEffect = true;
+                npcs[i].typingSpeed = targetTypingSpeed;
+                EditorUtility.SetDirty(npcs[i]);
+                updated++;
+            }
+        }
+
+        GlobalCutsceneController[] cutscenes = Object.FindObjectsByType<GlobalCutsceneController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < cutscenes.Length; i++)
+        {
+            if (cutscenes[i] != null)
+            {
+                bool dirty = false;
+                if (!cutscenes[i].enableTypingEffect || cutscenes[i].defaultTypingSpeed < targetTypingSpeed - 0.001f)
+                {
+                    Undo.RecordObject(cutscenes[i], "Configure Cutscene Typing Speed");
+                    cutscenes[i].enableTypingEffect = true;
+                    cutscenes[i].defaultTypingSpeed = targetTypingSpeed;
+                    dirty = true;
+                }
+                if (cutscenes[i].steps != null)
+                {
+                    for (int s = 0; s < cutscenes[i].steps.Count; s++)
+                    {
+                        if (cutscenes[i].steps[s] != null && cutscenes[i].steps[s].typingSpeed > 0f && cutscenes[i].steps[s].typingSpeed < targetTypingSpeed - 0.001f)
+                        {
+                            if (!dirty) Undo.RecordObject(cutscenes[i], "Configure Cutscene Step Typing Speed");
+                            cutscenes[i].steps[s].typingSpeed = targetTypingSpeed;
+                            dirty = true;
+                        }
+                    }
+                }
+                if (dirty)
+                {
+                    EditorUtility.SetDirty(cutscenes[i]);
+                    updated++;
+                }
+            }
+        }
+
+        if (updated > 0)
+            Debug.Log(LogPrefix + $"Efek typing (0.055 dtk/huruf) diterapkan pada {updated} komponen dialog/cutscene di scene Karthulia!");
+        return true;
+    }
+
+    private static bool TrySyncVillageHeadDinnerStoryV2(Transform[] allTransforms)
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        if (prologue == null) return false;
+
+        // 1. Isi slide narasi layar hitam di Inspector KarhutlaStoryPrologue (karena field List baru di scene lama awalnya Size = 0)
+        Undo.RecordObject(prologue, "Populate Village Dinner Cutscene Lines");
+        if (prologue.villageDinnerCutsceneLines == null || prologue.villageDinnerCutsceneLines.Count == 0)
+        {
+            prologue.villageDinnerCutsceneLines = new System.Collections.Generic.List<string>
+            {
+                "Anwar masuk ke dalam rumah Pak Kepala Desa, membersihkan diri dari debu dan lumpur hutan...",
+                "Sambil menyantap hidangan hangat, Anwar menceritakan seluruh kejadian yang dialaminya di rimba...",
+                "Tentang sinyal HT yang terputus, Pak Bayu yang tertimbun longsor, tangisan anak kecil di bibir jurang, hingga dirinya terbangun di desa ini.",
+                "Tak terasa waktu berlalu... malam pun menyelimuti Desa Sei Gambut."
+            };
+        }
+        prologue.missionObjectiveGoToSleep = "Istirahat dan tidur di dipan kamar sebelah kiri (Kamar 1)";
+        EditorUtility.SetDirty(prologue);
+
+        // 2. Perbarui dialog NPC_Pak_Kepala_Desa di Inspector:
+        //    - Dialogues (Default / Pertemuan 1): menyuruh membersihkan diri, makan & bercerita di dalam rumah
+        //    - Event Dialogue Sets (HasFinishedVillageDinner / Pertemuan 2 Malam): menyuruh tidur di kamar kiri
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null || tr.name != "NPC_Pak_Kepala_Desa") continue;
+
+            NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+            if (npc != null)
+            {
+                Undo.RecordObject(npc, "Update Village Head Dialogues V2");
+                npc.dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>
+                {
+                    new NPCWandererDialogue.DialogueLine
+                    {
+                        speakerName = "Pak Kepala Desa",
+                        speechText = "Selamat datang di Desa Sei Gambut, Nak. Saya Pak Suro, Kepala Desa di sini. Tadi petani kami sudah menceritakan sedikit tentangmu...",
+                        hasChoices = true,
+                        choiceAText = "Pak Suro, nama saya Anwar. Bagaimana jalan keluar dari sini? Rekan saya, Pak Bayu, sedang tertimbun longsor di atas!",
+                        choiceAReply = "Tenanglah, Nak Anwar... Tentang rekanmu, Pak Bayu... percayalah, dia akan selamat.",
+                        choiceBText = "Pak, saya harus segera cari jalan keluar! Teman shift saya Pak Bayu tertimbun longsor di jalur utama!",
+                        choiceBReply = "Jangan khawatirkan rekanmu itu, Nak Anwar... Pak Bayu akan selamat. Saya tahu pasti soal itu..."
+                    },
+                    new NPCWandererDialogue.DialogueLine
+                    {
+                        speakerName = "Pak Kepala Desa",
+                        speechText = "Kamu terlihat sangat lelah dan penuh debu setelah terjatuh. Ayo masuk dulu ke rumah saya, bersihkan dirimu dan makan secukupnya. Di dalam nanti ceritakan semua kejadiannya pada saya.",
+                        hasChoices = true,
+                        choiceAText = "Baik Pak Suro, terima kasih banyak. Saya ikut masuk.",
+                        choiceAReply = "Mari masuk, Nak Anwar. Jangan sungkan.",
+                        choiceBText = "Terima kasih Pak... saya memang perlu membersihkan diri sebentar.",
+                        choiceBReply = "Ayo masuk ke rumah saya, Nak."
+                    }
+                };
+
+                npc.eventDialogueSets = new System.Collections.Generic.List<NPCWandererDialogue.ConditionalDialogueSet>
+                {
+                    new NPCWandererDialogue.ConditionalDialogueSet
+                    {
+                        setName = "Dialog Malam di Dalam Rumah (Suruh Tidur)",
+                        priority = 20,
+                        requiredFlag = "HasFinishedVillageDinner",
+                        playOnce = false,
+                        dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>
+                        {
+                            new NPCWandererDialogue.DialogueLine
+                            {
+                                speakerName = "Pak Kepala Desa",
+                                speechText = "Terima kasih sudah menceritakan semuanya, Nak Anwar. Hari sudah larut malam, desa ini tidak aman jika kamu keluar sekarang.",
+                                hasChoices = true,
+                                choiceAText = "Jadi besok pagi baru bisa cari jalan keluar, Pak?",
+                                choiceAReply = "Benar, Nak. Istirahatlah dulu malam ini agar tenagamu pulih.",
+                                choiceBText = "Baik Pak, saya mengerti...",
+                                choiceBReply = "Bagus, Nak. Kamu juga butuh istirahat setelah kejadian berat tadi."
+                            },
+                            new NPCWandererDialogue.DialogueLine
+                            {
+                                speakerName = "Pak Kepala Desa",
+                                speechText = "Saya sudah siapkan dipan di kamar sebelah kiri untukmu tidur. Saya mau masuk ke kamar sebelah dulu. Selamat malam, Nak Anwar.",
+                                playerThought = "Baik Pak Suro, terima kasih banyak.",
+                                hasChoices = false
+                            }
+                        }
+                    }
+                };
+
+                EditorUtility.SetDirty(npc);
+            }
+            break;
+        }
+
+        Debug.Log(LogPrefix + "Alur cerita baru Pak Kepala Desa (bersih-bersih/makan -> cutscene narasi -> malam hari & tidur di Kamar 1) berhasil disinkronkan!");
+        return true;
+    }
+
+    private static bool TryCreateDinnerPrintCutsceneObject(Transform[] allTransforms)
+    {
+        const string dinnerCutsceneName = "StartCutscenePrint_MakanKepalaDesa";
+
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        GameObject existingObj = null;
+        GameObject templateObj = null;
+
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] == null) continue;
+            if (allTransforms[i].name == dinnerCutsceneName) existingObj = allTransforms[i].gameObject;
+            else if (allTransforms[i].name == "StartCutscenePrint") templateObj = allTransforms[i].gameObject;
+        }
+
+        if (existingObj == null)
+        {
+            if (templateObj == null)
+            {
+                Debug.LogWarning(LogPrefix + "StartCutscenePrint tidak ditemukan sebagai template!");
+                return false;
+            }
+
+            existingObj = Object.Instantiate(templateObj, templateObj.transform.parent);
+            Undo.RegisterCreatedObjectUndo(existingObj, "Create " + dinnerCutsceneName);
+            existingObj.name = dinnerCutsceneName;
+            existingObj.SetActive(false);
+        }
+
+        StoryPrintCutscene comp = existingObj.GetComponent<StoryPrintCutscene>();
+        if (comp == null)
+            comp = existingObj.AddComponent<StoryPrintCutscene>();
+
+        Undo.RecordObject(comp, "Configure StartCutscenePrint_MakanKepalaDesa");
+
+        comp.backgroundImageUI = existingObj.GetComponent<UnityEngine.UI.Image>();
+        Transform pt = existingObj.transform.Find("PrintText");
+        if (pt != null) comp.printTextArea = pt.GetComponent<UnityEngine.UI.Text>();
+        Transform skipBtn = existingObj.transform.Find("SkipCutsceneButton");
+        if (skipBtn != null) comp.continueButton = skipBtn.GetComponent<UnityEngine.UI.Button>();
+        Transform skipTypeBtn = existingObj.transform.Find("Button_SkipTyping");
+        if (skipTypeBtn != null) comp.skipTypingButton = skipTypeBtn.GetComponent<UnityEngine.UI.Button>();
+
+        // Salin audio ketik bawaan dari GameControll
+        GameControll gc = Object.FindFirstObjectByType<GameControll>(FindObjectsInactive.Include);
+        if (gc != null)
+        {
+            if (comp.printSounds == null || comp.printSounds.Length == 0)
+                comp.printSounds = gc.m_printSound;
+            if (comp.printSpaceSound == null)
+                comp.printSpaceSound = gc.m_printSpaceSound;
+        }
+
+        EditorUtility.SetDirty(comp);
+        EditorUtility.SetDirty(existingObj);
+
+        if (prologue != null)
+        {
+            Undo.RecordObject(prologue, "Assign villageDinnerPrintCutscene");
+            prologue.villageDinnerPrintCutscene = comp;
+            EditorUtility.SetDirty(prologue);
+        }
+
+        Debug.Log(LogPrefix + "Object 'StartCutscenePrint_MakanKepalaDesa' berhasil dibuat & dihubungkan ke KarhutlaStoryPrologue (siap edit teks & gambar background di Inspector)!");
+        return true;
+    }
+
+    private static bool TrySetupNightLanternAndDroppedHT(Transform[] allTransforms)
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        if (prologue == null) return false;
+
+        Terrain desaT = FindDesaTerrain();
+        Transform headHouseTr = null;
+        Transform desaSpawnTr = null;
+        GameObject existingLantern = null;
+        GameObject existingHT = null;
+
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null) continue;
+            if (tr.name == KepalaDesaHouseName) headHouseTr = tr;
+            else if (tr.name == "Target_DesaSpawnPoint") desaSpawnTr = tr;
+            else if (tr.name == "Item_Lentera_Malam_Desa") existingLantern = tr.gameObject;
+            else if (tr.name == "Item_HT_Terjatuh_Desa") existingHT = tr.gameObject;
+        }
+
+        // 1. Buat / Upgrade Object Lentera di LUAR Rumah_Warga_Kepala_Desa memakai model & mekanisme SAMA PERSIS dengan Gua_Jepang
+        //    (Lantern.fbx + Red Eye.mat & Lampu.mat + Tag "Interact" + BoxCollider + Item itemID=6 "Latern" + KeyPickup.wav)
+        //    Diletakkan di atas meja/kotak kecil tepat di samping tangga depan rumah agar langsung terlihat jelas saat keluar pintu!
+        if (existingLantern != null)
+        {
+            Undo.DestroyObjectImmediate(existingLantern);
+            existingLantern = null;
+        }
+
+        {
+            Vector3 pedestalWorldPos = headHouseTr != null
+                ? headHouseTr.TransformPoint(new Vector3(-2.6f, 0.0f, -9.2f))
+                : new Vector3(434.66f, 6.2f, 73.0f);
+            if (desaT != null)
+                pedestalWorldPos.y = desaT.SampleHeight(pedestalWorldPos) + desaT.transform.position.y;
+
+            // Buat dudukan/meja kecil tempat lentera diletakkan di luar pintu depan (tinggi 0.72m)
+            GameObject pedestalObj = GameObject.Find("Meja_Lentera_Depan_KepalaDesa");
+            if (pedestalObj == null)
+            {
+                Material matWood = AssetDatabase.LoadAssetAtPath<Material>(MatPlankPath);
+                pedestalObj = CreateBox("Meja_Lentera_Depan_KepalaDesa", prologue.transform,
+                    pedestalWorldPos + Vector3.up * 0.36f, new Vector3(0.65f, 0.72f, 0.65f), matWood, withCollider: true);
+                Undo.RegisterCreatedObjectUndo(pedestalObj, "Create Meja_Lentera_Depan_KepalaDesa");
+            }
+            else
+            {
+                pedestalObj.transform.position = pedestalWorldPos + Vector3.up * 0.36f;
+            }
+
+            Vector3 lanternWorldPos = pedestalWorldPos + Vector3.up * 0.96f;
+
+            GameObject lanternPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Prefab/Accesories/Lantern.fbx");
+            if (lanternPrefab != null)
+            {
+                existingLantern = (GameObject)PrefabUtility.InstantiatePrefab(lanternPrefab, prologue.transform);
+                existingLantern.name = "Item_Lentera_Malam_Desa";
+                existingLantern.transform.position = lanternWorldPos;
+                existingLantern.transform.rotation = Quaternion.Euler(-90f, 0f, 0f); // Tegak berdiri
+                existingLantern.transform.localScale = Vector3.one * 1.35f;
+
+                // Terapkan material yang sama persis seperti Lantern Item di scene Gua_Jepang
+                Material matBody = AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/Material/Red Eye.mat");
+                Material matLamp = AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/Material/Lampu.mat");
+                MeshRenderer mr = existingLantern.GetComponentInChildren<MeshRenderer>(true);
+                if (mr != null && matBody != null && matLamp != null)
+                {
+                    mr.sharedMaterials = new Material[] { matBody, matLamp };
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+            }
+            else
+            {
+                existingLantern = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                existingLantern.name = "Item_Lentera_Malam_Desa";
+                existingLantern.transform.SetParent(prologue.transform, true);
+                existingLantern.transform.position = lanternWorldPos;
+                existingLantern.transform.localScale = new Vector3(0.24f, 0.32f, 0.24f);
+            }
+
+            Undo.RegisterCreatedObjectUndo(existingLantern, "Create Item_Lentera_Malam_Desa (Gua_Jepang Lantern)");
+
+            // Pastikan Tag, Layer, BoxCollider, dan komponen Item sama persis seperti Lantern Item di Gua_Jepang & Flashlight Item
+            existingLantern.layer = 0;
+            if (TagExists("Interact"))
+                existingLantern.tag = "Interact";
+
+            BoxCollider bc = existingLantern.GetComponent<BoxCollider>();
+            if (bc == null) bc = existingLantern.AddComponent<BoxCollider>();
+            bc.isTrigger = false;
+            bc.size = new Vector3(0.32f, 0.32f, 0.55f);
+            bc.center = new Vector3(0f, 0f, -0.22f);
+
+            Item lanternItem = existingLantern.GetComponent<Item>();
+            if (lanternItem == null) lanternItem = existingLantern.AddComponent<Item>();
+            lanternItem.itemID = 6;
+            lanternItem.itemCount = 1;
+            lanternItem.itemName = "Latern";
+            lanternItem.pickupSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Interact/Pickup/KeyPickup.wav");
+
+            // Cahaya hangat agar lentera langsung terlihat mencolok di luar pintu rumah saat malam
+            GameObject glowObj = new GameObject("Lantern_WarmGlow");
+            glowObj.transform.SetParent(existingLantern.transform, false);
+            glowObj.transform.localPosition = new Vector3(0f, 0f, 0.1f);
+            Light gl = glowObj.AddComponent<Light>();
+            gl.type = LightType.Point;
+            gl.color = new Color(1.0f, 0.78f, 0.36f);
+            gl.intensity = 2.6f;
+            gl.range = 9.0f;
+            gl.shadows = LightShadows.None;
+
+            // Biarkan aktif di Edit Mode agar mudah dilihat & digeser di Scene View (otomatis disembunyikan saat siang di Play Mode)
+            existingLantern.SetActive(true);
+            EditorUtility.SetDirty(existingLantern);
+        }
+
+        // 2. Buat Object HT Terjatuh di titik spawn desa (tempat jatuh dari tebing)
+        if (existingHT == null)
+        {
+            Vector3 htWorldPos = desaSpawnTr != null
+                ? desaSpawnTr.position
+                : new Vector3(464.35f, 6.2f, 104.84f);
+            if (desaT != null)
+                htWorldPos.y = desaT.SampleHeight(htWorldPos) + desaT.transform.position.y + 0.08f;
+
+            existingHT = new GameObject("Item_HT_Terjatuh_Desa");
+            Undo.RegisterCreatedObjectUndo(existingHT, "Create Item_HT_Terjatuh_Desa");
+            existingHT.transform.SetParent(prologue.transform, true);
+            existingHT.transform.position = htWorldPos;
+            existingHT.transform.rotation = Quaternion.Euler(82f, 25f, 12f);
+
+            Material matBlack = AssetDatabase.LoadAssetAtPath<Material>(MatIronPath);
+
+            // Badan HT + Antena + Layar LED hijau samar
+            CreateBox("Body_HT", existingHT.transform, Vector3.zero, new Vector3(0.11f, 0.24f, 0.06f), matBlack, withCollider: false);
+            CreateBox("Antena_HT", existingHT.transform, new Vector3(0.03f, 0.22f, 0f), new Vector3(0.018f, 0.22f, 0.018f), matBlack, withCollider: false);
+            CreateBox("Tombol_HT", existingHT.transform, new Vector3(0f, 0.04f, 0.035f), new Vector3(0.075f, 0.06f, 0.01f), null, withCollider: false);
+
+            GameObject ledObj = new GameObject("HT_Signal_LED");
+            ledObj.transform.SetParent(existingHT.transform, false);
+            ledObj.transform.localPosition = new Vector3(0f, 0.12f, 0.12f);
+            Light led = ledObj.AddComponent<Light>();
+            led.type = LightType.Point;
+            led.color = new Color(0.25f, 1.0f, 0.45f);
+            led.intensity = 1.6f;
+            led.range = 4.5f;
+            led.shadows = LightShadows.None;
+
+            existingHT.SetActive(false); // Aktif otomatis saat misi mencari HT dimulai
+            EditorUtility.SetDirty(existingHT);
+        }
+
+        Undo.RecordObject(prologue, "Assign Night Lantern & Dropped HT");
+        prologue.villageNightLanternObject = existingLantern;
+        prologue.villageDroppedHTObject = existingHT;
+        EditorUtility.SetDirty(prologue);
+
+        // 3. Perbarui Event Dialogue Set Malam pada NPC_Pak_Kepala_Desa agar mengarah ke pencarian HT & Lentera di luar
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null || tr.name != "NPC_Pak_Kepala_Desa") continue;
+            NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+            if (npc != null)
+            {
+                Undo.RecordObject(npc, "Update Village Head Night Dialogue for HT Quest");
+                npc.eventDialogueSets = new System.Collections.Generic.List<NPCWandererDialogue.ConditionalDialogueSet>
+                {
+                    new NPCWandererDialogue.ConditionalDialogueSet
+                    {
+                        setName = "Dialog Malam di Dalam Rumah (Cari HT & Lentera)",
+                        priority = 20,
+                        requiredFlag = "HasFinishedVillageDinner",
+                        playOnce = false,
+                        dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>
+                        {
+                            new NPCWandererDialogue.DialogueLine
+                            {
+                                speakerName = "Pak Kepala Desa",
+                                speechText = "Terima kasih sudah menceritakan semuanya, Nak Anwar. Hari sudah malam sekali... Kamu bilang tadi HT dinasmu terjatuh di bawah tebing?",
+                                hasChoices = true,
+                                choiceAText = "Benar Pak, saya harus mencari HT itu sekarang sebelum rusak atau hilang!",
+                                choiceAReply = "Di luar sangat gelap dan semua warga sudah masuk ke rumah masing-masing. Ambil lentera yang ada di luar rumah ini dulu supaya kamu bisa melihat jalan.",
+                                choiceBText = "Iya Pak, tanpa HT saya tidak bisa menghubungi Pos Induk untuk minta bantuan.",
+                                choiceBReply = "Kalau begitu ambillah lentera yang saya taruh di luar depan rumah. Hati-hati, semua warga sudah tidak keluar malam ini."
+                            },
+                            new NPCWandererDialogue.DialogueLine
+                            {
+                                speakerName = "Pak Kepala Desa",
+                                speechText = "Saya sudah tua dan harus istirahat dulu di kamar sebelah. Hati-hati di luar, Nak Anwar...",
+                                playerThought = "Baik Pak Suro, saya cari lentera di luar dulu lalu ambil HT saya.",
+                                hasChoices = false
+                            }
+                        }
+                    }
+                };
+                EditorUtility.SetDirty(npc);
+            }
+            break;
+        }
+
+        Debug.Log(LogPrefix + "Object 'Item_Lentera_Malam_Desa' (di luar rumah) & 'Item_HT_Terjatuh_Desa' (di titik jatuh) berhasil dibuat & dialog malam Kepala Desa diperbarui!");
+        return true;
+    }
+
+    private static bool TryPlaceVillageNightPoleLamps(Transform[] allTransforms)
+    {
+        GameObject polePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CUSTOM/Prefab/Accesories/Lentera TIANG 1.prefab");
+        if (polePrefab == null)
+        {
+            Debug.LogWarning(LogPrefix + "Prefab 'Assets/CUSTOM/Prefab/Accesories/Lentera TIANG 1.prefab' tidak ditemukan.");
+            return false;
+        }
+
+        // Jika grup sudah ada, jangan duplikasi
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == "Lentera_Tiang_Desa")
+                return true;
+        }
+
+        Terrain desaT = FindDesaTerrain();
+        Transform headHouseTr = null;
+        Transform desaSpawnTr = null;
+        Transform gubukTr = null;
+        var regularHouses = new System.Collections.Generic.List<Transform>();
+
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null) continue;
+            if (tr.name == KepalaDesaHouseName) headHouseTr = tr;
+            else if (tr.name == "Target_DesaSpawnPoint") desaSpawnTr = tr;
+            else if (tr.name == "Gubuk_Sawah_Petani") gubukTr = tr;
+            else if (tr.name.StartsWith("Rumah_Warga_Desa") && tr.position.x >= 250f) regularHouses.Add(tr);
+        }
+
+        GameObject groupObj = new GameObject("Lentera_Tiang_Desa");
+        Undo.RegisterCreatedObjectUndo(groupObj, "Create Lentera_Tiang_Desa");
+
+        var lampPositions = new System.Collections.Generic.List<Vector3>();
+
+        // 1. 2 Lentera Tiang mengapit halaman depan Rumah_Warga_Kepala_Desa
+        if (headHouseTr != null)
+        {
+            lampPositions.Add(headHouseTr.TransformPoint(new Vector3(-10.5f, 0f, -11.5f)));
+            lampPositions.Add(headHouseTr.TransformPoint(new Vector3(1.5f, 0f, -11.5f)));
+        }
+
+        // 2. 1 Lentera Tiang di halaman depan masing-masing Rumah_Warga_Desa*
+        for (int i = 0; i < regularHouses.Count; i++)
+        {
+            Transform h = regularHouses[i];
+            Vector3 frontPos = h.TransformPoint(new Vector3(3.2f, 0f, -5.8f));
+            lampPositions.Add(frontPos);
+        }
+
+        // 3. Lentera Tiang di dekat Gubuk Petani
+        if (gubukTr != null)
+        {
+            lampPositions.Add(gubukTr.position + new Vector3(3.5f, 0f, -2.5f));
+        }
+
+        // 4. Deretan Lentera Tiang sepanjang jalur dari Rumah Kepala Desa menuju titik jatuh HT (Target_DesaSpawnPoint)
+        if (headHouseTr != null && desaSpawnTr != null)
+        {
+            Vector3 startPt = headHouseTr.TransformPoint(new Vector3(-5.0f, 0f, -14.0f));
+            Vector3 endPt = desaSpawnTr.position;
+            float totalDist = Vector3.Distance(new Vector3(startPt.x, 0f, startPt.z), new Vector3(endPt.x, 0f, endPt.z));
+            int steps = Mathf.Clamp(Mathf.FloorToInt(totalDist / 24f), 3, 7);
+            for (int s = 1; s <= steps; s++)
+            {
+                float frac = (float)s / (steps + 1);
+                Vector3 pt = Vector3.Lerp(startPt, endPt, frac);
+                // Geser sedikit ke sisi jalan agar tidak menghalangi tengah jalan
+                Vector3 perp = Vector3.Cross((endPt - startPt).normalized, Vector3.up);
+                pt += perp * (s % 2 == 0 ? 3.5f : -3.5f);
+                lampPositions.Add(pt);
+            }
+            // 1 Lentera Tiang di dekat area jatuh HT agar terlihat dari jauh saat malam
+            lampPositions.Add(endPt + new Vector3(-4.0f, 0f, -3.5f));
+        }
+
+        int placed = 0;
+        for (int i = 0; i < lampPositions.Count; i++)
+        {
+            Vector3 pos = lampPositions[i];
+            // Skip jika terlalu dekat (< 9m) dengan tiang lain yang sudah ditempatkan
+            bool tooClose = false;
+            for (int j = 0; j < groupObj.transform.childCount; j++)
+            {
+                Vector3 other = groupObj.transform.GetChild(j).position;
+                if (Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(other.x, other.z)) < 9.0f)
+                {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) continue;
+
+            if (desaT != null)
+            {
+                pos.y = desaT.SampleHeight(pos) + desaT.transform.position.y;
+            }
+
+            GameObject poleObj = (GameObject)PrefabUtility.InstantiatePrefab(polePrefab, groupObj.transform);
+            poleObj.name = "Lentera_Tiang_Desa_" + (placed + 1);
+            poleObj.transform.position = pos;
+            poleObj.transform.rotation = Quaternion.Euler(0f, (placed * 47f) % 360f, 0f);
+
+            // Pastikan memiliki PointLight hangat yang menyala saat malam (dimatikan otomatis saat siang oleh ApplyDayVillageLightingRuntime)
+            Light existingLight = poleObj.GetComponentInChildren<Light>(true);
+            if (existingLight != null)
+            {
+                existingLight.gameObject.SetActive(true);
+                existingLight.enabled = true;
+                existingLight.type = LightType.Point;
+                existingLight.color = new Color(1.0f, 0.76f, 0.40f);
+                existingLight.intensity = 2.8f;
+                existingLight.range = 18f;
+                existingLight.shadows = LightShadows.None;
+            }
+            else
+            {
+                GameObject lightObj = new GameObject("Cahaya_Lentera_Tiang");
+                lightObj.transform.SetParent(poleObj.transform, false);
+                lightObj.transform.localPosition = new Vector3(0f, 2.5f, 0f);
+                Light nl = lightObj.AddComponent<Light>();
+                nl.type = LightType.Point;
+                nl.color = new Color(1.0f, 0.76f, 0.40f);
+                nl.intensity = 2.8f;
+                nl.range = 18f;
+                nl.shadows = LightShadows.None;
+            }
+
+            placed++;
+        }
+
+        EditorUtility.SetDirty(groupObj);
+        Debug.Log(LogPrefix + $"Berhasil menambahkan {placed} buah Lentera TIANG di Terrain Desa (grup 'Lentera_Tiang_Desa') agar malam hari lebih terang!");
+        return true;
+    }
+
+    private static bool TryMovePlayerToForestStart(Transform[] allTransforms)
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        Transform playerTr = prologue != null ? prologue.playerTransform : null;
+        if (playerTr == null)
+        {
+            PlayerController pc = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+            if (pc != null) playerTr = pc.transform;
+        }
+        if (playerTr == null) return false;
+
+        Transform campfireTr = prologue != null && prologue.campfireObject != null ? prologue.campfireObject.transform : null;
+        if (campfireTr == null)
+        {
+            for (int i = 0; i < allTransforms.Length; i++)
+            {
+                if (allTransforms[i] != null && allTransforms[i].name == "Campfire_ApiUnggun_Besar")
+                {
+                    campfireTr = allTransforms[i];
+                    break;
+                }
+            }
+        }
+
+        Terrain hutanT = prologue != null && prologue.terrainHutan != null
+            ? prologue.terrainHutan.GetComponent<Terrain>()
+            : null;
+        if (hutanT == null)
+        {
+            Terrain[] allTerrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allTerrains.Length; i++)
+            {
+                if (allTerrains[i] != null && allTerrains[i].name.Contains("Hutan"))
+                {
+                    hutanT = allTerrains[i];
+                    break;
+                }
+            }
+        }
+
+        Vector3 targetPos = campfireTr != null
+            ? campfireTr.position + new Vector3(2.8f, 0f, -1.8f)
+            : new Vector3(59.1f, 1.0f, 6.95f);
+
+        CharacterController cc = playerTr.GetComponent<CharacterController>();
+        float footOffset = cc != null ? Mathf.Max(0f, (cc.height * 0.5f) - cc.center.y) : 1.0f;
+        if (hutanT != null)
+        {
+            targetPos.y = hutanT.SampleHeight(targetPos) + hutanT.transform.position.y + footOffset + 0.12f;
+        }
+        else
+        {
+            targetPos.y = (campfireTr != null ? campfireTr.position.y : 0f) + footOffset + 0.15f;
+        }
+
+        Undo.RecordObject(playerTr, "Move Player Back To Forest Start");
+        playerTr.position = targetPos;
+
+        if (campfireTr != null)
+        {
+            Vector3 lookDir = campfireTr.position - targetPos;
+            lookDir.y = 0f;
+            if (lookDir.sqrMagnitude > 0.001f)
+            {
+                playerTr.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+            }
+        }
+
+        EditorUtility.SetDirty(playerTr);
+        Debug.Log(LogPrefix + $"Player berhasil dikembalikan ke posisi awal Terrain Hutan ({targetPos}) menghadap api unggun!");
+        return true;
+    }
+
+    private static bool TryDisableBrokenCameraReverbZone()
+    {
+        AudioReverbZone[] zones = Object.FindObjectsByType<AudioReverbZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        int disabled = 0;
+        for (int i = 0; i < zones.Length; i++)
+        {
+            AudioReverbZone rz = zones[i];
+            if (rz == null) continue;
+            if (rz.reverbPreset == AudioReverbPreset.Psychotic || rz.reverbPreset == AudioReverbPreset.Dizzy || rz.decayTime > 3.0f)
+            {
+                Undo.RecordObject(rz, "Disable Broken Audio Reverb Zone");
+                Undo.RecordObject(rz.gameObject, "Deactivate Broken Audio Reverb Zone");
+                rz.enabled = false;
+                rz.gameObject.SetActive(false);
+                EditorUtility.SetDirty(rz);
+                EditorUtility.SetDirty(rz.gameObject);
+                disabled++;
+            }
+        }
+        if (disabled > 0)
+        {
+            Debug.Log(LogPrefix + $"Berhasil menonaktifkan {disabled} AudioReverbZone preset Psychotic/ekstrem yang membuat audio bergema aneh!");
+        }
+        return true;
+    }
+
+    private static bool TryPlaceCigaretteAndLighterOnCampfireBox(Transform[] allTransforms)
+    {
+        const string propFolder = "Assets/CUSTOM/Scenes/Karthulia/VillageProps/Props/Prop_Village_CigaretteAndLighter_PS1/";
+        const string fbxPath = propFolder + "cigarette.fbx";
+
+        GameObject fbxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+        if (fbxPrefab == null)
+        {
+            // Jika Unity belum selesai import asset baru, tunda sampai domain reload berikutnya
+            return false;
+        }
+
+        // Jangan duplikasi jika sudah ada di scene
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == "Prop_Rokok_Dan_Korek")
+                return true;
+        }
+
+        Transform boxTr = null;
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == "Box_Senter_PosBlok2")
+            {
+                boxTr = allTransforms[i];
+                break;
+            }
+        }
+        if (boxTr == null) return false;
+
+        // Pastikan material tekstur PS1 tersedia di folder yang sama (Built-in RP Standard)
+        Material matCig = GetOrCreatePropMaterial(propFolder + "M_PS1_Cigarette.mat", propFolder + "cigarette.png");
+        Material matLighter = GetOrCreatePropMaterial(propFolder + "M_PS1_Lighter.mat", propFolder + "lighter.png");
+        Material matWood = GetOrCreatePropMaterial(propFolder + "M_PS1_Wood.mat", propFolder + "wood_01.png");
+
+        GameObject propObj = (GameObject)PrefabUtility.InstantiatePrefab(fbxPrefab, boxTr.parent);
+        propObj.name = "Prop_Rokok_Dan_Korek";
+        Undo.RegisterCreatedObjectUndo(propObj, "Place Cigarette & Lighter on Campfire Box");
+
+        // Terapkan material sesuai nama mesh/material & matikan shadow demi performa Mobile
+        Renderer[] rends = propObj.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < rends.Length; i++)
+        {
+            Renderer r = rends[i];
+            if (r == null) continue;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+
+            Material[] mats = r.sharedMaterials;
+            bool changedMat = false;
+            string objName = r.gameObject.name.ToLowerInvariant();
+            for (int m = 0; m < mats.Length; m++)
+            {
+                string matName = mats[m] != null ? mats[m].name.ToLowerInvariant() : "";
+                if ((matName.Contains("lighter") || objName.Contains("lighter")) && matLighter != null)
+                {
+                    mats[m] = matLighter;
+                    changedMat = true;
+                }
+                else if ((matName.Contains("wood") || objName.Contains("wood") || objName.Contains("table")) && matWood != null)
+                {
+                    mats[m] = matWood;
+                    changedMat = true;
+                }
+                else if (matCig != null)
+                {
+                    mats[m] = matCig;
+                    changedMat = true;
+                }
+            }
+            if (changedMat) r.sharedMaterials = mats;
+        }
+
+        // Hitung permukaan atas Box_Senter_PosBlok2
+        Renderer boxRend = boxTr.GetComponent<Renderer>();
+        Bounds boxBounds = boxRend != null ? boxRend.bounds : new Bounds(boxTr.position, boxTr.lossyScale);
+        float boxTopY = boxBounds.max.y;
+
+        // Normalisasi ukuran agar pas & proporsional di atas box (~0.24m)
+        propObj.transform.position = new Vector3(boxBounds.center.x + 0.16f, boxTopY + 0.05f, boxBounds.center.z - 0.14f);
+        propObj.transform.rotation = Quaternion.Euler(0f, 32f, 0f);
+        propObj.transform.localScale = Vector3.one;
+
+        if (rends.Length > 0)
+        {
+            Bounds pb = rends[0].bounds;
+            for (int i = 1; i < rends.Length; i++) pb.Encapsulate(rends[i].bounds);
+            float maxHoriz = Mathf.Max(pb.size.x, pb.size.z);
+            if (maxHoriz > 0.001f && (maxHoriz > 0.36f || maxHoriz < 0.08f))
+            {
+                float scaleFactor = 0.24f / maxHoriz;
+                propObj.transform.localScale = Vector3.one * scaleFactor;
+            }
+
+            // Tempelkan alas objek tepat di atas permukaan atas box
+            Bounds finalB = rends[0].bounds;
+            for (int i = 1; i < rends.Length; i++) finalB.Encapsulate(rends[i].bounds);
+            float deltaY = boxTopY - finalB.min.y;
+            propObj.transform.position += Vector3.up * (deltaY + 0.003f);
+        }
+
+        EditorUtility.SetDirty(propObj);
+        Debug.Log(LogPrefix + "Prop 'Prop_Rokok_Dan_Korek' (PS1 Low-Poly Cigarette & Lighter) berhasil ditempatkan di atas Box_Senter_PosBlok2 dekat api unggun!");
+        return true;
+    }
+
+    private static Material GetOrCreatePropMaterial(string matAssetPath, string texAssetPath)
+    {
+        Material existing = AssetDatabase.LoadAssetAtPath<Material>(matAssetPath);
+        Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texAssetPath);
+        if (existing != null)
+        {
+            if (tex != null && existing.mainTexture == null)
+            {
+                existing.mainTexture = tex;
+                EditorUtility.SetDirty(existing);
+            }
+            return existing;
+        }
+
+        Shader sh = Shader.Find("Standard") ?? Shader.Find("Legacy Shaders/Diffuse");
+        if (sh == null) return null;
+
+        Material mat = new Material(sh);
+        mat.color = Color.white;
+        if (tex != null) mat.mainTexture = tex;
+        if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.15f);
+        AssetDatabase.CreateAsset(mat, matAssetPath);
+        return mat;
+    }
+
+    private static bool TryPlaceArmyBackpackInTent(Transform[] allTransforms)
+    {
+        const string glbPath = "Assets/CUSTOM/Scenes/Karthulia/VillageProps/Props/Prop_Village_ArmyBackpack.glb";
+        GameObject backpackPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(glbPath);
+        if (backpackPrefab == null)
+        {
+            // Tunggu sampai Unity selesai import file .glb baru
+            return false;
+        }
+
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == "Prop_Tas_Ransel_Tenda")
+                return true;
+        }
+
+        // Cari objek tenda di Terrain Hutan (x < 250) atau Zona1_Basecamp_Shelter
+        Transform tentTr = null;
+        Transform basecampTr = null;
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null) continue;
+            if (tr.name == "Zona1_Basecamp_Shelter") basecampTr = tr;
+            else if (tr.position.x < 250f && tr.name.IndexOf("tenda", System.StringComparison.OrdinalIgnoreCase) >= 0
+                && !tr.name.Contains("Cutscene"))
+            {
+                tentTr = tr;
+            }
+        }
+
+        Vector3 targetPos = tentTr != null
+            ? tentTr.position + tentTr.right * 0.55f + tentTr.forward * 0.35f
+            : new Vector3(61.9f, 4.02f, 12.6f);
+
+        // Grounding ke Terrain_Hutan
+        Terrain hutanT = null;
+        Terrain[] allTerrains = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allTerrains.Length; i++)
+        {
+            if (allTerrains[i] != null && allTerrains[i].name.Contains("Hutan"))
+            {
+                hutanT = allTerrains[i];
+                break;
+            }
+        }
+        float floorY = hutanT != null
+            ? hutanT.SampleHeight(targetPos) + hutanT.transform.position.y
+            : (tentTr != null ? tentTr.position.y : 4.02f);
+
+        Transform parentTr = basecampTr != null ? basecampTr : (tentTr != null ? tentTr.parent : null);
+        GameObject backpackObj = (GameObject)PrefabUtility.InstantiatePrefab(backpackPrefab, parentTr);
+        backpackObj.name = "Prop_Tas_Ransel_Tenda";
+        Undo.RegisterCreatedObjectUndo(backpackObj, "Place Army Backpack In Forest Tent");
+
+        backpackObj.transform.position = new Vector3(targetPos.x, floorY + 0.05f, targetPos.z);
+        backpackObj.transform.rotation = Quaternion.Euler(0f, -125f, 0f);
+        backpackObj.transform.localScale = Vector3.one;
+
+        Renderer[] rends = backpackObj.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < rends.Length; i++)
+        {
+            if (rends[i] == null) continue;
+            rends[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rends[i].receiveShadows = false;
+        }
+
+        // Normalisasi tinggi tas ransel ke ~0.58m agar proporsional di dalam tenda & tempelkan alasnya ke tanah
+        if (rends.Length > 0)
+        {
+            Bounds b = rends[0].bounds;
+            for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
+            float h = b.size.y;
+            if (h > 0.001f && (h > 0.85f || h < 0.30f))
+            {
+                float ratio = 0.58f / h;
+                backpackObj.transform.localScale = Vector3.one * ratio;
+            }
+
+            Bounds finalB = rends[0].bounds;
+            for (int i = 1; i < rends.Length; i++) finalB.Encapsulate(rends[i].bounds);
+            float deltaY = floorY - finalB.min.y;
+            backpackObj.transform.position += Vector3.up * (deltaY + 0.01f);
+        }
+
+        EditorUtility.SetDirty(backpackObj);
+        Debug.Log(LogPrefix + $"Prop 'Prop_Tas_Ransel_Tenda' (Army Backpack) berhasil ditempatkan di dalam tenda Hutan ({backpackObj.transform.position})!");
+        return true;
+    }
+
+    private static bool TryFixDetailBush01MaterialShader()
+    {
+        Shader foliageShader = Shader.Find("Custom/Karthulia Foliage Cutout");
+        if (foliageShader == null) return false;
+
+        string[] bushMats =
+        {
+            "Assets/CUSTOM/Material/TerrainDetails/M_Detail_Bush01.mat",
+            "Assets/CUSTOM/Material/TerrainDetails/M_Detail_Bush02.mat",
+            "Assets/CUSTOM/Material/TerrainDetails/M_Detail_Bush03.mat",
+            "Assets/CUSTOM/Material/TerrainDetails/M_Detail_Bush04.mat",
+            "Assets/CUSTOM/Material/TerrainDetails/M_Detail_Bush05.mat",
+            "Assets/CUSTOM/Material/TerrainDetails/M_Detail_Semak.mat"
+        };
+
+        int updated = 0;
+        for (int i = 0; i < bushMats.Length; i++)
+        {
+            Material bushMat = AssetDatabase.LoadAssetAtPath<Material>(bushMats[i]);
+            if (bushMat == null) continue;
+
+            Texture mainTex = bushMat.HasProperty("_MainTex") ? bushMat.GetTexture("_MainTex") : null;
+            float cutoff = bushMat.HasProperty("_Cutoff") ? bushMat.GetFloat("_Cutoff") : 0.35f;
+
+            Undo.RecordObject(bushMat, "Switch Bush Material to Karthulia Foliage Cutout");
+            bushMat.shader = foliageShader;
+            bushMat.color = Color.white;
+            if (mainTex != null) bushMat.SetTexture("_MainTex", mainTex);
+            bushMat.SetFloat("_Cutoff", cutoff);
+            bushMat.enableInstancing = true;
+            EditorUtility.SetDirty(bushMat);
+            updated++;
+        }
+
+        if (updated > 0)
+        {
+            AssetDatabase.SaveAssets();
+            Debug.Log(LogPrefix + $"Shader {updated} material semak (M_Detail_Bush01..05 & Semak) berhasil diganti ke 'Custom/Karthulia Foliage Cutout'!");
+        }
+        return updated > 0;
+    }
+
+    private static bool TrySyncEditorDrivenStoryObjects(Transform[] allTransforms)
+    {
+        KarhutlaStoryPrologue prologue = Object.FindFirstObjectByType<KarhutlaStoryPrologue>(FindObjectsInactive.Include);
+        if (prologue == null)
+            return false;
+
+        // 1. Buat 5 StoryCollectibleItem sebagai objek nyata di Scene View (agar posisi, model 3D, dan pickupMonologue bisa diedit di Unity Editor)
+        Transform itemsParent = prologue.transform.Find("Desa_Part3_StoryItems");
+        if (itemsParent == null)
+        {
+            GameObject parentObj = new GameObject("Desa_Part3_StoryItems");
+            Undo.RegisterCreatedObjectUndo(parentObj, "Create Desa_Part3_StoryItems");
+            parentObj.transform.SetParent(prologue.transform, false);
+            itemsParent = parentObj.transform;
+        }
+
+        Vector3 villageCenter = new Vector3(400f, 6.3f, 85f);
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == "Rumah_Warga_Desa")
+            {
+                villageCenter = allTransforms[i].position;
+                break;
+            }
+        }
+        Terrain desaT = FindDesaTerrain();
+
+        EnsureSceneCollectibleItem(allTransforms, itemsParent, desaT,
+            "Item_CincinKawin", "cincin_kawin", "Cincin Kawin",
+            "Ini Cincin Kawin milik Ibu Siti! Semoga beliau bisa tenang sekarang.",
+            villageCenter + new Vector3(11.5f, 0f, -15.5f),
+            PrimitiveType.Cylinder, new Vector3(0.22f, 0.06f, 0.22f), new Color(1.0f, 0.84f, 0.25f), new Color(1.0f, 0.88f, 0.35f), false);
+
+        EnsureSceneCollectibleItem(allTransforms, itemsParent, desaT,
+            "Item_Obat", "obat", "Obat",
+            "Ini Obat yang dicari Pak Darma! Satu urusan warga lagi sudah selesai.",
+            villageCenter + new Vector3(-22.0f, 0f, 2.0f),
+            PrimitiveType.Cube, new Vector3(0.28f, 0.32f, 0.20f), new Color(0.92f, 0.96f, 0.95f), new Color(0.45f, 1.0f, 0.72f), false);
+
+        EnsureSceneCollectibleItem(allTransforms, itemsParent, desaT,
+            "Item_Sepeda", "sepeda", "Sepeda",
+            "Ini Sepeda milik Budi! Akhirnya ketemu juga.",
+            villageCenter + new Vector3(18.0f, 0f, 12.0f),
+            PrimitiveType.Cube, new Vector3(0.95f, 0.65f, 0.28f), new Color(0.25f, 0.55f, 0.85f), new Color(0.45f, 0.78f, 1.0f), false);
+
+        EnsureSceneCollectibleItem(allTransforms, itemsParent, desaT,
+            "Item_SuratWasiat", "surat_wasiat", "Surat Wasiat",
+            "Ini Surat Wasiat milik Mbah Karto! Semoga beliau tenang sekarang.",
+            villageCenter + new Vector3(-14.0f, 0f, 19.0f),
+            PrimitiveType.Cube, new Vector3(0.36f, 0.04f, 0.48f), new Color(0.96f, 0.91f, 0.76f), new Color(1.0f, 0.86f, 0.52f), false);
+
+        EnsureSceneCollectibleItem(allTransforms, itemsParent, desaT,
+            "Item_BonekaIbuRatih", "boneka_ibu_ratih", "Boneka dari Ibu Ratih",
+            "Ini Boneka dari Ibu Ratih! Aku harus segera menemui Ratih dan menyadarkannya!",
+            villageCenter + new Vector3(2.5f, 0f, 22.0f),
+            PrimitiveType.Capsule, new Vector3(0.28f, 0.36f, 0.28f), new Color(0.88f, 0.65f, 0.78f), new Color(0.65f, 0.85f, 1.0f), true);
+
+        // 2. Sinkronkan dialog default + Event Dialogue Sets (GlobalStoryFlags) langsung pada 4 NPC Warga & Pak Kepala Desa
+        SyncQuestNpcEventDialogue(allTransforms, "NPC_Warga_IbuSiti", "ItemCollected_cincin_kawin", prologue.ibuSitiDialogue, prologue);
+        SyncQuestNpcEventDialogue(allTransforms, "NPC_Warga_PakDarma", "ItemCollected_obat", prologue.pakDarmaDialogue, prologue);
+        SyncQuestNpcEventDialogue(allTransforms, "NPC_Warga_Budi", "ItemCollected_sepeda", prologue.budiDialogue, prologue);
+        SyncQuestNpcEventDialogue(allTransforms, "NPC_Warga_MbahKarto", "ItemCollected_surat_wasiat", prologue.mbahKartoDialogue, prologue);
+
+        // Tambahkan juga Event Dialogue Set "Setelah Bicara Pertama" pada NPC_Pak_Kepala_Desa
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null || tr.name != "NPC_Pak_Kepala_Desa") continue;
+            NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+            if (npc != null && (npc.eventDialogueSets == null || npc.eventDialogueSets.Count == 0)
+                && prologue.villageHeadAfterTalkDialogues != null && prologue.villageHeadAfterTalkDialogues.Count > 0)
+            {
+                Undo.RecordObject(npc, "Add Village Head Event Dialogue Set");
+                npc.eventDialogueSets = new System.Collections.Generic.List<NPCWandererDialogue.ConditionalDialogueSet>
+                {
+                    new NPCWandererDialogue.ConditionalDialogueSet
+                    {
+                        setName = "Setelah Bicara Pertama (Suruh Istirahat)",
+                        priority = 10,
+                        requiredFlag = GlobalStoryFlags.HasTalkedToVillageHead,
+                        playOnce = false,
+                        dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>(prologue.villageHeadAfterTalkDialogues)
+                    }
+                };
+                EditorUtility.SetDirty(npc);
+            }
+            break;
+        }
+
+        Debug.Log(LogPrefix + "5 StoryCollectibleItem ditempatkan di Scene View (Desa_Part3_StoryItems) & Event Dialogue Sets 4 NPC Warga + Kepala Desa disinkronkan!");
+        return true;
+    }
+
+    private static void EnsureSceneCollectibleItem(
+        Transform[] allTransforms,
+        Transform parent,
+        Terrain desaT,
+        string objName,
+        string itemId,
+        string displayName,
+        string pickupMonologue,
+        Vector3 worldPos,
+        PrimitiveType shape,
+        Vector3 scale,
+        Color matColor,
+        Color beaconColor,
+        bool isFinalLocked)
+    {
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == objName)
+                return; // Sudah ada di scene, jangan timpa posisi/model user
+        }
+
+        if (desaT != null)
+            worldPos.y = desaT.SampleHeight(worldPos) + desaT.transform.position.y + scale.y * 0.5f + 0.15f;
+
+        GameObject go = GameObject.CreatePrimitive(shape);
+        Undo.RegisterCreatedObjectUndo(go, "Create " + objName);
+        go.name = objName;
+        go.transform.SetParent(parent, true);
+        go.transform.position = worldPos;
+        go.transform.localScale = scale;
+
+        MeshRenderer mr = go.GetComponent<MeshRenderer>();
+        if (mr != null)
+        {
+            Shader sh = Shader.Find("Standard");
+            Material mat = new Material(sh != null ? sh : Shader.Find("Diffuse"));
+            mat.color = matColor;
+            mr.sharedMaterial = mat;
+        }
+
+        Collider col = go.GetComponent<Collider>();
+        if (col != null) col.isTrigger = true;
+
+        StoryCollectibleItem item = go.AddComponent<StoryCollectibleItem>();
+        item.itemId = itemId;
+        item.displayName = displayName;
+        item.pickupMonologue = pickupMonologue;
+        item.isFinalLockedObject = isFinalLocked;
+        item.isUsableObject = isFinalLocked;
+        item.enableSoftBeaconLight = true;
+        item.beaconColor = beaconColor;
+        item.autoPickupOnProximity = true;
+        item.interactDistance = 2.5f;
+
+        // Nonaktifkan default di Edit Mode (akan otomatis diaktifkan saat Bagian 3 dimulai di Play Mode)
+        go.SetActive(false);
+        EditorUtility.SetDirty(go);
+    }
+
+    private static void SyncQuestNpcEventDialogue(
+        Transform[] allTransforms,
+        string npcObjName,
+        string itemCollectedFlag,
+        KarhutlaStoryPrologue.VillageQuestNpcDialogueConfig cfg,
+        KarhutlaStoryPrologue prologue)
+    {
+        if (cfg == null) return;
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null || tr.name != npcObjName) continue;
+            NPCWandererDialogue npc = tr.GetComponent<NPCWandererDialogue>();
+            if (npc == null) break;
+
+            Undo.RecordObject(npc, "Sync Quest NPC Inspector Dialogues");
+
+            if (npc.dialogues == null || npc.dialogues.Count == 0)
+            {
+                npc.dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>
+                {
+                    new NPCWandererDialogue.DialogueLine
+                    {
+                        speakerName = cfg.speakerName,
+                        speechText = cfg.speechText,
+                        hasChoices = true,
+                        choiceAText = cfg.choiceAText,
+                        choiceAReply = cfg.choiceAReply,
+                        choiceBText = cfg.choiceBText,
+                        choiceBReply = cfg.choiceBReply
+                    }
+                };
+            }
+
+            if (npc.eventDialogueSets == null || npc.eventDialogueSets.Count == 0)
+            {
+                npc.eventDialogueSets = new System.Collections.Generic.List<NPCWandererDialogue.ConditionalDialogueSet>
+                {
+                    new NPCWandererDialogue.ConditionalDialogueSet
+                    {
+                        setName = "Setelah Barang Ditemukan",
+                        priority = 10,
+                        requiredFlag = itemCollectedFlag,
+                        playOnce = false,
+                        dialogues = new System.Collections.Generic.List<NPCWandererDialogue.DialogueLine>
+                        {
+                            new NPCWandererDialogue.DialogueLine
+                            {
+                                speakerName = cfg.speakerName,
+                                speechText = cfg.gratefulSpeechText,
+                                hasChoices = true,
+                                choiceAText = prologue.npcGratefulChoiceAText,
+                                choiceAReply = prologue.npcGratefulChoiceAReply,
+                                choiceBText = prologue.npcGratefulChoiceBText,
+                                choiceBReply = prologue.npcGratefulChoiceBReply
+                            }
+                        }
+                    }
+                };
+            }
+
+            EditorUtility.SetDirty(npc);
+            break;
         }
     }
 
@@ -189,7 +1537,6 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
         if (playerTr == null)
             return false;
 
-        // Cari Gubuk_Sawah_Petani / NPC_Interactive_Character_petani untuk arah hadap
         Vector3 lookTarget = new Vector3(464.35f, 6.56f, 109.46f);
         for (int i = 0; i < allTransforms.Length; i++)
         {
@@ -214,7 +1561,7 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
             targetPos.y = groundY + footOffset + 0.15f;
         }
 
-        Undo.RecordObject(playerTr, "Move Player Back Near Petani Gubuk");
+        Undo.RecordObject(playerTr, "Move Player Near Petani Gubuk");
         playerTr.position = targetPos;
 
         Vector3 lookDir = lookTarget - targetPos;
@@ -223,7 +1570,7 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
             playerTr.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
 
         EditorUtility.SetDirty(playerTr);
-        Debug.Log(LogPrefix + $"Player berhasil dikembalikan ke dekat gubuk petani di {targetPos} & scene disimpan!");
+        Debug.Log(LogPrefix + $"Player berhasil dipindahkan ke dekat petani & gubuk di {targetPos} & scene disimpan!");
         return true;
     }
 

@@ -110,9 +110,34 @@ public class NPCWandererDialogueEditor : Editor
         EditorGUILayout.PropertyField(serializedObject.FindProperty("lookAtTurnSpeed"));
 
         EditorGUILayout.Space(5);
-        EditorGUILayout.LabelField("Dialog Dinamis (UIObjectPopup)", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Dialog Dinamis (Default)", EditorStyles.boldLabel);
         EditorGUILayout.PropertyField(serializedObject.FindProperty("sequenceMode"), new GUIContent("Mode Urutan Dialog"));
         EditorGUILayout.PropertyField(serializedObject.FindProperty("dialogues"), true);
+
+        EditorGUILayout.Space(6);
+        EditorGUILayout.LabelField("Suara Dalam Hati Player (Setelah Dialog)", EditorStyles.boldLabel);
+        SerializedProperty postMonoProp = serializedObject.FindProperty("postDialogueMonologue");
+        if (postMonoProp != null)
+        {
+            EditorGUILayout.PropertyField(postMonoProp, new GUIContent("Teks Suara Dalam Hati"));
+        }
+        SerializedProperty postMonoDurProp = serializedObject.FindProperty("postDialogueMonologueDuration");
+        if (postMonoDurProp != null)
+        {
+            EditorGUILayout.PropertyField(postMonoDurProp, new GUIContent("Durasi Tampil (detik)"));
+        }
+
+        EditorGUILayout.Space(8);
+        EditorGUILayout.LabelField("Multi-Event Dialogue Sets (GlobalStoryFlags)", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox(
+            "Tambahkan beberapa paket dialog berbeda untuk 1 karakter sesuai event/flag cerita (GlobalStoryFlags).\n" +
+            "Paket dengan Priority tertinggi yang syarat Required Flag-nya terpenuhi akan otomatis diputar. Jika tidak ada yang cocok, memakai Dialogues default di atas.",
+            MessageType.None);
+        SerializedProperty eventSetsProp = serializedObject.FindProperty("eventDialogueSets");
+        if (eventSetsProp != null)
+        {
+            EditorGUILayout.PropertyField(eventSetsProp, new GUIContent("Event Dialogue Sets"), true);
+        }
 
         EditorGUILayout.Space(5);
         EditorGUILayout.LabelField("Audio & Event", EditorStyles.boldLabel);

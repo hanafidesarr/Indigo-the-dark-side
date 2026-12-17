@@ -11,11 +11,11 @@ public class NPCWandererDialogue : MonoBehaviour
     [System.Serializable]
     public class DialogueLine
     {
-        public string speakerName = "Sosok Misterius";
+        public string speakerName = "";
         [TextArea(2, 4)]
-        public string speechText = "Tolong... jangan tinggalkan aku sendirian di sini...";
+        public string speechText = "";
         [TextArea(2, 4)]
-        public string playerThought = "Siapa orang ini? Kenapa dia bisa berada di tempat terkutuk seperti ini...?";
+        public string playerThought = "";
         public Sprite portraitImage;
         public AudioClip voiceClip;
 
@@ -27,6 +27,41 @@ public class NPCWandererDialogue : MonoBehaviour
         public string choiceBText = "";
         [TextArea(2, 4)]
         public string choiceBReply = "";
+    }
+
+    [System.Serializable]
+    public class ConditionalDialogueSet
+    {
+        [Tooltip("Nama/label paket dialog agar mudah dikenali di Inspector (misal: 'Setelah Mimpi Ratih').")]
+        public string setName = "Event Dialogue";
+
+        [Tooltip("Prioritas pemilihan (angka lebih besar diprioritaskan jika beberapa kondisi aktif bersamaan).")]
+        public int priority = 0;
+
+        [Tooltip("Flag GlobalStoryFlags yang WAJIB true agar dialog ini aktif. Kosongkan jika tidak butuh syarat flag.")]
+        public string requiredFlag = "";
+
+        [Tooltip("Flag GlobalStoryFlags yang TIDAK BOLEH true (jika sudah true, paket ini dilewati). Opsional.")]
+        public string forbiddenFlag = "";
+
+        [Tooltip("Jika dicentang, paket dialog ini hanya diputar 1 kali.")]
+        public bool playOnce = false;
+
+        [Tooltip("Opsional: Flag GlobalStoryFlags yang otomatis diset TRUE saat paket dialog ini selesai.")]
+        public string setFlagOnEnd = "";
+
+        [Tooltip("Daftar baris dialog untuk event ini.")]
+        public List<DialogueLine> dialogues = new List<DialogueLine>();
+
+        [Tooltip("Opsional: Suara dalam hati (monolog batin) Player yang tampil otomatis setelah paket dialog ini selesai.")]
+        [TextArea(2, 4)]
+        public string postDialogueMonologue = "";
+
+        [Tooltip("Event Unity tambahan khusus saat paket dialog ini selesai.")]
+        public UnityEvent onSetDialogueEnd;
+
+        [HideInInspector]
+        public bool hasPlayedThisSession = false;
     }
 
     public enum DialogueSequence
@@ -74,10 +109,10 @@ public class NPCWandererDialogue : MonoBehaviour
     [Header("=== MODAL / SUBTITLE TANPA MODAL ===")]
     [Tooltip("Jika aktif, dialog NPC dijalankan lewat GlobalCutsceneController (box pilihan 100% sama dengan dialog HT Komandan Pos).")]
     public bool useCutsceneDialogueSystem = true;
-    [Tooltip("Aktifkan efek mengetik (typewriter) pada dialog NPC. Default nonaktif agar teks langsung tampil penuh.")]
-    public bool enableTypingEffect = false;
+    [Tooltip("Aktifkan efek mengetik (typewriter) pada dialog NPC.")]
+    public bool enableTypingEffect = true;
     [Tooltip("Kecepatan efek mengetik per karakter (detik), hanya dipakai jika Enable Typing Effect aktif.")]
-    public float typingSpeed = 0.03f;
+    public float typingSpeed = 0.055f;
 
     [Tooltip("Centang agar kotak modal tidak muncul (HANYA TEKS SAJA: Warga Desa warna Kuning Jeruk, Player warna Putih).")]
     public bool disableDialogueModal = true;
@@ -105,9 +140,20 @@ public class NPCWandererDialogue : MonoBehaviour
     public bool lookAtPlayerWhileTalking = true;
     public float lookAtTurnSpeed = 5f;
 
-    [Header("=== DYNAMIC DIALOGUE ===")]
+    [Header("=== DYNAMIC DIALOGUE (DEFAULT) ===")]
     public DialogueSequence sequenceMode = DialogueSequence.Sequential;
     public List<DialogueLine> dialogues = new List<DialogueLine>();
+
+    [Header("=== SUARA DALAM HATI PLAYER SETELAH DIALOG ===")]
+    [Tooltip("Monolog batin Player yang otomatis tampil setelah dialog NPC ini selesai (kosongkan jika tidak perlu).")]
+    [TextArea(2, 4)]
+    public string postDialogueMonologue = "";
+    [Tooltip("Durasi tampilan suara dalam hati Player setelah dialog (detik).")]
+    public float postDialogueMonologueDuration = 4.5f;
+
+    [Header("=== MULTI-EVENT DIALOGUE SETS (BERDASARKAN GLOBAL STORY FLAGS) ===")]
+    [Tooltip("Tambahkan beberapa paket dialog berbeda untuk 1 karakter sesuai event/flag cerita. Jika ada yang syaratnya terpenuhi, paket dengan priority tertinggi akan diputar; jika tidak ada yang cocok, otomatis memakai 'Dialogues' default di atas.")]
+    public List<ConditionalDialogueSet> eventDialogueSets = new List<ConditionalDialogueSet>();
 
     [Header("=== AUDIO ===")]
     public AudioSource audioSource;
@@ -157,6 +203,8 @@ public class NPCWandererDialogue : MonoBehaviour
     private PlayerController cachedPlayerController;
     private GlobalCutsceneController npcCutsceneController;
     private Coroutine npcCutsceneWatchCoroutine;
+    private ConditionalDialogueSet activeDialogueSet;
+    private List<DialogueLine> activeDialogueLines;
 
     void Awake()
     {
@@ -269,60 +317,8 @@ public class NPCWandererDialogue : MonoBehaviour
 
     public void EnsureWargaDialogues()
     {
+        // Sengaja dikosongkan: jika dialog dikosongkan di Inspector, biarkan kosong tanpa menyisipkan teks default.
         if (dialogues == null) dialogues = new List<DialogueLine>();
-        bool needsWarga = dialogues.Count == 0 ||
-                          dialogues[0].speakerName.Contains("Misterius") ||
-                          dialogues[0].speakerName.Contains("Anak Kecil");
-
-        // Upgrade otomatis dialog default Warga Desa lama agar sinkron dengan alur Petugas Perhutani & Time-Slip 1997
-        bool needsChoiceUpgrade = !needsWarga &&
-                                  dialogues.Count == 4 &&
-                                  dialogues[0].speakerName == "Warga Desa" &&
-                                  (dialogues[0].speechText.Contains("Karthulia") || dialogues[0].speechText.Contains("tebing hutan tadi"));
-
-        if (needsWarga || needsChoiceUpgrade)
-        {
-            dialogues.Clear();
-            dialogues.Add(new DialogueLine
-            {
-                speakerName = "Warga Desa",
-                speechText = "Syukurlah! Bapak dari Perhutani akhirnya datang juga! Tadi kami menemukan Bapak pingsan di bawah tebing dekat ladang gambut.",
-                playerThought = "Tunggu... kenapa mereka mengira aku petugas bantuan yang mereka tunggu?",
-                hasChoices = true,
-                choiceAText = "Terima kasih sudah menolong saya. Sebenarnya ini desa apa, Pak?",
-                choiceAReply = "Ini Desa Sei Gambut, Pak Petugas. Sudah seminggu kami mengirim surat minta bantuan masker dan pemadam ke kecamatan, tapi baru Bapak yang sampai kemari.",
-                choiceBText = "Tunggu... sekarang tanggal dan tahun berapa, Pak? Kenapa di sini siang hari?",
-                choiceBReply = "Bapak pasti masih pusing habis jatuh... ini bulan Oktober 1997. Langit memang terasa aneh sejak asap kebakaran gambut menutupi lembah ini."
-            });
-            dialogues.Add(new DialogueLine
-            {
-                speakerName = "Warga Desa",
-                speechText = "Api di sisi barat rimba makin mendekat tiap sore, Pak. Anak-anak mulai sesak napas, tapi jalan keluar lewat hutan sudah tertutup asap tebal.",
-                playerThought = "Oktober 1997?! Berarti... aku benar-benar terlempar ke masa lalu sebelum desa ini habis terbakar!",
-                hasChoices = true,
-                choiceAText = "Pak, semua warga harus segera dievakuasi! Kebakaran besar akan melanda desa ini!",
-                choiceAReply = "Kami juga ingin pergi, Pak Petugas... tapi gerbang utama keluar desa dikunci sejak semalam, dan truk evakuasi yang dijanjikan tidak pernah datang.",
-                choiceBText = "Apa ada radio komunikasi atau telepon di desa ini untuk menghubungi Pos Induk?",
-                choiceBReply = "Di desa ini tidak ada listrik maupun telepon, Pak. Surat terakhir kami ke kecamatan pun tidak pernah dibalas."
-            });
-            dialogues.Add(new DialogueLine
-            {
-                speakerName = "Warga Desa",
-                speechText = "Kalau Bapak mau memeriksa gerbang keluar desa, tolong hati-hati. Sejak kabut asap menebal, sering terdengar suara tangisan wanita dari balik pepohonan mati.",
-                playerThought = "Aku harus mencari kunci gerbang keluar dan mengungkap apa yang sebenarnya terjadi di sini.",
-                hasChoices = true,
-                choiceAText = "Di mana kunci gerbang keluar desa itu disimpan, Pak?",
-                choiceAReply = "Coba Bapak periksa rumah panggung dan lemari tua di sekitar pemukiman. Biasanya kepala desa menaruh kunci dan catatan warga di sana.",
-                choiceBText = "Baik Pak, saya akan cari jalan keluar dan periksa dokumen di desa ini.",
-                choiceBReply = "Hati-hati di jalan, Pak Petugas... dan jangan pernah menoleh ke belakang kalau mendengar suara tawa di antara kabut asap."
-            });
-            dialogues.Add(new DialogueLine
-            {
-                speakerName = "Warga Desa",
-                speechText = "Semoga Bapak bisa menemukan jalan keluar sebelum api rimba mencapai desa ini...",
-                playerThought = "Aku harus segera menemukan kunci dan catatan desa sebelum semuanya terlambat."
-            });
-        }
     }
 
 
@@ -693,6 +689,63 @@ public class NPCWandererDialogue : MonoBehaviour
         }
     }
 
+    private List<DialogueLine> GetActiveDialogues()
+    {
+        return (activeDialogueLines != null && activeDialogueLines.Count > 0) ? activeDialogueLines : dialogues;
+    }
+
+    private ConditionalDialogueSet SelectMatchingDialogueSet()
+    {
+        if (eventDialogueSets == null || eventDialogueSets.Count == 0)
+            return null;
+
+        ConditionalDialogueSet best = null;
+        int bestPriority = int.MinValue;
+
+        for (int i = 0; i < eventDialogueSets.Count; i++)
+        {
+            ConditionalDialogueSet set = eventDialogueSets[i];
+            if (set == null || set.dialogues == null || set.dialogues.Count == 0) continue;
+            if (set.playOnce && set.hasPlayedThisSession) continue;
+
+            if (!string.IsNullOrEmpty(set.requiredFlag) && !GlobalStoryFlags.GetFlag(set.requiredFlag))
+                continue;
+
+            if (!string.IsNullOrEmpty(set.forbiddenFlag) && GlobalStoryFlags.GetFlag(set.forbiddenFlag))
+                continue;
+
+            if (best == null || set.priority >= bestPriority)
+            {
+                best = set;
+                bestPriority = set.priority;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Memicu langsung salah satu paket dialog di eventDialogueSets berdasarkan setName (bisa dipanggil dari UnityEvent / Trigger).
+    /// </summary>
+    public void TriggerDialogueSetByName(string targetSetName)
+    {
+        if (isTalking || string.IsNullOrEmpty(targetSetName) || eventDialogueSets == null)
+            return;
+
+        for (int i = 0; i < eventDialogueSets.Count; i++)
+        {
+            ConditionalDialogueSet set = eventDialogueSets[i];
+            if (set != null && string.Equals(set.setName, targetSetName, System.StringComparison.OrdinalIgnoreCase)
+                && set.dialogues != null && set.dialogues.Count > 0)
+            {
+                activeDialogueSet = set;
+                activeDialogueLines = set.dialogues;
+                StartResolvedDialogue();
+                return;
+            }
+        }
+    }
+
     public void TriggerDialogue()
     {
         if (isTalking)
@@ -701,7 +754,19 @@ public class NPCWandererDialogue : MonoBehaviour
         }
 
         EnsureWargaDialogues();
-        if (dialogues == null || dialogues.Count == 0) return;
+
+        activeDialogueSet = SelectMatchingDialogueSet();
+        activeDialogueLines = (activeDialogueSet != null) ? activeDialogueSet.dialogues : dialogues;
+
+        if (activeDialogueLines == null || activeDialogueLines.Count == 0) return;
+
+        StartResolvedDialogue();
+    }
+
+    private void StartResolvedDialogue()
+    {
+        List<DialogueLine> currentLines = GetActiveDialogues();
+        if (currentLines == null || currentLines.Count == 0) return;
 
         isTalking = true;
         waitingForChoice = false;
@@ -730,7 +795,7 @@ public class NPCWandererDialogue : MonoBehaviour
             return;
         }
 
-        DialogueLine line = dialogues[0];
+        DialogueLine line = currentLines[0];
         ShowDialogueUI(line);
 
         if (line.voiceClip != null && audioSource != null)
@@ -1018,45 +1083,60 @@ public class NPCWandererDialogue : MonoBehaviour
 
         EnsureSubtitleUI();
 
-        string speaker = LocalizationManager.Get(string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName);
-        string npcFormatted = $"<color=#FFFFFF>[{speaker}]</color>\n\"{LocalizationManager.Get(line.speechText)}\"";
+        string speaker = string.IsNullOrEmpty(line.speakerName) ? "" : LocalizationManager.Get(line.speakerName);
+        string speech = string.IsNullOrEmpty(line.speechText) ? "" : LocalizationManager.Get(line.speechText);
+        string npcFormatted = string.IsNullOrEmpty(speaker)
+            ? (string.IsNullOrEmpty(speech) ? "" : $"\"{speech}\"")
+            : (string.IsNullOrEmpty(speech) ? $"<color=#FFFFFF>[{speaker}]</color>" : $"<color=#FFFFFF>[{speaker}]</color>\n\"{speech}\"");
         string pText = CleanPlayerText(line.playerThought);
         string playerFormatted = string.IsNullOrEmpty(pText) ? "" : $"\"{LocalizationManager.Get(pText)}\"";
-        bool isLast = (dialogues != null && currentDialogueIndex >= dialogues.Count - 1);
+        List<DialogueLine> activeLinesForLast = GetActiveDialogues();
+        bool isLast = (activeLinesForLast != null && currentDialogueIndex >= activeLinesForLast.Count - 1);
         string nextLabel = isLast ? "Selesai ✕" : "Next ▶";
 
         UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
         if (unified != null)
         {
-            // Selalu tampilkan jawaban player di dalam box tombol (seperti dialog HT Komandan Pos, tanpa tombol Next)
-            waitingForChoice = true;
-            SetChoiceInputState(true);
-
             if (line.hasChoices)
             {
-                string cA = LocalizationManager.Get(string.IsNullOrEmpty(line.choiceAText) ? "Pilihan 1" : line.choiceAText);
-                string cB = LocalizationManager.Get(string.IsNullOrEmpty(line.choiceBText) ? "Pilihan 2" : line.choiceBText);
-                unified.ShowNpcChoices(
-                    npcFormatted,
-                    cA,
-                    cB,
-                    () => OnNpcChoiceSelected(0),
-                    () => OnNpcChoiceSelected(1)
-                );
+                string cA = string.IsNullOrEmpty(line.choiceAText) ? "" : LocalizationManager.Get(line.choiceAText);
+                string cB = string.IsNullOrEmpty(line.choiceBText) ? "" : LocalizationManager.Get(line.choiceBText);
+                if (!string.IsNullOrEmpty(cA) || !string.IsNullOrEmpty(cB))
+                {
+                    waitingForChoice = true;
+                    SetChoiceInputState(true);
+                    unified.ShowNpcChoices(
+                        npcFormatted,
+                        cA,
+                        cB,
+                        () => OnNpcChoiceSelected(0),
+                        () => OnNpcChoiceSelected(1)
+                    );
+                    return;
+                }
             }
-            else
+            else if (!string.IsNullOrEmpty(pText))
             {
-                string singleChoice = !string.IsNullOrEmpty(pText)
-                    ? LocalizationManager.Get(pText)
-                    : LocalizationManager.Get(isLast ? "Baik Pak, terima kasih." : "Lanjutkan percakapan.");
+                waitingForChoice = true;
+                SetChoiceInputState(true);
                 unified.ShowNpcChoices(
                     npcFormatted,
-                    singleChoice,
+                    LocalizationManager.Get(pText),
                     "",
                     () => OnNpcChoiceSelected(0),
                     null
                 );
+                return;
             }
+
+            // Jika tidak ada pilihan maupun suara dalam hati player: tampilkan teks NPC saja lalu lanjut otomatis
+            waitingForChoice = false;
+            showingChoiceReply = true;
+            SetChoiceInputState(false);
+            if (!string.IsNullOrEmpty(npcFormatted))
+                unified.ShowNpcReplyOnly(npcFormatted);
+            if (choiceReplyCoroutine != null) StopCoroutine(choiceReplyCoroutine);
+            choiceReplyCoroutine = StartCoroutine(AutoAdvancePlainLineRoutine(2.5f));
             return;
         }
 
@@ -1197,8 +1277,9 @@ public class NPCWandererDialogue : MonoBehaviour
         {
             if (Time.frameCount > dialogueStartFrame)
             {
-                DialogueLine curLine = (dialogues != null && currentDialogueIndex >= 0 && currentDialogueIndex < dialogues.Count)
-                    ? dialogues[currentDialogueIndex]
+                List<DialogueLine> activeLines = GetActiveDialogues();
+                DialogueLine curLine = (activeLines != null && currentDialogueIndex >= 0 && currentDialogueIndex < activeLines.Count)
+                    ? activeLines[currentDialogueIndex]
                     : null;
                 if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
                 {
@@ -1294,7 +1375,63 @@ public class NPCWandererDialogue : MonoBehaviour
             FacePlayerImmediate();
         }
 
+        ConditionalDialogueSet finishedSet = activeDialogueSet;
+        activeDialogueSet = null;
+        activeDialogueLines = null;
+
+        string monologueToShow = "";
+        if (finishedSet != null)
+        {
+            finishedSet.hasPlayedThisSession = true;
+            if (!string.IsNullOrEmpty(finishedSet.setFlagOnEnd))
+            {
+                GlobalStoryFlags.SetFlag(finishedSet.setFlagOnEnd, true);
+            }
+            if (!string.IsNullOrEmpty(finishedSet.postDialogueMonologue))
+            {
+                monologueToShow = finishedSet.postDialogueMonologue;
+            }
+            finishedSet.onSetDialogueEnd?.Invoke();
+        }
+        else if (!string.IsNullOrEmpty(postDialogueMonologue))
+        {
+            monologueToShow = postDialogueMonologue;
+        }
+
+        if (!string.IsNullOrEmpty(monologueToShow))
+        {
+            float dur = Mathf.Max(1.5f, postDialogueMonologueDuration);
+            KarhutlaStoryPrologue storyPrologue = FindFirstObjectByType<KarhutlaStoryPrologue>();
+            if (storyPrologue != null)
+            {
+                storyPrologue.ShowMonologueAuto(monologueToShow, dur);
+            }
+            else
+            {
+                StartCoroutine(ShowPostDialogueMonologueFallback(LocalizationManager.Get(monologueToShow), dur));
+            }
+        }
+
         onDialogueEnd?.Invoke();
+    }
+
+    private IEnumerator AutoAdvancePlainLineRoutine(float duration)
+    {
+        yield return new WaitForSeconds(duration);
+        choiceReplyCoroutine = null;
+        if (isTalking && showingChoiceReply)
+        {
+            AdvanceDialogue();
+        }
+    }
+
+    private IEnumerator ShowPostDialogueMonologueFallback(string text, float duration)
+    {
+        UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
+        if (unified == null) yield break;
+        unified.ShowPlayerMonologueImmediate(text);
+        yield return new WaitForSeconds(duration);
+        unified.HidePlayerMonologueImmediate();
     }
     #endregion
 
@@ -1327,20 +1464,21 @@ public class NPCWandererDialogue : MonoBehaviour
 
     public void OnNpcChoiceSelected(int choiceIndex)
     {
-        if (!isTalking || !waitingForChoice || dialogues == null || currentDialogueIndex < 0 || currentDialogueIndex >= dialogues.Count)
+        List<DialogueLine> activeLines = GetActiveDialogues();
+        if (!isTalking || !waitingForChoice || activeLines == null || currentDialogueIndex < 0 || currentDialogueIndex >= activeLines.Count)
             return;
 
         waitingForChoice = false;
         SetChoiceInputState(false);
 
-        DialogueLine line = dialogues[currentDialogueIndex];
+        DialogueLine line = activeLines[currentDialogueIndex];
         if (!line.hasChoices)
         {
             AdvanceDialogue();
             return;
         }
 
-        string speaker = LocalizationManager.Get(string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName);
+        string speaker = string.IsNullOrEmpty(line.speakerName) ? "" : LocalizationManager.Get(line.speakerName);
         string npcReplyText = choiceIndex == 0 ? line.choiceAReply : line.choiceBReply;
 
         if (string.IsNullOrEmpty(npcReplyText))
@@ -1350,7 +1488,10 @@ public class NPCWandererDialogue : MonoBehaviour
         }
 
         showingChoiceReply = true;
-        string npcFormatted = $"<color=#FFFFFF>[{speaker}]</color>\n\"{LocalizationManager.Get(npcReplyText)}\"";
+        string replyLoc = LocalizationManager.Get(npcReplyText);
+        string npcFormatted = string.IsNullOrEmpty(speaker)
+            ? $"\"{replyLoc}\""
+            : $"<color=#FFFFFF>[{speaker}]</color>\n\"{replyLoc}\"";
 
         UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
         if (unified != null)
@@ -1456,53 +1597,70 @@ public class NPCWandererDialogue : MonoBehaviour
         npcCutsceneController.npcTextColor = npcTextColor;
         npcCutsceneController.playerTextColor = playerTextColor;
 
+        List<DialogueLine> activeLines = GetActiveDialogues();
         List<CutsceneStep> convertedSteps = new List<CutsceneStep>();
-        for (int i = 0; i < dialogues.Count; i++)
+        for (int i = 0; i < activeLines.Count; i++)
         {
-            DialogueLine line = dialogues[i];
+            DialogueLine line = activeLines[i];
             if (line == null) continue;
 
-            bool isLast = (i == dialogues.Count - 1);
-            string speaker = LocalizationManager.Get(string.IsNullOrEmpty(line.speakerName) ? "Warga Desa" : line.speakerName);
-            string speech = LocalizationManager.Get(line.speechText);
+            bool isLast = (i == activeLines.Count - 1);
+            string speaker = string.IsNullOrEmpty(line.speakerName) ? "" : LocalizationManager.Get(line.speakerName);
+            string speech = string.IsNullOrEmpty(line.speechText) ? "" : LocalizationManager.Get(line.speechText);
             string pText = CleanPlayerText(line.playerThought);
+
+            string formattedMsg = string.IsNullOrEmpty(speaker)
+                ? (string.IsNullOrEmpty(speech) ? "" : $"\"{speech}\"")
+                : (string.IsNullOrEmpty(speech) ? $"[{speaker}]" : $"[{speaker}]\n\"{speech}\"");
 
             CutsceneStep step = new CutsceneStep
             {
                 delay = (i == 0) ? 0.1f : 0.2f,
                 audioClip = line.voiceClip,
                 audioVolume = 1f,
-                message = $"[{speaker}]\n\"{speech}\"",
+                message = formattedMsg,
                 isNpcSpeaker = true,
                 typingSpeed = typingSpeed,
-                hasChoices = true,
+                hasChoices = false,
                 isChoiceReplyNpc = true,
                 clearText = isLast
             };
 
             if (line.hasChoices)
             {
-                step.choiceAText = string.IsNullOrEmpty(line.choiceAText) ? "Pilihan 1" : line.choiceAText;
-                step.choiceBText = string.IsNullOrEmpty(line.choiceBText) ? "Pilihan 2" : line.choiceBText;
+                bool hasAnyChoice = !string.IsNullOrEmpty(line.choiceAText) || !string.IsNullOrEmpty(line.choiceBText);
+                step.hasChoices = hasAnyChoice;
+                step.choiceAText = line.choiceAText ?? "";
+                step.choiceBText = line.choiceBText ?? "";
                 step.choiceAReply = string.IsNullOrEmpty(line.choiceAReply)
                     ? ""
-                    : $"[{speaker}]\n\"{LocalizationManager.Get(line.choiceAReply)}\"";
+                    : (string.IsNullOrEmpty(speaker) ? $"\"{LocalizationManager.Get(line.choiceAReply)}\"" : $"[{speaker}]\n\"{LocalizationManager.Get(line.choiceAReply)}\"");
                 step.choiceBReply = string.IsNullOrEmpty(line.choiceBReply)
                     ? ""
-                    : $"[{speaker}]\n\"{LocalizationManager.Get(line.choiceBReply)}\"";
+                    : (string.IsNullOrEmpty(speaker) ? $"\"{LocalizationManager.Get(line.choiceBReply)}\"" : $"[{speaker}]\n\"{LocalizationManager.Get(line.choiceBReply)}\"");
                 step.choiceReplyHoldDuration = 2.5f;
-                step.holdDuration = 0.2f;
+                step.holdDuration = hasAnyChoice ? 0.2f : 2.5f;
             }
-            else
+            else if (!string.IsNullOrEmpty(pText))
             {
-                step.choiceAText = !string.IsNullOrEmpty(pText)
-                    ? pText
-                    : (isLast ? "Baik Pak, terima kasih." : "Lanjutkan percakapan.");
+                step.hasChoices = true;
+                step.choiceAText = pText;
                 step.choiceBText = "";
                 step.choiceAReply = "";
                 step.choiceBReply = "";
                 step.choiceReplyHoldDuration = 0f;
                 step.holdDuration = 0f;
+            }
+            else
+            {
+                // Jika suara dalam hati / balasan player dikosongkan, jangan buat tombol default
+                step.hasChoices = false;
+                step.choiceAText = "";
+                step.choiceBText = "";
+                step.choiceAReply = "";
+                step.choiceBReply = "";
+                step.choiceReplyHoldDuration = 0f;
+                step.holdDuration = 2.5f;
             }
 
             convertedSteps.Add(step);
@@ -1588,20 +1746,21 @@ public class NPCWandererDialogue : MonoBehaviour
 
     public void AdvanceDialogue()
     {
-        if (!isTalking || waitingForChoice || dialogues == null || dialogues.Count == 0) return;
+        List<DialogueLine> activeLines = GetActiveDialogues();
+        if (!isTalking || waitingForChoice || activeLines == null || activeLines.Count == 0) return;
         if (Time.frameCount <= lastAdvanceFrame) return;
         lastAdvanceFrame = Time.frameCount;
 
         showingChoiceReply = false;
         currentDialogueIndex++;
-        if (currentDialogueIndex >= dialogues.Count)
+        if (currentDialogueIndex >= activeLines.Count)
         {
             EndDialogue();
             currentDialogueIndex = 0;
             return;
         }
 
-        DialogueLine line = dialogues[currentDialogueIndex];
+        DialogueLine line = activeLines[currentDialogueIndex];
         if (line != null)
         {
             ShowDialogueUI(line);

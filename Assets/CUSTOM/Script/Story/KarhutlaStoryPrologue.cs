@@ -23,9 +23,33 @@ using UnityEngine.Rendering;
 ///    - Pencahayaan berganti dari Malam Badai ke Siang Hari Berasap Gambut.
 ///    - Player terbangun di desa, fade in, monolog baru & objektif desa.
 /// </summary>
+public enum KarthuliaStoryStep
+{
+    Auto_SesuaiPosisiPlayer = 0,
+    Step1_Hutan_Prolog = 1,
+    Step2_Desa_BertemuPetani = 2,
+    Step3_Desa_RumahKepalaDesa_Siang = 3,
+    Step4_Desa_Malam_DialogKepalaDesa = 4,
+    Step5_Desa_Malam_CariLentera = 5,
+    Step6_Desa_Malam_BawaLentera_CariHT = 6
+}
+
 [DefaultExecutionOrder(-100)]
 public class KarhutlaStoryPrologue : MonoBehaviour
 {
+    [Header("=== STORY STEP / CHECKPOINT (PLAY FROM STAGE) ===")]
+    [Tooltip("Pilih Step awal saat tekan Play di Editor. Otomatis menyiapkan posisi Player, siang/malam, NPC, alat/item (senter/lentera), GlobalStoryFlags, dan objektif misi!")]
+    public KarthuliaStoryStep startStoryStep = KarthuliaStoryStep.Auto_SesuaiPosisiPlayer;
+
+    [Tooltip("Step cerita yang sedang aktif saat Play Mode (otomatis ter-update mengikuti progres cerita).")]
+    public KarthuliaStoryStep currentStoryStep = KarthuliaStoryStep.Step1_Hutan_Prolog;
+
+    [Tooltip("Otomatis lewati cutscene teks awal (StartCutscenePrint) jika mulai langsung dari Step 2 ke atas.")]
+    public bool autoSkipOpeningPrintOnLaterSteps = true;
+
+    [Tooltip("Jika FALSE, saat Build (Android/iOS/PC) game selalu mulai normal dari Step 1 / Auto agar tidak sengaja ikut debug step.")]
+    public bool allowStepOverrideInBuild = false;
+
     [Header("=== PLAYER REFERENCES ===")]
     public PlayerController playerController;
     public Camera playerCamera;
@@ -98,6 +122,52 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [Tooltip("Ketebalan atmosfer asap di horizon Skybox (makin besar makin keruh/berasap)")]
     [Range(0.5f, 4.0f)]
     public float desaAtmosphereThickness = 2.6f;
+
+    [Header("=== PENCAHAYAAN MALAM DESA (EDITABLE DI INSPECTOR) ===")]
+    [Tooltip("Terang cahaya bulan saat malam di Desa (geser langsung saat Play Mode untuk cek live!)")]
+    [Range(0f, 1.0f)]
+    public float nightVillageMoonIntensity = 0.24f;
+
+    [Tooltip("Terang ambient lingkungan malam Desa (semakin kecil semakin gelap)")]
+    [Range(0f, 1.5f)]
+    public float nightVillageAmbientIntensity = 0.58f;
+
+    [Tooltip("Kecerahan langit Skybox malam Desa")]
+    [Range(0.05f, 0.5f)]
+    public float nightVillageSkyboxExposure = 0.16f;
+
+    [Tooltip("Kepadatan kabut malam Desa (semakin besar semakin pekat)")]
+    [Range(0f, 0.05f)]
+    public float nightVillageFogDensity = 0.018f;
+
+    [Tooltip("Terang lampu tiang & lampu rumah saat malam di Desa")]
+    [Range(0.2f, 5.0f)]
+    public float nightVillageLampIntensity = 1.8f;
+
+    [Tooltip("Jarak pancaran cahaya lampu tiang & rumah saat malam di Desa (meter)")]
+    [Range(5f, 30f)]
+    public float nightVillageLampRange = 14f;
+
+    [Header("=== KABUT MALAM HUTAN & BILLBOARD START (OPTIMASI FPS) ===")]
+    [Tooltip("Aktifkan kabut malam di Terrain_Hutan untuk menyamarkan transisi billboard pohon & memperkuat atmosfer horor")]
+    public bool enableHutanNightFog = true;
+
+    [Tooltip("Warna kabut malam di Terrain_Hutan")]
+    public Color hutanNightFogColor = new Color(0.025f, 0.032f, 0.048f, 1f);
+
+    [Tooltip("Kepadatan kabut malam Hutan (ExponentialSquared, rekomendasi 0.028 - 0.042; geser live saat Play Mode!)")]
+    [Range(0f, 0.08f)]
+    public float hutanNightFogDensity = 0.034f;
+
+    [Tooltip("Jarak mulai pohon berubah jadi Billboard 2D di Terrain_Hutan (meter — semakin kecil semakin ringan FPS)")]
+    [Range(6f, 40f)]
+    public float hutanTreeBillboardStart = 16f;
+
+    [Tooltip("Jarak mulai pohon berubah jadi Billboard 2D di Terrain_Desa (meter — diturunkan dari 60m agar jauh lebih ringan di balik kabut)")]
+    [Range(10f, 60f)]
+    public float desaTreeBillboardStart = 28f;
+
+    private bool isVillageNightActive = false;
 
     [Header("=== UI REFERENCES (Auto-Created if empty) ===")]
     public Canvas storyCanvas;
@@ -289,10 +359,396 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public string missionObjective2 = "Susuri desa dan cari warga untuk bertanya";
     public string missionObjectiveFollowFarmer = "Ikuti Petani menuju rumah Pak Kepala Desa";
     public string missionObjectiveTalkVillageHead = "Bicara dengan Pak Kepala Desa";
-    public string missionObjectiveGoToSleep = "Masuk ke rumah & pergi ke dipan untuk tidur sebelum malam tiba";
+    public string missionObjectiveGoToSleep = "Istirahat dan tidur di dipan kamar sebelah kiri (Kamar 1)";
+    public string missionObjectiveFindVillageLantern = "Cari lentera di luar rumah untuk menerangi jalan malam";
+    public string missionObjectiveFindDroppedHT = "Cari HT yang terjatuh di tempat kamu jatuh dari tebing";
+    public string missionObjectiveAfterFoundHT = "HT berhasil ditemukan!";
     public string missionObjectiveCollectMemories = "Kumpulkan 5 Barang Milik Warga di desa (0/5)";
+    public string missionObjectiveHelp4Villagers = "Bantu 4 warga desa & kumpulkan barang mereka (0/4)";
+    public string missionObjectiveFindRatihDoll = "Cari Boneka dari Ibu Ratih sambil hindari Ratih yang marah!";
+    public string missionObjectiveCalmRatih = "Dekati Ratih & serahkan Boneka Ibunya untuk menyadarkannya!";
+    public string missionObjectiveVillageFreed = "Warga Desa Sei Gambut & Ratih telah terbebas!";
     [TextArea(2, 4)]
     public string monologueAfterNightmare = "Hah... hah... cuma mimpi?! Ratih menangis di dalam api... Tapi terasa nyata sekali! Aku harus keluar dan membantu warga desa ini.";
+
+    [Header("=== MONOLOG & DIALOG CUTSCENE DESA / KLIMAKS (EDITABLE DI INSPECTOR) ===")]
+    [TextArea(2, 4)]
+    public string monologueAfterFarmerDialogue = "Ratih...? Siapa dia? Lebih baik aku ikuti Bapak petani ini ke rumah Pak Kepala Desa.";
+    [TextArea(2, 4)]
+    public string dialogueFarmerIntroduceToHead = "[Petani] \"Pak Kades, ini ada petugas Perhutani yang terjatuh dari tebing.\"";
+    [TextArea(2, 4)]
+    public string monologueAfterVillageHeadDialogue = "Aneh... kenapa Pak Kepala Desa begitu yakin Pak Bayu akan selamat? Lebih baik aku istirahat dulu di dipan dalam rumah.";
+    [TextArea(2, 3)]
+    public string monologueBeforeSleep = "Mataku mulai berat... aku istirahat sebentar saja...";
+    [TextArea(2, 3)]
+    public string monologueNightmareRatihFire = "Ratih?! Jangan di situ! Api itu terlalu besar—tunggu, aku tolong!!";
+    [TextArea(1, 3)]
+    public string monologueNightmareRatihScream = "TIDAK!! RATIH—!!";
+    [TextArea(2, 3)]
+    public string monologueWakeUpHouse = "Kepalaku sakit sekali... Ini di dalam rumah warga...?";
+    [TextArea(2, 3)]
+    public string monologueWakeUpSaved = "Seseorang pasti telah menolongku dari jurang itu... Aku harus mencari tahu.";
+
+    [Header("=== DIALOG VISION & KLIMAKS RATIH (EDITABLE DI INSPECTOR) ===")]
+    [TextArea(2, 3)]
+    public string monologueVisionIntro = "Kepalaku berdenyut lagi... Penglihatan apa ini?!";
+    [TextArea(2, 4)]
+    public string monologueVisionDukun = "[Sang Dukun]\n\"Nyalakan saja api kecil di tepi hutan itu, Nak Ratih... Jika kau melakukannya, Mbah janji akan mempertemukanmu kembali dengan ibumu...\"";
+    [TextArea(2, 4)]
+    public string monologueVisionRatih = "[Ratih]\n\"Sungguh, Mbah...? Ratih kangen sekali sama Ibu... Ratih cuma mau ketemu Ibu lagi...\"";
+    [TextArea(2, 4)]
+    public string monologueVisionAnwar = "[Anwar]\n\"Jadi selama ini... Ratih ditipu Dukun itu dengan janji bertemu ibunya! Aku harus menemukan Boneka dari Ibu Ratih sekarang!\"";
+    [TextArea(2, 3)]
+    public string monologueRatihChaseStart = "Awas! Ratih merasakan keberadaanku—dia mengejar! Cepat cari Boneka Ibunya!";
+    [TextArea(2, 3)]
+    public string monologueRatihDollFound = "Boneka Ibu Ratih sudah di tanganku! Aku harus mendekati Ratih dan menyadarkannya!";
+    [TextArea(2, 3)]
+    public string monologueRatihTooClose = "Aargh! Ratih terlalu dekat—aku harus cepat temukan Boneka Ibunya!";
+    [TextArea(2, 4)]
+    public string monologueClimaxAnwar1 = "[Anwar]\n\"Ratih, berhenti! Lihat ini... aku membawa Boneka dari ibumu.\"";
+    [TextArea(2, 4)]
+    public string monologueClimaxAnwar2 = "[Anwar]\n\"Kebakaran itu bukan salahmu, Ratih! Kamu cuma ditipu oleh Dukun jahat itu dengan janji palsu... Jangan menyalahkan dirimu lagi.\"";
+    [TextArea(2, 4)]
+    public string monologueClimaxVillageHead = "[Pak Kepala Desa & Warga Desa]\n\"Ratih, Nak... kami semua sudah datang. Kami tidak pernah membencimu ataupun menyalahkanmu.\"";
+    [TextArea(2, 4)]
+    public string monologueClimaxVillagers = "[Warga Desa Sei Gambut]\n\"Kamu hanyalah korban, Nak... Kami semua sudah memaafkanmu. Beristirahatlah dengan tenang bersama ibumu.\"";
+    [TextArea(2, 4)]
+    public string monologueClimaxRatih = "[Ratih]\n\"Terima kasih, Kak Anwar... Terima kasih semuanya... Ratih sudah tidak takut dan tidak merasa bersalah lagi...\"";
+    [TextArea(2, 3)]
+    public string monologueEndingReturnRealWorld = "Kabut di desa ini perlahan menghilang... Saatnya kembali ke dunia nyata.";
+
+    [System.Serializable]
+    public class VillageQuestNpcDialogueConfig
+    {
+        public string speakerName;
+        [TextArea(2, 4)] public string speechText;
+        [TextArea(1, 3)] public string choiceAText;
+        [TextArea(2, 4)] public string choiceAReply;
+        [TextArea(1, 3)] public string choiceBText;
+        [TextArea(2, 4)] public string choiceBReply;
+        [TextArea(2, 4)] public string gratefulSpeechText;
+    }
+
+    [Header("=== MISI MALAM DESA: LENTERA & HT TERJATUH (EDITABLE DI INSPECTOR) ===")]
+    [Tooltip("Object Lentera di luar rumah Pak Kepala Desa (otomatis dibuat di Scene View agar posisinya bisa digeser)")]
+    public GameObject villageNightLanternObject;
+    [Tooltip("Object HT yang terjatuh di titik spawn desa / tempat jatuh dari tebing (otomatis dibuat di Scene View)")]
+    public GameObject villageDroppedHTObject;
+    [TextArea(2, 3)]
+    public string monologuePickedUpVillageLantern = "Lenteranya masih menyala terang! Sekarang aku bisa menuju tempat aku terjatuh dari tebing untuk mencari HT-ku.";
+    [TextArea(2, 3)]
+    public string monologueNeedLanternForHT = "Terlalu gelap di sekitar sini... Aku harus cari lentera di luar rumah Pak Kepala Desa dulu.";
+    [TextArea(2, 3)]
+    public string monologueFoundDroppedHT = "Ini HT-ku yang jatuh dari tebing tadi! Layarnya retak, tapi sepertinya masih ada sinyal samar...";
+    public UnityEngine.Events.UnityEvent onDroppedHTFound = new UnityEngine.Events.UnityEvent();
+
+    [Header("=== CUTSCENE NARASI MALAM DI RUMAH KEPALA DESA (EDITABLE DI INSPECTOR) ===")]
+    [Tooltip("Object cutscene bergaya StartCutscenePrint (StartCutscenePrint_MakanKepalaDesa) — edit teks, gambar background, dan kecepatan ketik langsung di Inspector object tersebut!")]
+    public StoryPrintCutscene villageDinnerPrintCutscene;
+
+    [Tooltip("Fallback jika villageDinnerPrintCutscene belum terpasang.")]
+    [TextArea(2, 4)]
+    public List<string> villageDinnerCutsceneLines = new List<string>
+    {
+        "Anwar masuk ke dalam rumah Pak Kepala Desa, membersihkan diri dari debu dan lumpur hutan...",
+        "Sambil menyantap hidangan hangat, Anwar menceritakan seluruh kejadian yang dialaminya di rimba...",
+        "Tentang sinyal HT yang terputus, Pak Bayu yang tertimbun longsor, tangisan anak kecil di bibir jurang, hingga dirinya terbangun di desa ini.",
+        "Tak terasa waktu berlalu... malam pun menyelimuti Desa Sei Gambut."
+    };
+
+    [Tooltip("Durasi tampilan tiap baris narasi cutscene makan & cerita di rumah Kepala Desa (detik).")]
+    public float villageDinnerSlideDuration = 3.6f;
+
+    [Header("=== DIALOG NPC (EDITABLE DI UNITY INSPECTOR) ===")]
+    [Tooltip("Dialog Pak Bayu di hutan. Jika dikosongkan (Size = 0), akan memakai Dialogues bawaan di Inspector NPC_Pak_Bayu.")]
+    public List<NPCWandererDialogue.DialogueLine> pakBayuDialogues = new List<NPCWandererDialogue.DialogueLine>
+    {
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Pak Bayu",
+            speechText = "Waduh, bikin kaget saja! Habis buang air kecil, gelap banget malam ini... Ada apa kamu nyusul kemari?",
+            hasChoices = true,
+            choiceAText = "Tadi Komandan Pos kontak lewat HT, Pak. Bapak diminta segera turun melapor ke Pos Induk di bawah.",
+            choiceAReply = "Wah, serius? Berarti berkas cutiku akhirnya turun juga! Sudah satu tahun penuh aku tugas di rimba ini tanpa pulang... kangen sekali sama istri dan anakku.",
+            choiceBText = "Ada perintah dari Komandan lewat HT, Pak. Bapak disuruh turun sekarang untuk verifikasi laporan dan cuti.",
+            choiceBReply = "Alhamdulillah! Sudah setahun penuh aku nggak ketemu istri dan anakku... akhirnya besok pagi aku bisa peluk mereka lagi."
+        },
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Pak Bayu",
+            speechText = "Tadi anakku sempat nelpon sebelum sinyal mati. Dia minta dibelikan mainan pesawat waktu aku pulang besok. Rasanya lega sekali akhirnya bisa ketemu mereka lagi...",
+            hasChoices = true,
+            choiceAText = "Ikut senang mendengarnya, Pak. Tapi hati-hati jalan turunnya, kabut malam ini terasa aneh.",
+            choiceAReply = "Tenang saja, aku sudah hafal jalur turun dekat area tong. Begitu sampai bawah, aku langsung lapor ke Pos Induk.",
+            choiceBText = "Hati-hati di jalan, Pak. Tadi sinyal HT juga mendadak terputus waktu bicara sama Komandan.",
+            choiceBReply = "Biasalah kalau kabut malam turun. Aku duluan turun lewat jalur dekat area tong ya."
+        },
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Pak Bayu",
+            speechText = "Aku pamit duluan ke arah jalur turun area tong ya. Jaga pos baik-baik malam ini!",
+            playerThought = "Siap, hati-hati di jalan, Pak Bayu!",
+            hasChoices = false
+        }
+    };
+
+    [Tooltip("Dialog NPC_Interactive_Character_petani. Jika dikosongkan (Size = 0), akan memakai Dialogues di Inspector NPC_Interactive_Character_petani langsung.")]
+    public List<NPCWandererDialogue.DialogueLine> farmerDialogues = new List<NPCWandererDialogue.DialogueLine>
+    {
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Petani",
+            speechText = "Hah? Kamu siapa dan dari mana?",
+            playerThought = "Maaf Pak, saya ada di mana ya? Saya pegawai Perhutani, Pak. Saya terjatuh dari atas tebing karena kaget bertemu anak kecil yang menangis... dan ajaib, saya masih selamat.",
+            hasChoices = false
+        },
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Petani",
+            speechText = "Terjatuh? Anak perempuan yang menangis?",
+            playerThought = "Bapak tahu?",
+            hasChoices = false
+        },
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Petani",
+            speechText = "Ratih... apa kamu masih merasa bersalah...",
+            playerThought = "Ratih? Merasa bersalah?",
+            hasChoices = false
+        },
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Petani",
+            speechText = "Ah tidak, sebaiknya saya antar ke rumah Pak Kepala Desa.",
+            playerThought = "Baik Pak, saya ikut.",
+            hasChoices = false
+        }
+    };
+
+    [Tooltip("Dialog awal NPC_Pak_Kepala_Desa (di depan rumah — menyuruh membersihkan diri & bercerita di dalam rumah).")]
+    public List<NPCWandererDialogue.DialogueLine> villageHeadDialogues = new List<NPCWandererDialogue.DialogueLine>
+    {
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Pak Kepala Desa",
+            speechText = "Selamat datang di Desa Sei Gambut, Nak. Saya Pak Suro, Kepala Desa di sini. Tadi petani kami sudah menceritakan sedikit tentangmu...",
+            hasChoices = true,
+            choiceAText = "Pak Suro, nama saya Anwar. Bagaimana jalan keluar dari sini? Rekan saya, Pak Bayu, sedang tertimbun longsor di atas!",
+            choiceAReply = "Tenanglah, Nak Anwar... Tentang rekanmu, Pak Bayu... percayalah, dia akan selamat.",
+            choiceBText = "Pak, saya harus segera cari jalan keluar! Teman shift saya Pak Bayu tertimbun longsor di jalur utama!",
+            choiceBReply = "Jangan khawatirkan rekanmu itu, Nak Anwar... Pak Bayu akan selamat. Saya tahu pasti soal itu..."
+        },
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Pak Kepala Desa",
+            speechText = "Kamu terlihat sangat lelah dan penuh debu setelah terjatuh. Ayo masuk dulu ke rumah saya, bersihkan dirimu dan makan secukupnya. Di dalam nanti ceritakan semua kejadiannya pada saya.",
+            hasChoices = true,
+            choiceAText = "Baik Pak Suro, terima kasih banyak. Saya ikut masuk.",
+            choiceAReply = "Mari masuk, Nak Anwar. Jangan sungkan.",
+            choiceBText = "Terima kasih Pak... saya memang perlu membersihkan diri sebentar.",
+            choiceBReply = "Ayo masuk ke rumah saya, Nak."
+        }
+    };
+
+    [Tooltip("Dialog kedua NPC_Pak_Kepala_Desa (di dalam rumah malam hari setelah makan & bercerita — menyuruh Anwar tidur di kamar kiri).")]
+    public List<NPCWandererDialogue.DialogueLine> villageHeadAfterTalkDialogues = new List<NPCWandererDialogue.DialogueLine>
+    {
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Pak Kepala Desa",
+            speechText = "Terima kasih sudah menceritakan semuanya, Nak Anwar. Hari sudah larut malam, desa ini tidak aman jika kamu keluar sekarang.",
+            hasChoices = true,
+            choiceAText = "Jadi besok pagi baru bisa cari jalan keluar, Pak?",
+            choiceAReply = "Benar, Nak. Istirahatlah dulu malam ini agar tenagamu pulih.",
+            choiceBText = "Baik Pak, saya mengerti...",
+            choiceBReply = "Bagus, Nak. Kamu juga butuh istirahat setelah kejadian berat tadi."
+        },
+        new NPCWandererDialogue.DialogueLine
+        {
+            speakerName = "Pak Kepala Desa",
+            speechText = "Saya sudah siapkan dipan di kamar sebelah kiri untukmu tidur. Saya mau masuk ke kamar sebelah dulu. Selamat malam, Nak Anwar.",
+            playerThought = "Baik Pak Suro, terima kasih banyak.",
+            hasChoices = false
+        }
+    };
+
+    [Header("=== DIALOG 4 WARGA DESA BAGIAN 3 (EDITABLE DI INSPECTOR) ===")]
+    public VillageQuestNpcDialogueConfig ibuSitiDialogue = new VillageQuestNpcDialogueConfig
+    {
+        speakerName = "Ibu Siti (Warga Desa)",
+        speechText = "Nak Anwar... tolong bantu saya mencari Cincin Kawin saya yang terjatuh saat kebakaran dulu. Saya masih menunggu kepulangan suami saya... saya tidak bisa tenang sebelum cincin itu kembali.",
+        choiceAText = "Baik Bu, saya akan cari Cincin Kawin Ibu di sekitar desa.",
+        choiceAReply = "Terima kasih banyak, Nak... mungkin terjatuh di sekitar pinggir rumah panggung.",
+        choiceBText = "Kenapa cincin itu begitu penting, Bu?",
+        choiceBReply = "Itu satu-satunya janji terakhir suami saya sebelum kami terpisah oleh asap...",
+        gratefulSpeechText = "Cincin kawinku... terima kasih banyak, Nak Anwar. Akhirnya aku bisa tenang..."
+    };
+
+    public VillageQuestNpcDialogueConfig pakDarmaDialogue = new VillageQuestNpcDialogueConfig
+    {
+        speakerName = "Pak Darma (Warga Desa)",
+        speechText = "Nak... waktu api datang, istri saya sedang sakit keras. Saya mati penasaran karena tidak sempat menemukan Obat untuknya. Tolong temukan Obat itu di desa ini, Nak...",
+        choiceAText = "Akan saya carikan Obat untuk istri Bapak sekarang.",
+        choiceAReply = "Terima kasih, Nak Anwar... coba periksa dekat halaman rumah warga sebelah sana.",
+        choiceBText = "Apakah Bapak masih ingat di mana terakhir menaruhnya?",
+        choiceBReply = "Sepertinya terjatuh dekat jalan setapak saat saya berlari mencari pertolongan...",
+        gratefulSpeechText = "Obat untuk istriku sudah ketemu... Terima kasih, Nak. Beban di dadaku akhirnya hilang."
+    };
+
+    public VillageQuestNpcDialogueConfig budiDialogue = new VillageQuestNpcDialogueConfig
+    {
+        speakerName = "Budi (Warga Desa)",
+        speechText = "Mas Anwar, tolong bantu cari Sepeda saya ya... Waktu semua warga lari dari kobaran api, saya terpaksa meninggalkannya padahal itu hasil kerja keras saya bertahun-tahun.",
+        choiceAText = "Siap, nanti saya carikan Sepeda kamu di sekitar sini.",
+        choiceAReply = "Makasih banget, Mas! Terakhir saya sandarkan di sisi luar pemukiman.",
+        choiceBText = "Kamu ingat arah terakhir waktu lari?",
+        choiceBReply = "Ke arah utara dekat pepohonan pinggir desa, Mas...",
+        gratefulSpeechText = "Sepedaku ketemu! Makasih banyak Mas Anwar, aku sudah ikhlas sekarang."
+    };
+
+    public VillageQuestNpcDialogueConfig mbahKartoDialogue = new VillageQuestNpcDialogueConfig
+    {
+        speakerName = "Mbah Karto (Warga Desa)",
+        speechText = "Nak Anwar... Mbah punya Surat Wasiat berisi janji lama yang belum sempat Mbah sampaikan sebelum bencana itu terjadi. Tolong temukan surat itu agar Mbah bisa tenang...",
+        choiceAText = "Baik Mbah, saya akan cari Surat Wasiat itu.",
+        choiceAReply = "Semoga Tuhan membalas kebaikanmu, Nak... Mbah terakhir menyimpannya di sekitar rumah panggung.",
+        choiceBText = "Apa isi janji di surat itu, Mbah?",
+        choiceBReply = "Tentang tanah dan kebun yang ingin Mbah titipkan pada cucu Mbah...",
+        gratefulSpeechText = "Terima kasih, Nak... Janji Mbah akhirnya tersampaikan. Hati-hati dengan Ratih, Nak..."
+    };
+
+    public string npcGratefulChoiceAText = "Sama-sama, semoga tenang ya.";
+    public string npcGratefulChoiceAReply = "Terima kasih, Nak Anwar...";
+    public string npcGratefulChoiceBText = "Saya lanjut membantu warga yang lain dulu.";
+    public string npcGratefulChoiceBReply = "Hati-hati di desa ini, Nak...";
+
+    /// <summary>
+    /// Mengisi variabel dialog di Inspector jika masih kosong akibat serialisasi scene lama (Size = 0),
+    /// dan menyinkronkannya ke komponen NPCWandererDialogue milik Petani & Kepala Desa di Edit Mode.
+    /// </summary>
+    public bool PopulateEmptyInspectorDialogues()
+    {
+        bool changed = false;
+
+        if (pakBayuDialogues == null || pakBayuDialogues.Count == 0)
+        {
+            pakBayuDialogues = new List<NPCWandererDialogue.DialogueLine>
+            {
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Pak Bayu",
+                    speechText = "Waduh, bikin kaget saja! Habis buang air kecil, gelap banget malam ini... Ada apa kamu nyusul kemari?",
+                    hasChoices = true,
+                    choiceAText = "Tadi Komandan Pos kontak lewat HT, Pak. Bapak diminta segera turun melapor ke Pos Induk di bawah.",
+                    choiceAReply = "Wah, serius? Berarti berkas cutiku akhirnya turun juga! Sudah satu tahun penuh aku tugas di rimba ini tanpa pulang... kangen sekali sama istri dan anakku.",
+                    choiceBText = "Ada perintah dari Komandan lewat HT, Pak. Bapak disuruh turun sekarang untuk verifikasi laporan dan cuti.",
+                    choiceBReply = "Alhamdulillah! Sudah setahun penuh aku nggak ketemu istri dan anakku... akhirnya besok pagi aku bisa peluk mereka lagi."
+                },
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Pak Bayu",
+                    speechText = "Tadi anakku sempat nelpon sebelum sinyal mati. Dia minta dibelikan mainan pesawat waktu aku pulang besok. Rasanya lega sekali akhirnya bisa ketemu mereka lagi...",
+                    hasChoices = true,
+                    choiceAText = "Ikut senang mendengarnya, Pak. Tapi hati-hati jalan turunnya, kabut malam ini terasa aneh.",
+                    choiceAReply = "Tenang saja, aku sudah hafal jalur turun dekat area tong. Begitu sampai bawah, aku langsung lapor ke Pos Induk.",
+                    choiceBText = "Hati-hati di jalan, Pak. Tadi sinyal HT juga mendadak terputus waktu bicara sama Komandan.",
+                    choiceBReply = "Biasalah kalau kabut malam turun. Aku duluan turun lewat jalur dekat area tong ya."
+                },
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Pak Bayu",
+                    speechText = "Aku pamit duluan ke arah jalur turun area tong ya. Jaga pos baik-baik malam ini!",
+                    playerThought = "Siap, hati-hati di jalan, Pak Bayu!",
+                    hasChoices = false
+                }
+            };
+            changed = true;
+        }
+
+        if (farmerDialogues == null || farmerDialogues.Count == 0)
+        {
+            farmerDialogues = new List<NPCWandererDialogue.DialogueLine>
+            {
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Petani",
+                    speechText = "Hah? Kamu siapa dan dari mana?",
+                    playerThought = "Maaf Pak, saya ada di mana ya? Saya pegawai Perhutani, Pak. Saya terjatuh dari atas tebing karena kaget bertemu anak kecil yang menangis... dan ajaib, saya masih selamat.",
+                    hasChoices = false
+                },
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Petani",
+                    speechText = "Terjatuh? Anak perempuan yang menangis?",
+                    playerThought = "Bapak tahu?",
+                    hasChoices = false
+                },
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Petani",
+                    speechText = "Ratih... apa kamu masih merasa bersalah...",
+                    playerThought = "Ratih? Merasa bersalah?",
+                    hasChoices = false
+                },
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Petani",
+                    speechText = "Ah tidak, sebaiknya saya antar ke rumah Pak Kepala Desa.",
+                    playerThought = "Baik Pak, saya ikut.",
+                    hasChoices = false
+                }
+            };
+            changed = true;
+        }
+
+        if (villageHeadDialogues == null || villageHeadDialogues.Count == 0)
+        {
+            villageHeadDialogues = new List<NPCWandererDialogue.DialogueLine>
+            {
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Pak Kepala Desa",
+                    speechText = "Selamat datang di Desa Sei Gambut, Nak. Saya Pak Suro, Kepala Desa di sini. Tadi petani kami sudah menceritakan sedikit tentangmu...",
+                    hasChoices = true,
+                    choiceAText = "Pak Suro, nama saya Anwar. Bagaimana jalan keluar dari sini? Rekan saya, Pak Bayu, sedang tertimbun longsor di atas!",
+                    choiceAReply = "Tenanglah, Nak Anwar... Tentang rekanmu, Pak Bayu... percayalah, dia akan selamat.",
+                    choiceBText = "Pak, saya harus segera cari jalan keluar! Teman shift saya Pak Bayu tertimbun longsor di jalur utama!",
+                    choiceBReply = "Jangan khawatirkan rekanmu itu, Nak Anwar... Pak Bayu akan selamat. Saya tahu pasti soal itu..."
+                },
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Pak Kepala Desa",
+                    speechText = "Sayangnya, saya tidak bisa berbuat apa-apa saat ini... Jalan keluar dari tempat ini tidak bisa ditembus sembarangan, apalagi malam sebentar lagi datang.",
+                    hasChoices = true,
+                    choiceAText = "Maksud Bapak apa? Kenapa Bapak begitu yakin Pak Bayu akan selamat?",
+                    choiceAReply = "Nanti kau akan mengerti sendiri, Nak... Untuk sekarang, jangan keluar saat gelap. Istirahatlah dulu di dipan dalam rumah ini.",
+                    choiceBText = "Baik Pak... tapi besok pagi saya harus segera mencari jalan keluar dari desa ini.",
+                    choiceBReply = "Tentu, Nak. Masuklah ke dalam rumah ini dan tidurlah di dipan. Malam di desa ini bukan waktu yang tepat untuk berkeliaran."
+                }
+            };
+            changed = true;
+        }
+
+        if (villageHeadAfterTalkDialogues == null || villageHeadAfterTalkDialogues.Count == 0)
+        {
+            villageHeadAfterTalkDialogues = new List<NPCWandererDialogue.DialogueLine>
+            {
+                new NPCWandererDialogue.DialogueLine
+                {
+                    speakerName = "Pak Kepala Desa",
+                    speechText = "Masuklah dan istirahat dulu di dipan dalam rumah, Nak Anwar. Malam sudah dekat...",
+                    hasChoices = true,
+                    choiceAText = "Baik Pak, saya segera istirahat.",
+                    choiceAReply = "Tidurlah yang nyenyak, Nak.",
+                    choiceBText = "Di mana tempat tidurnya, Pak?",
+                    choiceBReply = "Ada dipan kayu di dalam rumah panggung tepat di belakang saya ini."
+                }
+            };
+            changed = true;
+        }
+
+        return changed;
+    }
 
     [Header("=== BAGIAN 2: PETANI, KEPALA DESA, TASK TIDUR & MIMPI API RATIH ===")]
     [Tooltip("Otomatis menerapkan alur kanonikal Bagian 2 (Petani → Kepala Desa → Task Tidur → Mimpi Ratih di Kobaran Api)")]
@@ -324,6 +780,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public float flashDuration = 0.25f;
     public float lookDownAngle = 60f;
     public float lookDownDuration = 0.8f;
+    [Tooltip("Durasi kamera menunduk melihat jurang sesaat setelah jumpscare sebelum jatuh (detik — semakin kecil semakin cepat)")]
+    [Range(0.15f, 2.0f)]
+    public float cliffLookDownDuration = 0.50f;
+    [Tooltip("Pengali kecepatan jatuh & benturan awal setelah menunduk ke jurang (1.0 = normal, 1.65 = lebih cepat & menegangkan)")]
+    [Range(0.5f, 3.0f)]
+    public float cliffFallSpeedMultiplier = 1.65f;
     public float fadeDuration = 1.0f;
 
     [System.Serializable]
@@ -475,6 +937,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         get => GlobalStoryFlags.GetFlag(GlobalStoryFlags.HasTalkedToVillageHead);
         set => GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, value);
     }
+    private bool hasFinishedVillageDinner = false;
+    private bool hasCompletedVillageHeadNightDialogue = false;
+    private bool hasPickedUpVillageLantern = false;
+    private bool hasFoundDroppedHT = false;
+    private Light playerNightLanternLight;
     private bool isWaitingForSleepTask = false;
     private bool hasPlayedNightmare = false;
     private Transform villageHeadHouseBed;
@@ -632,7 +1099,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         QualitySettings.shadows = ShadowQuality.Disable;
         QualitySettings.shadowDistance = 0f;
-        QualitySettings.pixelLightCount = 1;
+#if UNITY_ANDROID || UNITY_IOS
+        QualitySettings.pixelLightCount = 3;
+#else
+        QualitySettings.pixelLightCount = 4;
+#endif
 
         // 1. Matikan seluruh Shadow Casting & Receive Shadows pada semua Renderer di scene
         Renderer[] allRenderers = FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -884,9 +1355,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         RenderSettings.ambientGroundColor = new Color(0.002f, 0.002f, 0.002f, 1f); // Tanah hitam pekat
         RenderSettings.ambientIntensity = 0.35f;
 
-        // 3. Kabut (Fog) Dimatikan Total Sesuai Permintaan
-        RenderSettings.fog = false;
-        RenderSettings.fogDensity = 0f;
+        // 3. Kabut Malam Hutan (samarkan transisi billboard & perkuat atmosfer horor)
+        RenderSettings.fog = enableHutanNightFog;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = hutanNightFogColor;
+        RenderSettings.fogDensity = enableHutanNightFog ? hutanNightFogDensity : 0f;
 
         // Nonaktifkan seluruh partikel kabut
         PlayerFollowFog followFog = Object.FindFirstObjectByType<PlayerFollowFog>();
@@ -928,7 +1401,14 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             else if (l.type == LightType.Point)
             {
-                l.renderMode = LightRenderMode.ForceVertex;
+                if (lName == "HandLantern_FoliageFillLight")
+                {
+                    l.renderMode = LightRenderMode.ForceVertex;
+                    continue;
+                }
+                bool isCampfireLight = (campfireObject != null && l.transform.IsChildOf(campfireObject.transform))
+                    || lName.Contains("Campfire") || lName.Contains("ApiUnggun") || pName.Contains("Campfire") || pName.Contains("ApiUnggun");
+                l.renderMode = isCampfireLight ? LightRenderMode.ForcePixel : LightRenderMode.ForceVertex;
                 // Pertahankan range & intensity yang diatur user di Inspector
                 if (l.range <= 0f) l.range = 9f;
                 if (l.intensity <= 0f) l.intensity = 1.2f;
@@ -958,16 +1438,19 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             if (t.name.Contains("Hutan"))
             {
                 // Pertahankan detailObjectDistance & detailObjectDensity sesuai setting Terrain di Editor
+                float bbStart = Mathf.Clamp(hutanTreeBillboardStart, 6f, 40f);
 #if UNITY_ANDROID || UNITY_IOS
                 t.treeDistance = 35f;
-                t.treeBillboardDistance = 10f;
-                t.treeMaximumFullLODCount = 2;
+                t.treeBillboardDistance = Mathf.Min(bbStart, 12f);
+                t.treeCrossFadeLength = 5f;
+                t.treeMaximumFullLODCount = 4;
                 t.heightmapPixelError = 24f;
                 t.basemapDistance = 20f;
 #else
-                t.treeDistance = 45f;
-                t.treeBillboardDistance = 12f;
-                t.treeMaximumFullLODCount = 4;
+                t.treeDistance = 42f;
+                t.treeBillboardDistance = bbStart;
+                t.treeCrossFadeLength = 5f;
+                t.treeMaximumFullLODCount = 8;
                 t.heightmapPixelError = 16f;
                 t.basemapDistance = 25f;
 #endif
@@ -1058,6 +1541,16 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             else if (l.type == LightType.Spot || l.type == LightType.Point)
             {
+                // Jangan men-0-kan intensity lampu pada m_handLantern milik Player agar tetap terang saat dipakai di malam hari!
+                bool isHandLanternLight = GameControll.Instance != null
+                    && GameControll.Instance.inventory != null
+                    && GameControll.Instance.inventory.m_handLantern != null
+                    && l.transform.IsChildOf(GameControll.Instance.inventory.m_handLantern.transform);
+                if (isHandLanternLight)
+                {
+                    continue;
+                }
+
                 // Siang hari di desa tidak memerlukan senter malam maupun lampu lentera
                 l.intensity = 0f;
                 l.enabled = false;
@@ -1083,15 +1576,20 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             t.shadowCastingMode = ShadowCastingMode.Off;
             t.reflectionProbeUsage = ReflectionProbeUsage.Off;
             t.drawInstanced = true;
-            // Transisi pohon mulus di balik kabut asap (anti pop-in mendadak)
-            t.treeDistance = 90f;
-            t.treeBillboardDistance = 60f;
-            t.treeCrossFadeLength = 15f;
-            t.treeMaximumFullLODCount = 50;
+            // Transisi pohon lebih ringan (Billboard Start lebih dekat di balik kabut asap gambut)
+            float desaBB = Mathf.Clamp(desaTreeBillboardStart, 10f, 60f);
 #if UNITY_ANDROID || UNITY_IOS
-            // Pertahankan detailObjectDistance & detailObjectDensity sesuai setting Terrain di Editor
+            t.treeDistance = 58f;
+            t.treeBillboardDistance = Mathf.Min(desaBB, 22f);
+            t.treeCrossFadeLength = 8f;
+            t.treeMaximumFullLODCount = 14;
             t.heightmapPixelError = 18f;
             t.basemapDistance = 30f;
+#else
+            t.treeDistance = 68f;
+            t.treeBillboardDistance = desaBB;
+            t.treeCrossFadeLength = 10f;
+            t.treeMaximumFullLODCount = 24;
 #endif
         }
 
@@ -1130,6 +1628,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         // Reset flag global sesi chapter saat scene baru dimulai
         GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, false);
+        GlobalStoryFlags.SetFlag("HasFinishedVillageDinner", false);
+        GlobalStoryFlags.SetFlag("HasVillageNightLantern", false);
+        GlobalStoryFlags.SetFlag("HasFoundDroppedHT", false);
         GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, false);
 
         EnsureFlashlightOnBox();
@@ -1138,8 +1639,25 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         EnsurePartnerShiftLandslideEvent();
         EnsureChainUnlockAudio();
         EnsureVillageStoryDialogue();
+        FixSceneAudioLatencyAndReverb();
+        EnsureHandLanternFoliageFillLight();
+
+        KarthuliaStoryStep effectiveStep = startStoryStep;
+#if !UNITY_EDITOR
+        if (!allowStepOverrideInBuild && effectiveStep != KarthuliaStoryStep.Auto_SesuaiPosisiPlayer)
+        {
+            effectiveStep = KarthuliaStoryStep.Step1_Hutan_Prolog;
+        }
+#endif
+
+        if (effectiveStep != KarthuliaStoryStep.Auto_SesuaiPosisiPlayer)
+        {
+            StartCoroutine(ApplyStoryStepRoutine(effectiveStep));
+            return;
+        }
 
         bool startInHutan = playerTransform == null || playerTransform.position.x < 250f;
+        currentStoryStep = startInHutan ? KarthuliaStoryStep.Step1_Hutan_Prolog : KarthuliaStoryStep.Step2_Desa_BertemuPetani;
         SetZoneActive(startInHutan);
         if (startInHutan)
         {
@@ -1154,30 +1672,490 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         else
         {
             // Safety grounding: pastikan Player berdiri tepat di atas permukaan Terrain_Desa agar tidak jatuh
-            if (playerTransform != null && terrainDesa != null)
-            {
-                Terrain desaT = terrainDesa.GetComponent<Terrain>();
-                if (desaT != null)
-                {
-                    float groundY = desaT.SampleHeight(playerTransform.position) + desaT.transform.position.y;
-                    CharacterController cc = playerTransform.GetComponent<CharacterController>();
-                    float footOffset = cc != null ? Mathf.Max(0f, (cc.height * 0.5f) - cc.center.y) : 1.0f;
-                    float minSafeY = groundY + footOffset + 0.15f;
-                    if (playerTransform.position.y < minSafeY || playerTransform.position.y > groundY + 6f)
-                    {
-                        if (cc != null) cc.enabled = false;
-                        Vector3 p = playerTransform.position;
-                        p.y = minSafeY;
-                        playerTransform.position = p;
-                        Physics.SyncTransforms();
-                        if (cc != null) cc.enabled = true;
-                    }
-                }
-            }
+            GroundPlayerToTerrain(terrainDesa);
 
             // Jika langsung mulai testing di Desa, tampilkan objektif awal Desa agar alur Bagian 2 mudah dicek
             ShowObjective("[!] " + missionObjective2);
         }
+    }
+
+    /// <summary>
+    /// Memindahkan game langsung ke Step cerita tertentu lengkap dengan posisi, siang/malam,
+    /// NPC, alat/item (senter/lentera), GlobalStoryFlags, dan objektif misi yang dibutuhkan.
+    /// Bisa dipanggil dari Inspector (startStoryStep), Save/Load Checkpoint, atau UnityEvent.
+    /// </summary>
+    public void JumpToStoryStep(KarthuliaStoryStep step)
+    {
+        if (step == KarthuliaStoryStep.Auto_SesuaiPosisiPlayer)
+            step = KarthuliaStoryStep.Step1_Hutan_Prolog;
+        StartCoroutine(ApplyStoryStepRoutine(step));
+    }
+
+    private IEnumerator ApplyStoryStepRoutine(KarthuliaStoryStep step)
+    {
+        currentStoryStep = step;
+
+        // Tunggu 1 frame agar Awake/Start dari GameControll, Inventory, dan UI sudah siap
+        yield return null;
+
+        // Reset flag dasar terlebih dahulu lalu aktifkan sesuai prasyarat step
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, false);
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, false);
+        GlobalStoryFlags.SetFlag("HasFinishedVillageDinner", false);
+        GlobalStoryFlags.SetFlag("HasVillageNightLantern", false);
+        GlobalStoryFlags.SetFlag("HasFoundDroppedHT", false);
+
+        if (step == KarthuliaStoryStep.Step1_Hutan_Prolog)
+        {
+            SetZoneActive(true);
+
+            // Jika posisi Player masih di Desa, kembalikan ke tenda/api unggun awal di Hutan
+            if (playerTransform != null && playerTransform.position.x >= 250f)
+            {
+                Vector3 forestPos = shelterObject != null
+                    ? shelterObject.transform.position + new Vector3(0f, 0f, -2.2f)
+                    : (campfireObject != null
+                        ? campfireObject.transform.position + new Vector3(2.8f, 0f, -1.8f)
+                        : new Vector3(59.1f, 1.0f, 6.95f));
+                Vector3 lookTarget = campfireObject != null ? campfireObject.transform.position : forestPos + Vector3.forward;
+                TeleportPlayerSafely(forestPos, lookTarget, terrainHutan);
+            }
+
+            if (enableCliffChildGhostScare && !hasTriggeredCliff)
+            {
+                GameObject initialGhostGirl = FindGameObjectIncludingInactive("Ghost girl");
+                if (initialGhostGirl != null) initialGhostGirl.SetActive(false);
+            }
+
+            StartCoroutine(PlayPrologueSequence());
+            yield break;
+        }
+
+        // Untuk Step 2 ke atas: lewati StartCutscenePrint awal agar langsung bisa main/test di step tujuan
+        if (autoSkipOpeningPrintOnLaterSteps)
+        {
+            SkipOpeningCutsceneForCheckpoint();
+        }
+
+        // Prasyarat umum semua step di Desa: sudah melewati prolog hutan & senter ikut hilang saat jatuh dari tebing
+        hasTriggeredStorm = true;
+        hasTriggeredCliff = true;
+        hasPickedUpFlashlight = true;
+        RemoveFlashlightAfterCliffFall();
+
+        GameObject headHouse = FindKepalaDesaHouse();
+
+        switch (step)
+        {
+            case KarthuliaStoryStep.Step2_Desa_BertemuPetani:
+            {
+                SetZoneActive(false);
+                SetNightItemsActive(false, false);
+
+                GameObject farmerObj = villageStoryNPC != null
+                    ? villageStoryNPC.gameObject
+                    : FindGameObjectIncludingInactive("NPC_Interactive_Character_petani");
+                if (farmerObj != null)
+                {
+                    Vector3 spawnPos = farmerObj.transform.position + farmerObj.transform.forward * 3.0f;
+                    TeleportPlayerSafely(spawnPos, farmerObj.transform.position, terrainDesa);
+                }
+                else if (villageSpawnPoint != null)
+                {
+                    TeleportPlayerSafely(villageSpawnPoint.position, villageSpawnPoint.position + villageSpawnPoint.forward, terrainDesa);
+                }
+
+                SetPlayerMovementActive(true);
+                ShowObjective("[!] " + missionObjective2);
+                break;
+            }
+
+            case KarthuliaStoryStep.Step3_Desa_RumahKepalaDesa_Siang:
+            {
+                SetZoneActive(false);
+                SetNightItemsActive(false, false);
+
+                hasTalkedToVillageNPC = true;
+                GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, true);
+
+                if (villageHeadNPC != null)
+                {
+                    Vector3 headPos = villageHeadNPC.transform.position;
+                    Vector3 spawnPos = headPos + villageHeadNPC.transform.forward * 2.8f;
+                    TeleportPlayerSafely(spawnPos, headPos, terrainDesa);
+                }
+                else if (headHouse != null)
+                {
+                    Vector3 frontWorld = headHouse.transform.TransformPoint(new Vector3(-5.0f, 0.2f, -10.5f));
+                    Vector3 doorWorld = headHouse.transform.TransformPoint(new Vector3(-5.0f, 0.6f, -7.25f));
+                    TeleportPlayerSafely(frontWorld, doorWorld, terrainDesa);
+                }
+
+                SetPlayerMovementActive(true);
+                ShowObjective("[!] " + missionObjectiveTalkVillageHead);
+                break;
+            }
+
+            case KarthuliaStoryStep.Step4_Desa_Malam_DialogKepalaDesa:
+            {
+                SetZoneActive(false);
+                SetNightItemsActive(false, false);
+
+                hasTalkedToVillageNPC = true;
+                hasTalkedToVillageHead = true;
+                hasFinishedVillageDinner = true;
+                GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, true);
+                GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, true);
+                GlobalStoryFlags.SetFlag("HasFinishedVillageDinner", true);
+
+                ApplyNightVillageLightingRuntime();
+                HideAllVillageNPCsForNight();
+
+                if (headHouse != null)
+                {
+                    Transform houseTr = headHouse.transform;
+                    Vector3 playerInside = houseTr.TransformPoint(new Vector3(-5.0f, 0.60f, -4.0f));
+                    Vector3 headInside = houseTr.TransformPoint(new Vector3(-5.0f, 0.60f, -1.4f));
+                    TeleportPlayerSafely(playerInside, headInside, null);
+
+                    if (villageHeadNPC != null)
+                    {
+                        UnityEngine.AI.NavMeshAgent nav = villageHeadNPC.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                        if (nav != null && nav.enabled) nav.enabled = false;
+                        villageHeadNPC.skipSnapToGround = true;
+                        villageHeadNPC.stayInPlace = true;
+                        villageHeadNPC.transform.position = headInside;
+                        Vector3 lookP = playerInside - headInside;
+                        lookP.y = 0f;
+                        if (lookP.sqrMagnitude > 0.001f)
+                            villageHeadNPC.transform.rotation = Quaternion.LookRotation(lookP.normalized, Vector3.up);
+                    }
+                }
+
+                if (villageHeadNPC != null)
+                {
+                    villageHeadNPC.onDialogueEnd.RemoveListener(OnVillageHeadDialogueCompleted);
+                    villageHeadNPC.onDialogueEnd.RemoveListener(OnVillageHeadNightDialogueCompleted);
+                    villageHeadNPC.onDialogueEnd.AddListener(OnVillageHeadNightDialogueCompleted);
+                    yield return new WaitForSeconds(0.25f);
+                    villageHeadNPC.TriggerDialogue();
+                }
+                else
+                {
+                    OnVillageHeadNightDialogueCompleted();
+                }
+                break;
+            }
+
+            case KarthuliaStoryStep.Step5_Desa_Malam_CariLentera:
+            {
+                SetZoneActive(false);
+
+                hasTalkedToVillageNPC = true;
+                hasTalkedToVillageHead = true;
+                hasFinishedVillageDinner = true;
+                hasCompletedVillageHeadNightDialogue = true;
+                GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, true);
+                GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, true);
+                GlobalStoryFlags.SetFlag("HasFinishedVillageDinner", true);
+
+                ApplyNightVillageLightingRuntime();
+                HideAllVillageNPCsForNight();
+
+                if (headHouse != null)
+                {
+                    Transform houseTr = headHouse.transform;
+                    Vector3 playerInside = houseTr.TransformPoint(new Vector3(-5.0f, 0.60f, -4.0f));
+                    Vector3 frontDoor = houseTr.TransformPoint(new Vector3(-5.0f, 0.60f, -7.25f));
+                    TeleportPlayerSafely(playerInside, frontDoor, null);
+
+                    // Pak Kepala Desa sudah berada di dalam Kamar 2 & pintu terkunci
+                    PlaceVillageHeadInsideLockedBedroom(houseTr);
+                }
+
+                SetPlayerMovementActive(true);
+                StartCoroutine(WaitForNightLanternAndHTRoutine());
+                break;
+            }
+
+            case KarthuliaStoryStep.Step6_Desa_Malam_BawaLentera_CariHT:
+            {
+                SetZoneActive(false);
+
+                hasTalkedToVillageNPC = true;
+                hasTalkedToVillageHead = true;
+                hasFinishedVillageDinner = true;
+                hasCompletedVillageHeadNightDialogue = true;
+                hasPickedUpVillageLantern = true;
+                GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, true);
+                GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, true);
+                GlobalStoryFlags.SetFlag("HasFinishedVillageDinner", true);
+                GlobalStoryFlags.SetFlag("HasVillageNightLantern", true);
+
+                ApplyNightVillageLightingRuntime();
+                HideAllVillageNPCsForNight();
+
+                if (headHouse != null)
+                {
+                    Transform houseTr = headHouse.transform;
+                    PlaceVillageHeadInsideLockedBedroom(houseTr);
+
+                    Vector3 outsidePos = houseTr.TransformPoint(new Vector3(-5.0f, 0.2f, -10.5f));
+                    Vector3 lookDir = villageSpawnPoint != null
+                        ? villageSpawnPoint.position
+                        : houseTr.TransformPoint(new Vector3(-5.0f, 0.2f, -18.0f));
+                    TeleportPlayerSafely(outsidePos, lookDir, terrainDesa);
+                }
+
+                // Pasang lentera tangan (itemID = 6, sama seperti Gua_Jepang) & sembunyikan pickup lentera
+                ActivateHandLanternFromInventory(addToInventory: true);
+                SetNightItemsActive(false, true);
+
+                SetPlayerMovementActive(true);
+                StartCoroutine(WaitForNightLanternAndHTRoutine());
+                break;
+            }
+        }
+    }
+
+    private void SkipOpeningCutsceneForCheckpoint()
+    {
+        if (GameControll.Instance != null && !GameControll.IsGameStarted)
+        {
+            GameControll.Instance.SkipCutscene();
+        }
+        GameObject startCutscene = FindGameObjectIncludingInactive("StartCutscenePrint");
+        if (startCutscene != null && startCutscene.activeSelf)
+        {
+            startCutscene.SetActive(false);
+        }
+        if (fadeBlackPanel != null)
+        {
+            fadeBlackPanel.alpha = 0f;
+            fadeBlackPanel.gameObject.SetActive(false);
+        }
+    }
+
+    private void RemoveFlashlightAfterCliffFall()
+    {
+        if (flashlightItemObject == null)
+        {
+            flashlightItemObject = FindGameObjectIncludingInactive("Flashlight Item");
+        }
+
+        if (GameControll.Instance != null && GameControll.Instance.inventory != null)
+        {
+            // Hapus item ID 6 (senter/lentera) dari inventory & matikan m_handLantern di tangan Player
+            GameControll.Instance.inventory.RemoveItem(6, 99);
+            if (GameControll.Instance.inventory.m_handLantern != null)
+            {
+                GameControll.Instance.inventory.m_handLantern.SetActive(false);
+            }
+        }
+
+        if (flashlightItemObject != null)
+        {
+            Item itemComp = flashlightItemObject.GetComponent<Item>();
+            if (itemComp != null && itemComp.itemID != 6 && GameControll.Instance != null && GameControll.Instance.inventory != null)
+            {
+                GameControll.Instance.inventory.RemoveItem(itemComp.itemID, 99);
+            }
+            flashlightItemObject.SetActive(false);
+        }
+
+        // Matikan lampu senter pada Player/Camera jika sebelumnya menyala
+        Transform root = playerTransform != null ? playerTransform : (playerCamera != null ? playerCamera.transform : null);
+        if (root != null)
+        {
+            Light[] playerLights = root.GetComponentsInChildren<Light>(true);
+            for (int i = 0; i < playerLights.Length; i++)
+            {
+                Light l = playerLights[i];
+                if (l == null) continue;
+                if (l.type == LightType.Spot || l.gameObject.name.IndexOf("Flashlight", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    l.enabled = false;
+                }
+            }
+        }
+    }
+
+    private void ActivateHandLanternFromInventory(bool addToInventory)
+    {
+        if (GameControll.Instance != null && GameControll.Instance.inventory != null)
+        {
+            if (addToInventory)
+            {
+                GameControll.Instance.inventory.AddItem(6, 1);
+            }
+            if (GameControll.Instance.inventory.m_handLantern != null)
+            {
+                GameControll.Instance.inventory.m_handLantern.SetActive(true);
+                EnsureHandLanternFoliageFillLight();
+                Light[] lanternLights = GameControll.Instance.inventory.m_handLantern.GetComponentsInChildren<Light>(true);
+                for (int i = 0; i < lanternLights.Length; i++)
+                {
+                    Light ll = lanternLights[i];
+                    if (ll == null) continue;
+                    ll.gameObject.SetActive(true);
+                    ll.enabled = true;
+                    ll.shadows = LightShadows.None;
+                    if (ll.gameObject.name == "HandLantern_FoliageFillLight")
+                    {
+                        ll.renderMode = LightRenderMode.ForceVertex;
+                        ll.intensity = 3.2f;
+                        ll.range = 14f;
+                    }
+                    else
+                    {
+                        // ForcePixel wajib agar lentera tangan tidak kalah prioritas oleh lampu tiang desa (sama seperti senter di Terrain Hutan!)
+                        ll.renderMode = LightRenderMode.ForcePixel;
+                        if (ll.intensity < 2.5f) ll.intensity = 2.5f;
+                        if (ll.range < 30f) ll.range = 30f;
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Menambahkan 1 PointLight ringan sebagai child di dalam m_handLantern (ikut nyala/mati bersama senter/lentera).
+    /// Di Unity Built-in RP, Terrain Detail Mesh (Detail_Bush01/02/dll) menerima PointLight dengan baik tetapi
+    /// mengabaikan SpotLight ForcePixel sehingga semak jadi hitam di luar jangkauan api unggun.
+    /// </summary>
+    private void EnsureHandLanternFoliageFillLight()
+    {
+        if (GameControll.Instance == null || GameControll.Instance.inventory == null || GameControll.Instance.inventory.m_handLantern == null)
+            return;
+
+        Transform handTr = GameControll.Instance.inventory.m_handLantern.transform;
+        Transform existing = handTr.Find("HandLantern_FoliageFillLight");
+        Light fillLight = existing != null ? existing.GetComponent<Light>() : null;
+        if (fillLight == null)
+        {
+            GameObject fillObj = new GameObject("HandLantern_FoliageFillLight");
+            fillObj.transform.SetParent(handTr, false);
+            // Posisi sedikit di depan kamera/senter agar tepat menerangi semak di jalur sorotan senter
+            fillObj.transform.localPosition = new Vector3(0f, 0.1f, 2.6f);
+            fillLight = fillObj.AddComponent<Light>();
+        }
+
+        fillLight.type = LightType.Point;
+        fillLight.color = new Color(1.0f, 0.96f, 0.88f, 1f);
+        fillLight.intensity = 3.2f;
+        fillLight.range = 14f;
+        fillLight.shadows = LightShadows.None;
+        // WAJIB ForceVertex (sama persis seperti 'Latern Point Light' m_RenderMode: 2) agar VertexLit Terrain Detail (Detail_Bush01/02) tersorot jelas!
+        fillLight.renderMode = LightRenderMode.ForceVertex;
+        fillLight.enabled = true;
+    }
+
+    private void GrantStoryItemToInventory(GameObject itemObj)
+    {
+        if (itemObj == null) return;
+        Item itemComp = itemObj.GetComponent<Item>();
+        if (itemComp != null && GameControll.Instance != null && GameControll.Instance.inventory != null)
+        {
+            GameControll.Instance.inventory.AddItem(itemComp.itemID, Mathf.Max(1, itemComp.itemCount));
+        }
+        itemObj.SetActive(false);
+    }
+
+    private void SetNightItemsActive(bool lanternActive, bool htActive)
+    {
+        if (villageNightLanternObject == null)
+            villageNightLanternObject = FindGameObjectIncludingInactive("Item_Lentera_Malam_Desa");
+        if (villageDroppedHTObject == null)
+            villageDroppedHTObject = FindGameObjectIncludingInactive("Item_HT_Terjatuh_Desa");
+
+        if (villageNightLanternObject != null)
+            villageNightLanternObject.SetActive(lanternActive);
+        if (villageDroppedHTObject != null)
+            villageDroppedHTObject.SetActive(htActive);
+    }
+
+    private void PlaceVillageHeadInsideLockedBedroom(Transform houseTr)
+    {
+        if (houseTr == null) return;
+
+        if (villageHeadNPC != null)
+        {
+            UnityEngine.AI.NavMeshAgent nav = villageHeadNPC.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (nav != null && nav.enabled) nav.enabled = false;
+            villageHeadNPC.skipSnapToGround = true;
+            villageHeadNPC.stayInPlace = true;
+            villageHeadNPC.transform.position = houseTr.TransformPoint(new Vector3(-3.75f, 0.60f, 3.60f));
+        }
+
+        Transform door2Tr = FindDeepChild(houseTr, "Pintu_Kamar_2");
+        if (door2Tr != null)
+        {
+            AutomaticDoor room2Door = door2Tr.GetComponentInChildren<AutomaticDoor>(true);
+            if (room2Door != null)
+            {
+                room2Door.m_locked = true;
+                room2Door.m_jamned = true;
+                room2Door.m_keyId = -1;
+                if (room2Door.m_triggersParent != null)
+                    room2Door.m_triggersParent.SetActive(false);
+            }
+        }
+    }
+
+    private void GroundPlayerToTerrain(GameObject terrainObj)
+    {
+        if (playerTransform == null || terrainObj == null) return;
+        Terrain t = terrainObj.GetComponent<Terrain>();
+        if (t == null) return;
+
+        float groundY = t.SampleHeight(playerTransform.position) + t.transform.position.y;
+        CharacterController cc = playerTransform.GetComponent<CharacterController>();
+        float footOffset = cc != null ? Mathf.Max(0f, (cc.height * 0.5f) - cc.center.y) : 1.0f;
+        float minSafeY = groundY + footOffset + 0.15f;
+        if (playerTransform.position.y < minSafeY || playerTransform.position.y > groundY + 6f)
+        {
+            if (cc != null) cc.enabled = false;
+            Vector3 p = playerTransform.position;
+            p.y = minSafeY;
+            playerTransform.position = p;
+            Physics.SyncTransforms();
+            if (cc != null) cc.enabled = true;
+        }
+    }
+
+    private void TeleportPlayerSafely(Vector3 targetWorldPos, Vector3 lookAtWorldPos, GameObject groundTerrainObj)
+    {
+        if (playerTransform == null) return;
+
+        CharacterController cc = playerTransform.GetComponent<CharacterController>();
+        float footOffset = cc != null ? Mathf.Max(0f, (cc.height * 0.5f) - cc.center.y) : 1.0f;
+
+        Vector3 finalPos = targetWorldPos;
+        if (groundTerrainObj != null)
+        {
+            Terrain t = groundTerrainObj.GetComponent<Terrain>();
+            if (t != null)
+            {
+                finalPos.y = t.SampleHeight(finalPos) + t.transform.position.y + footOffset + 0.12f;
+            }
+        }
+        else
+        {
+            finalPos.y = targetWorldPos.y + footOffset + 0.08f;
+        }
+
+        if (cc != null) cc.enabled = false;
+        playerTransform.position = finalPos;
+
+        Vector3 lookDir = lookAtWorldPos - finalPos;
+        lookDir.y = 0f;
+        if (lookDir.sqrMagnitude > 0.001f)
+        {
+            playerTransform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
+        }
+
+        Physics.SyncTransforms();
+        if (cc != null) cc.enabled = true;
     }
 
     /// <summary>
@@ -1218,38 +2196,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         // Aktifkan animasi Sitting Idle pada Petani di posisinya saat ini
         ApplyFarmerSittingIdlePose();
 
-        // Dialog Kanonikal Petani — Anwar HANYA menjawab 1 jawaban (hasChoices = false -> 1 tombol saja!)
-        villageStoryNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>
+        // Prioritaskan dialog yang diatur langsung di Inspector NPC_Interactive_Character_petani;
+        // hanya gunakan farmerDialogues sebagai fallback jika Dialogues di NPC masih kosong.
+        bool farmerHasInspectorDialogues = villageStoryNPC.dialogues != null && villageStoryNPC.dialogues.Count > 0;
+        if (!farmerHasInspectorDialogues && farmerDialogues != null && farmerDialogues.Count > 0)
         {
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Petani",
-                speechText = "Hah? Kamu siapa dan dari mana?",
-                playerThought = "Maaf Pak, saya ada di mana ya? Saya pegawai Perhutani, Pak. Saya terjatuh dari atas tebing karena kaget bertemu anak kecil yang menangis... dan ajaib, saya masih selamat.",
-                hasChoices = false
-            },
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Petani",
-                speechText = "Terjatuh? Anak perempuan yang menangis?",
-                playerThought = "Bapak tahu?",
-                hasChoices = false
-            },
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Petani",
-                speechText = "Ratih... apa kamu masih merasa bersalah...",
-                playerThought = "Ratih? Merasa bersalah?",
-                hasChoices = false
-            },
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Petani",
-                speechText = "Ah tidak, sebaiknya saya antar ke rumah Pak Kepala Desa.",
-                playerThought = "Baik Pak, saya ikut.",
-                hasChoices = false
-            }
-        };
+            villageStoryNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>(farmerDialogues);
+        }
 
         villageStoryNPC.onDialogueEnd.RemoveListener(OnVillageNPCDialogueCompleted);
         villageStoryNPC.onDialogueEnd.AddListener(OnVillageNPCDialogueCompleted);
@@ -1560,6 +2513,12 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (Application.isPlaying)
         {
+            if (isVillageNightActive)
+            {
+                ApplyNightVillageLightingRuntime();
+                return;
+            }
+
             bool isDesaActive = (terrainDesa != null && terrainDesa.activeInHierarchy)
                 || (KarthuliaAtmosphereController.Instance != null
                     && KarthuliaAtmosphereController.Instance.currentMode == KarthuliaAtmosphereController.AtmosphereMode.Day_Desa);
@@ -1587,6 +2546,14 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     KarthuliaAtmosphereController.Instance.daySkyboxExposure = desaSkyboxExposure;
                     KarthuliaAtmosphereController.Instance.dayAtmosphereThickness = desaAtmosphereThickness;
                 }
+            }
+            else
+            {
+                // Live preview kabut malam Hutan saat Play Mode
+                RenderSettings.fog = enableHutanNightFog;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = hutanNightFogColor;
+                RenderSettings.fogDensity = enableHutanNightFog ? hutanNightFogDensity : 0f;
             }
             return;
         }
@@ -1708,7 +2675,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 npcComp.skipSnapToGround = false;
                 npcComp.useCutsceneDialogueSystem = true;
                 npcComp.disableDialogueModal = true;
-                npcComp.enableTypingEffect = false;
+                npcComp.enableTypingEffect = true;
                 npcComp.lookAtPlayerWhileTalking = true;
             }
             changed = true;
@@ -1729,25 +2696,192 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     }
 #endif
 
-    private void EnsureVillageHeadNPC(float targetHeight)
+    private GameObject FindKepalaDesaHouse()
     {
-        GameObject headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Desa (1)");
+        GameObject headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Kepala_Desa");
+        if (headHouse == null) headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Desa (1)");
         if (headHouse == null) headHouse = FindGameObjectIncludingInactive("Rumah_Warga_Desa");
+        return headHouse;
+    }
 
-        // Cari dipan di dalam rumah Pak Kepala Desa untuk Task Tidur nanti
-        if (headHouse != null)
+    private Transform FindPlayerSleepBedInKepalaDesaHouse()
+    {
+        GameObject headHouse = FindKepalaDesaHouse();
+        if (headHouse == null) return null;
+
+        // Prioritas 1: Dipan di dalam kamar tidur yang tidak terkunci (Interior_Kamar_1/Dipan_Kayu)
+        Transform kamar1 = FindDeepChild(headHouse.transform, "Interior_Kamar_1");
+        if (kamar1 != null)
         {
-            Transform bed = headHouse.transform.Find("Dipan_Kayu_Warga");
-            if (bed == null)
+            Transform dipan1 = FindDeepChild(kamar1, "Dipan_Kayu");
+            if (dipan1 != null) return dipan1;
+        }
+
+        // Prioritas 2: Dipan_Kayu_Warga atau objek bernama Dipan di dalam Rumah_Warga_Kepala_Desa
+        Transform direct = headHouse.transform.Find("Dipan_Kayu_Warga");
+        if (direct != null) return direct;
+
+        Transform[] children = headHouse.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+        {
+            if (children[i] != null && children[i].name.Contains("Dipan"))
+                return children[i];
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Mengubah Terrain_Desa menjadi suasana Malam Hari dengan lampu menyala di Rumah_Warga_Kepala_Desa
+    /// dan di beberapa titik lentera/lampu di desa.
+    /// </summary>
+    public void ApplyNightVillageLightingRuntime()
+    {
+        isVillageNightActive = true;
+
+        if (KarthuliaAtmosphereController.Instance != null)
+        {
+            KarthuliaAtmosphereController.Instance.SetStormFog(false, 0.1f);
+        }
+
+        // 1. Skybox Malam Hari (bisa diatur live via Inspector: nightVillageSkyboxExposure)
+        if (cachedDaySkybox != null && cachedDaySkybox.HasProperty("_Exposure"))
+        {
+            cachedDaySkybox.SetFloat("_Exposure", nightVillageSkyboxExposure);
+            if (cachedDaySkybox.HasProperty("_AtmosphereThickness"))
+                cachedDaySkybox.SetFloat("_AtmosphereThickness", 0.78f);
+            if (cachedDaySkybox.HasProperty("_SkyTint"))
+                cachedDaySkybox.SetColor("_SkyTint", new Color(0.08f, 0.11f, 0.20f, 1f));
+            if (cachedDaySkybox.HasProperty("_GroundColor"))
+                cachedDaySkybox.SetColor("_GroundColor", new Color(0.04f, 0.05f, 0.08f, 1f));
+            RenderSettings.skybox = cachedDaySkybox;
+        }
+
+        // 2. Ambient Malam (bisa diatur live via Inspector: nightVillageAmbientIntensity)
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.11f, 0.14f, 0.22f, 1f);
+        RenderSettings.ambientEquatorColor = new Color(0.08f, 0.10f, 0.15f, 1f);
+        RenderSettings.ambientGroundColor = new Color(0.04f, 0.05f, 0.07f, 1f);
+        RenderSettings.ambientIntensity = nightVillageAmbientIntensity;
+
+        // 3. Kabut malam (bisa diatur live via Inspector: nightVillageFogDensity)
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.045f, 0.06f, 0.10f, 1f);
+        RenderSettings.fogDensity = nightVillageFogDensity;
+
+        // Izinkan beberapa pixel light agar lentera tiang & lampu rumah di desa menyala bersamaan
+#if UNITY_ANDROID || UNITY_IOS
+        if (QualitySettings.pixelLightCount < 3) QualitySettings.pixelLightCount = 3;
+#else
+        if (QualitySettings.pixelLightCount < 6) QualitySettings.pixelLightCount = 6;
+#endif
+
+        // 4. Directional Light -> Cahaya bulan & pulihkan semua lampu rumah/desa!
+        Light[] allLights = FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allLights.Length; i++)
+        {
+            Light l = allLights[i];
+            if (l == null) continue;
+
+            if (l.type == LightType.Directional)
             {
-                Transform[] children = headHouse.GetComponentsInChildren<Transform>(true);
-                for (int i = 0; i < children.Length; i++)
+                l.enabled = true;
+                l.color = new Color(0.62f, 0.74f, 0.96f, 1f);
+                l.intensity = nightVillageMoonIntensity;
+                l.shadows = LightShadows.None;
+            }
+            else if (l.transform.position.x >= 250f)
+            {
+                string ln = l.gameObject.name.ToLowerInvariant();
+                string pn = l.transform.parent != null ? l.transform.parent.name.ToLowerInvariant() : "";
+                if (ln.Contains("lentera") || ln.Contains("lampu") || ln.Contains("light") || ln.Contains("beacon") || ln.Contains("glow") || ln.Contains("led")
+                    || pn.Contains("lentera") || pn.Contains("lampu") || pn.Contains("tiang"))
                 {
-                    if (children[i].name.Contains("Dipan")) { bed = children[i]; break; }
+                    l.gameObject.SetActive(true);
+                    l.enabled = true;
+                    if (l.type == LightType.Point && !ln.Contains("led") && !ln.Contains("glow"))
+                    {
+                        l.intensity = nightVillageLampIntensity;
+                        l.range = nightVillageLampRange;
+                    }
                 }
             }
-            villageHeadHouseBed = bed;
         }
+
+        // 5. Pastikan lampu di dalam Rumah_Warga_Kepala_Desa menyala hangat
+        GameObject headHouse = FindKepalaDesaHouse();
+        if (headHouse != null)
+        {
+            Light[] houseLights = headHouse.GetComponentsInChildren<Light>(true);
+            for (int i = 0; i < houseLights.Length; i++)
+            {
+                if (houseLights[i] == null) continue;
+                houseLights[i].gameObject.SetActive(true);
+                houseLights[i].enabled = true;
+                houseLights[i].intensity = nightVillageLampIntensity;
+                houseLights[i].range = nightVillageLampRange;
+            }
+
+            // Tambahkan lampu teras depan rumah kepala desa jika belum ada
+            Transform porchTr = FindDeepChild(headHouse.transform, "Lampu_Teras_Malam_KepalaDesa");
+            Light pl = porchTr != null ? porchTr.GetComponent<Light>() : null;
+            if (pl == null)
+            {
+                GameObject porchLightObj = new GameObject("Lampu_Teras_Malam_KepalaDesa");
+                porchLightObj.transform.SetParent(headHouse.transform, false);
+                porchLightObj.transform.localPosition = new Vector3(-5.0f, 3.6f, -8.2f);
+                pl = porchLightObj.AddComponent<Light>();
+                pl.type = LightType.Point;
+                pl.color = new Color(1.0f, 0.78f, 0.44f);
+                pl.shadows = LightShadows.None;
+            }
+            pl.intensity = nightVillageLampIntensity;
+            pl.range = nightVillageLampRange;
+        }
+
+        // 6. Nyalakan / sesuaikan cahaya hangat pada semua lentera tiang & rumah warga di area desa
+        Transform[] allTr = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allTr.Length; i++)
+        {
+            Transform t = allTr[i];
+            if (t == null || t.position.x < 250f) continue;
+            string n = t.name;
+            if (n.StartsWith("Lentera TIANG") || n.StartsWith("Lentera_Kamar_Warga") || n.StartsWith("Lentera_Tiang_Desa_"))
+            {
+                Light existingL = t.GetComponentInChildren<Light>(true);
+                if (existingL != null)
+                {
+                    existingL.gameObject.SetActive(true);
+                    existingL.enabled = true;
+                    existingL.color = new Color(1.0f, 0.76f, 0.40f);
+                    existingL.intensity = nightVillageLampIntensity;
+                    existingL.range = nightVillageLampRange;
+                    existingL.shadows = LightShadows.None;
+                }
+                else
+                {
+                    GameObject lampObj = new GameObject("Night_Village_LampLight");
+                    lampObj.transform.SetParent(t, false);
+                    lampObj.transform.localPosition = Vector3.up * 2.4f;
+                    Light nl = lampObj.AddComponent<Light>();
+                    nl.type = LightType.Point;
+                    nl.color = new Color(1.0f, 0.76f, 0.40f);
+                    nl.intensity = nightVillageLampIntensity;
+                    nl.range = nightVillageLampRange;
+                    nl.shadows = LightShadows.None;
+                }
+            }
+        }
+
+        DynamicGI.UpdateEnvironment();
+    }
+
+    private void EnsureVillageHeadNPC(float targetHeight)
+    {
+        GameObject headHouse = FindKepalaDesaHouse();
+
+        // Cari dipan di dalam kamar tidak terkunci Rumah_Warga_Kepala_Desa untuk Task Tidur nanti
+        villageHeadHouseBed = FindPlayerSleepBedInKepalaDesaHouse();
 
         if (villageHeadNPC == null)
         {
@@ -1848,30 +2982,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             villageHeadNPC.playerTransform = playerTransform;
         }
 
-        // Dialog Kanonikal Pak Kepala Desa (Perkenalan -> Tanya jalan keluar & Pak Bayu -> Foreshadowing "Pak Bayu akan selamat" -> Suruh tidur)
-        villageHeadNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>
+        // Prioritaskan dialog yang diatur langsung di Inspector NPC_Pak_Kepala_Desa;
+        // hanya gunakan villageHeadDialogues sebagai fallback jika Dialogues di NPC masih kosong.
+        bool headHasInspectorDialogues = villageHeadNPC.dialogues != null && villageHeadNPC.dialogues.Count > 0;
+        if (!headHasInspectorDialogues && villageHeadDialogues != null && villageHeadDialogues.Count > 0)
         {
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Pak Kepala Desa",
-                speechText = "Selamat datang di Desa Sei Gambut, Nak. Saya Pak Suro, Kepala Desa di sini. Tadi petani kami sudah menceritakan sedikit tentangmu...",
-                hasChoices = true,
-                choiceAText = "Pak Suro, nama saya Anwar. Bagaimana jalan keluar dari sini? Rekan saya, Pak Bayu, sedang tertimbun longsor di atas!",
-                choiceAReply = "Tenanglah, Nak Anwar... Tentang rekanmu, Pak Bayu... percayalah, dia akan selamat.",
-                choiceBText = "Pak, saya harus segera cari jalan keluar! Teman shift saya Pak Bayu tertimbun longsor di jalur utama!",
-                choiceBReply = "Jangan khawatirkan rekanmu itu, Nak Anwar... Pak Bayu akan selamat. Saya tahu pasti soal itu..."
-            },
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Pak Kepala Desa",
-                speechText = "Sayangnya, saya tidak bisa berbuat apa-apa saat ini... Jalan keluar dari tempat ini tidak bisa ditembus sembarangan, apalagi malam sebentar lagi datang.",
-                hasChoices = true,
-                choiceAText = "Maksud Bapak apa? Kenapa Bapak begitu yakin Pak Bayu akan selamat?",
-                choiceAReply = "Nanti kau akan mengerti sendiri, Nak... Untuk sekarang, jangan keluar saat gelap. Istirahatlah dulu di dipan dalam rumah ini.",
-                choiceBText = "Baik Pak... tapi besok pagi saya harus segera mencari jalan keluar dari desa ini.",
-                choiceBReply = "Tentu, Nak. Masuklah ke dalam rumah ini dan tidurlah di dipan. Malam di desa ini bukan waktu yang tepat untuk berkeliaran."
-            }
-        };
+            villageHeadNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>(villageHeadDialogues);
+        }
 
         villageHeadNPC.onDialogueEnd.RemoveListener(OnVillageHeadDialogueCompleted);
         villageHeadNPC.onDialogueEnd.AddListener(OnVillageHeadDialogueCompleted);
@@ -1884,7 +3001,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, true);
 
         ShowObjective("[!] " + missionObjectiveFollowFarmer);
-        ShowMonologueAuto("Ratih...? Siapa dia? Lebih baik aku ikuti Bapak petani ini ke rumah Pak Kepala Desa.", 4.5f);
+        // Suara dalam hati setelah dialog Petani dikelola langsung dari Inspector NPC_Interactive_Character_petani (postDialogueMonologue).
+        // Jika dikosongkan di Inspector NPC, biarkan kosong (tanpa fallback default).
 
         StartCoroutine(FarmerEscortToVillageHeadRoutine());
     }
@@ -1996,7 +3114,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         // Petani melapor singkat ke Kepala Desa, lalu tetap menunggu menghadap Kepala Desa hingga dialog Kepala Desa & Anwar selesai
-        ShowMonologueAuto("[Petani] \"Pak Kades, ini ada petugas Perhutani yang terjatuh dari tebing.\"", 4.0f);
+        ShowMonologueAuto(dialogueFarmerIntroduceToHead, 4.0f);
         ShowObjective("[!] " + missionObjectiveTalkVillageHead);
 
         // Aktifkan interaksi Pak Kepala Desa
@@ -2100,39 +3218,518 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (hasTalkedToVillageHead) return;
         hasTalkedToVillageHead = true;
+        GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, true);
 
-        // Matikan trigger ulang agar tidak memutar cutscene panjang lagi
         if (villageHeadNPC != null)
         {
             villageHeadNPC.dialogueCooldown = 10f;
-            villageHeadNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>
-            {
-                new NPCWandererDialogue.DialogueLine
-                {
-                    speakerName = "Pak Kepala Desa",
-                    speechText = "Masuklah dan istirahat dulu di dipan dalam rumah, Nak Anwar. Malam sudah dekat...",
-                    hasChoices = true,
-                    choiceAText = "Baik Pak, saya segera istirahat.",
-                    choiceAReply = "Tidurlah yang nyenyak, Nak.",
-                    choiceBText = "Di mana tempat tidurnya, Pak?",
-                    choiceBReply = "Ada dipan kayu di dalam rumah panggung tepat di belakang saya ini."
-                }
-            };
+            villageHeadNPC.triggerOnProximity = false;
+            villageHeadNPC.triggerOnTouch = false;
+            villageHeadNPC.triggerOnClick = false;
         }
 
-        // Aktifkan Task Tidur (player bebas mengontrol karakter berjalan ke dipan!)
-        ShowObjective("[!] " + missionObjectiveGoToSleep);
-        ShowMonologueAuto("Aneh... kenapa Pak Kepala Desa begitu yakin Pak Bayu akan selamat? Lebih baik aku istirahat dulu di dipan dalam rumah.", 5.0f);
-
-        if (!isWaitingForSleepTask && !hasPlayedNightmare)
+        // Jalankan Cutscene Narasi Hitam (Anwar mandi, makan & menceritakan semuanya di rumah Pak Kepala Desa)
+        // -> Desa berubah menjadi Malam Hari + lampu menyala -> Dialog ke-2 di dalam ruang tamu -> Kepala Desa masuk kamar lain -> Player bebas & tujuan tidur!
+        if (!hasFinishedVillageDinner)
         {
-            isWaitingForSleepTask = true;
-            StartCoroutine(WaitForPlayerAtVillageBedRoutine());
+            hasFinishedVillageDinner = true;
+            StartCoroutine(VillageHeadDinnerAndNightTransitionRoutine());
+        }
+    }
+
+    private IEnumerator VillageHeadDinnerAndNightTransitionRoutine()
+    {
+        SetPlayerMovementActive(false);
+
+        // 1. Fade to Black penuh (seperti transisi cutscene pembuka game)
+        if (fadeBlackPanel != null)
+        {
+            fadeBlackPanel.gameObject.SetActive(true);
+            float t = 0f;
+            while (t < 1.2f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Clamp01(t / 1.2f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 1f;
+        }
+
+        // 2. Jalankan cutscene bergaya StartCutscenePrint (StartCutscenePrint_MakanKepalaDesa) agar teks & background bisa diedit di Inspector
+        if (villageDinnerPrintCutscene == null)
+        {
+            GameObject printObj = FindGameObjectIncludingInactive("StartCutscenePrint_MakanKepalaDesa");
+            if (printObj != null) villageDinnerPrintCutscene = printObj.GetComponent<StoryPrintCutscene>();
+        }
+
+        if (villageDinnerPrintCutscene != null)
+        {
+            villageDinnerPrintCutscene.PlayCutscene();
+            // Sembunyikan fadeBlackPanel sementara agar tidak menutupi Canvas StartCutscenePrint_MakanKepalaDesa
+            if (fadeBlackPanel != null)
+            {
+                fadeBlackPanel.alpha = 0f;
+                fadeBlackPanel.gameObject.SetActive(false);
+            }
+            while (villageDinnerPrintCutscene.IsPlaying)
+            {
+                yield return null;
+            }
+            // Kembalikan layar hitam mulus sebelum transisi malam & teleport ke dalam ruang tamu
+            if (fadeBlackPanel != null)
+            {
+                fadeBlackPanel.gameObject.SetActive(true);
+                fadeBlackPanel.alpha = 1f;
+            }
+        }
+        else if (villageDinnerCutsceneLines != null && villageDinnerCutsceneLines.Count > 0)
+        {
+            float slideDur = Mathf.Max(1.8f, villageDinnerSlideDuration);
+            for (int i = 0; i < villageDinnerCutsceneLines.Count; i++)
+            {
+                string line = villageDinnerCutsceneLines[i];
+                if (string.IsNullOrEmpty(line)) continue;
+                ShowMonologue(line);
+
+                float elapsed = 0f;
+                while (elapsed < slideDur)
+                {
+                    elapsed += Time.deltaTime;
+                    if (elapsed > 0.6f && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0)))
+                        break;
+                    yield return null;
+                }
+            }
+            HideMonologue();
+        }
+
+        // 3. Saat layar masih hitam: ubah Desa menjadi Malam Hari + nyalakan lampu rumah & desa + SEMBUNYIKAN semua warga desa
+        ApplyNightVillageLightingRuntime();
+        HideAllVillageNPCsForNight();
+
+        // 4. Pindahkan Player & NPC_Pak_Kepala_Desa ke dalam Ruang Tamu Besar Rumah_Warga_Kepala_Desa
+        GameObject headHouse = FindKepalaDesaHouse();
+        if (headHouse != null)
+        {
+            Transform houseTr = headHouse.transform;
+            // Ruang Tamu Besar berada di local x: -15..+5, z: -7.25..+0.50, floorTopY = 0.60
+            Vector3 playerInsideWorld = houseTr.TransformPoint(new Vector3(-5.0f, 0.60f, -4.0f));
+            Vector3 headInsideWorld = houseTr.TransformPoint(new Vector3(-5.0f, 0.60f, -1.4f));
+
+            if (playerTransform != null)
+            {
+                CharacterController cc = playerTransform.GetComponent<CharacterController>();
+                float footOffset = cc != null ? Mathf.Max(0f, (cc.height * 0.5f) - cc.center.y) : 1.0f;
+                if (cc != null) cc.enabled = false;
+                playerTransform.position = new Vector3(playerInsideWorld.x, playerInsideWorld.y + footOffset + 0.08f, playerInsideWorld.z);
+                Vector3 lookToHead = headInsideWorld - playerTransform.position;
+                lookToHead.y = 0f;
+                if (lookToHead.sqrMagnitude > 0.001f)
+                    playerTransform.rotation = Quaternion.LookRotation(lookToHead.normalized, Vector3.up);
+                if (cc != null) cc.enabled = true;
+            }
+
+            if (villageHeadNPC != null)
+            {
+                UnityEngine.AI.NavMeshAgent nav = villageHeadNPC.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                if (nav != null && nav.enabled) nav.enabled = false;
+
+                villageHeadNPC.skipSnapToGround = true;
+                villageHeadNPC.stayInPlace = true;
+                villageHeadNPC.transform.position = headInsideWorld;
+                Vector3 lookToPlayer = playerInsideWorld - headInsideWorld;
+                lookToPlayer.y = 0f;
+                if (lookToPlayer.sqrMagnitude > 0.001f)
+                    villageHeadNPC.transform.rotation = Quaternion.LookRotation(lookToPlayer.normalized, Vector3.up);
+            }
+        }
+
+        // Set flag selesai makan & bercerita agar NPC_Pak_Kepala_Desa memutar Event Dialogue Set Malam Hari
+        GlobalStoryFlags.SetFlag("HasFinishedVillageDinner", true);
+
+        yield return new WaitForSeconds(0.4f);
+
+        // 5. Fade In di dalam Ruang Tamu (Malam Hari)
+        if (fadeBlackPanel != null)
+        {
+            float t = 0f;
+            while (t < 1.2f)
+            {
+                t += Time.deltaTime;
+                fadeBlackPanel.alpha = Mathf.Lerp(1f, 0f, t / 1.2f);
+                yield return null;
+            }
+            fadeBlackPanel.alpha = 0f;
+            fadeBlackPanel.gameObject.SetActive(false);
+        }
+
+        // 6. Langsung mulai dialog ke-2 antara Player & Pak Kepala Desa (menyuruh tidur karena sudah malam)
+        if (villageHeadNPC != null)
+        {
+            // Fallback jika NPC_Pak_Kepala_Desa belum punya Event Dialogue Set di Inspector
+            bool hasNightEventSet = false;
+            if (villageHeadNPC.eventDialogueSets != null)
+            {
+                for (int i = 0; i < villageHeadNPC.eventDialogueSets.Count; i++)
+                {
+                    var set = villageHeadNPC.eventDialogueSets[i];
+                    if (set != null && set.requiredFlag == "HasFinishedVillageDinner" && set.dialogues != null && set.dialogues.Count > 0)
+                    {
+                        hasNightEventSet = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasNightEventSet && villageHeadAfterTalkDialogues != null && villageHeadAfterTalkDialogues.Count > 0)
+            {
+                villageHeadNPC.dialogues = new List<NPCWandererDialogue.DialogueLine>(villageHeadAfterTalkDialogues);
+            }
+
+            villageHeadNPC.onDialogueEnd.RemoveListener(OnVillageHeadDialogueCompleted);
+            villageHeadNPC.onDialogueEnd.RemoveListener(OnVillageHeadNightDialogueCompleted);
+            villageHeadNPC.onDialogueEnd.AddListener(OnVillageHeadNightDialogueCompleted);
+
+            yield return new WaitForSeconds(0.25f);
+            villageHeadNPC.TriggerDialogue();
+        }
+        else
+        {
+            OnVillageHeadNightDialogueCompleted();
+        }
+    }
+
+    private void OnVillageHeadNightDialogueCompleted()
+    {
+        if (hasCompletedVillageHeadNightDialogue) return;
+        hasCompletedVillageHeadNightDialogue = true;
+
+        if (villageHeadNPC != null)
+        {
+            villageHeadNPC.onDialogueEnd.RemoveListener(OnVillageHeadNightDialogueCompleted);
+        }
+
+        // 1. Berikan kontrol penuh kembali kepada Player (bebas bergerak & berinteraksi!)
+        SetPlayerMovementActive(true);
+
+        // 2. Pak Kepala Desa berjalan (dengan animasi jalan) masuk ke kamarnya sendiri (Interior_Kamar_2) lalu menguncinya
+        StartCoroutine(VillageHeadWalkToOwnRoomRoutine());
+
+        // 3. Tujuan BARU (bukan tidur): Cari Lentera di luar rumah -> Cari HT yang terjatuh di tempat jatuh (spawn desa)
+        StartCoroutine(WaitForNightLanternAndHTRoutine());
+    }
+
+    /// <summary>
+    /// Menyembunyikan semua NPC warga desa (Petani & 4 NPC Warga) saat malam hari tiba
+    /// sehingga suasana Desa Sei Gambut di malam hari terasa sepi dan mencekam.
+    /// </summary>
+    private void HideAllVillageNPCsForNight()
+    {
+        if (villageStoryNPC != null)
+        {
+            villageStoryNPC.gameObject.SetActive(false);
+        }
+
+        NPCWandererDialogue[] allNpcs = FindObjectsByType<NPCWandererDialogue>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allNpcs.Length; i++)
+        {
+            NPCWandererDialogue npc = allNpcs[i];
+            if (npc == null) continue;
+            if (villageHeadNPC != null && npc == villageHeadNPC) continue;
+            if (npc.name == "NPC_Pak_Kepala_Desa") continue;
+            if (partnerShiftNpc != null && npc == partnerShiftNpc) continue;
+            if (npc.name.Contains("Pak_Bayu")) continue;
+
+            // Sembunyikan Petani dan semua warga desa
+            if (npc.name == "NPC_Interactive_Character_petani" ||
+                npc.name == "NPC_Interactive_Character" ||
+                npc.name.StartsWith("NPC_Warga_") ||
+                npc.transform.position.x >= 250f)
+            {
+                npc.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private IEnumerator WaitForNightLanternAndHTRoutine()
+    {
+        // Cari object Lentera & HT di scene jika belum ter-assign di Inspector
+        if (villageNightLanternObject == null)
+            villageNightLanternObject = FindGameObjectIncludingInactive("Item_Lentera_Malam_Desa");
+        if (villageDroppedHTObject == null)
+            villageDroppedHTObject = FindGameObjectIncludingInactive("Item_HT_Terjatuh_Desa");
+
+        if (villageNightLanternObject != null)
+        {
+            villageNightLanternObject.SetActive(!hasPickedUpVillageLantern);
+
+            if (!hasPickedUpVillageLantern)
+            {
+                // Pastikan di runtime lentera selalu memiliki Tag "Interact", BoxCollider, dan Item (itemID = 6) agar pasti bisa diambil
+                villageNightLanternObject.layer = 0;
+                try { villageNightLanternObject.tag = "Interact"; } catch { }
+
+                BoxCollider bc = villageNightLanternObject.GetComponent<BoxCollider>();
+                if (bc == null)
+                {
+                    bc = villageNightLanternObject.AddComponent<BoxCollider>();
+                    bc.size = new Vector3(0.45f, 0.45f, 0.55f);
+                }
+                bc.isTrigger = false;
+                bc.enabled = true;
+
+                Item lanternItem = villageNightLanternObject.GetComponent<Item>();
+                if (lanternItem == null)
+                {
+                    lanternItem = villageNightLanternObject.AddComponent<Item>();
+                }
+                lanternItem.itemID = 6;
+                lanternItem.itemCount = 1;
+                if (string.IsNullOrEmpty(lanternItem.itemName)) lanternItem.itemName = "Latern";
+
+                Light[] glowLights = villageNightLanternObject.GetComponentsInChildren<Light>(true);
+                for (int i = 0; i < glowLights.Length; i++)
+                {
+                    if (glowLights[i] == null) continue;
+                    glowLights[i].gameObject.SetActive(true);
+                    glowLights[i].enabled = true;
+                    if (glowLights[i].intensity < 2.0f) glowLights[i].intensity = 2.6f;
+                    if (glowLights[i].range < 8f) glowLights[i].range = 9f;
+                }
+            }
+        }
+        if (villageDroppedHTObject != null)
+            villageDroppedHTObject.SetActive(!hasFoundDroppedHT);
+
+        if (!hasPickedUpVillageLantern)
+        {
+            currentStoryStep = KarthuliaStoryStep.Step5_Desa_Malam_CariLentera;
+            ShowObjective("[!] " + missionObjectiveFindVillageLantern);
+        }
+
+        float needLanternHintCooldown = 0f;
+
+        // Fase A: Tunggu Player mengambil Lentera di luar rumah via mekanisme Interact + Item (itemID = 6, sama seperti Gua_Jepang)
+        while (!hasPickedUpVillageLantern)
+        {
+            if (needLanternHintCooldown > 0f) needLanternHintCooldown -= Time.deltaTime;
+
+            bool pickedUpByInteract = (villageNightLanternObject == null || !villageNightLanternObject.activeInHierarchy);
+            if (pickedUpByInteract)
+            {
+                hasPickedUpVillageLantern = true;
+                GlobalStoryFlags.SetFlag("HasVillageNightLantern", true);
+                ActivateHandLanternFromInventory(addToInventory: false);
+
+                if (!string.IsNullOrEmpty(monologuePickedUpVillageLantern))
+                    ShowMonologueAuto(monologuePickedUpVillageLantern, 4.8f);
+                break;
+            }
+
+            // Jika Player nekat datang ke HT tanpa lentera, beri petunjuk butuh lentera dulu
+            if (needLanternHintCooldown <= 0f && playerTransform != null && villageDroppedHTObject != null)
+            {
+                Vector3 p = playerTransform.position;
+                Vector3 h = villageDroppedHTObject.transform.position;
+                p.y = 0f;
+                h.y = 0f;
+                if (Vector3.Distance(p, h) <= 3.0f)
+                {
+                    needLanternHintCooldown = 6f;
+                    if (!string.IsNullOrEmpty(monologueNeedLanternForHT))
+                        ShowMonologueAuto(monologueNeedLanternForHT, 4.0f);
+                }
+            }
+
+            yield return null;
+        }
+
+        // Fase B: Dengan lentera menyala, arahkan Player ke tempat jatuhnya HT (titik spawn desa)
+        currentStoryStep = KarthuliaStoryStep.Step6_Desa_Malam_BawaLentera_CariHT;
+        ShowObjective("[!] " + missionObjectiveFindDroppedHT);
+
+        while (!hasFoundDroppedHT)
+        {
+            if (playerTransform != null && villageDroppedHTObject != null && villageDroppedHTObject.activeInHierarchy)
+            {
+                Vector3 p = playerTransform.position;
+                Vector3 h = villageDroppedHTObject.transform.position;
+                p.y = 0f;
+                h.y = 0f;
+                if (Vector3.Distance(p, h) <= 2.6f)
+                {
+                    hasFoundDroppedHT = true;
+                    GlobalStoryFlags.SetFlag("HasFoundDroppedHT", true);
+                    villageDroppedHTObject.SetActive(false);
+
+                    if (audioSource != null)
+                    {
+                        AudioClip clip = pakBayuHTStaticClip != null ? pakBayuHTStaticClip : CreateProceduralRadioStaticClip();
+                        if (clip != null) audioSource.PlayOneShot(clip, 0.55f);
+                    }
+
+                    if (!string.IsNullOrEmpty(monologueFoundDroppedHT))
+                        ShowMonologueAuto(monologueFoundDroppedHT, 5.0f);
+
+                    ShowObjective("[✓] " + missionObjectiveAfterFoundHT);
+                    onDroppedHTFound?.Invoke();
+                    break;
+                }
+            }
+
+            yield return null;
+        }
+    }
+
+    private void AttachPlayerNightLanternLight()
+    {
+        if (playerNightLanternLight != null)
+        {
+            playerNightLanternLight.gameObject.SetActive(true);
+            playerNightLanternLight.enabled = true;
+            return;
+        }
+
+        Transform attachParent = playerCamera != null ? playerCamera.transform : playerTransform;
+        if (attachParent == null) return;
+
+        GameObject lightObj = new GameObject("Player_Carried_NightLanternLight");
+        lightObj.transform.SetParent(attachParent, false);
+        lightObj.transform.localPosition = new Vector3(0.35f, -0.25f, 0.55f);
+
+        playerNightLanternLight = lightObj.AddComponent<Light>();
+        playerNightLanternLight.type = LightType.Point;
+        playerNightLanternLight.color = new Color(1.0f, 0.76f, 0.42f);
+        playerNightLanternLight.intensity = 2.4f;
+        playerNightLanternLight.range = 18f;
+        playerNightLanternLight.shadows = LightShadows.None;
+    }
+
+    private IEnumerator VillageHeadWalkToOwnRoomRoutine()
+    {
+        if (villageHeadNPC == null) yield break;
+        GameObject headHouse = FindKepalaDesaHouse();
+        if (headHouse == null) yield break;
+
+        Transform houseTr = headHouse.transform;
+        Animator headAnim = villageHeadNPC.animator != null
+            ? villageHeadNPC.animator
+            : villageHeadNPC.GetComponentInChildren<Animator>(true);
+
+        // Rute berjalan di lantai dalam rumah (floorTopY = 0.60):
+        //   WP 1: Depan Pintu_Kamar_2 (-3.75, 0.60, -0.45)
+        //   WP 2: Melewati ambang Pintu_Kamar_2 (-3.75, 0.60, +1.20)
+        //   WP 3: Di dalam Interior_Kamar_2 (-3.75, 0.60, +3.60)
+        Vector3[] route =
+        {
+            houseTr.TransformPoint(new Vector3(-3.75f, 0.60f, -0.45f)),
+            houseTr.TransformPoint(new Vector3(-3.75f, 0.60f,  1.20f)),
+            houseTr.TransformPoint(new Vector3(-3.75f, 0.60f,  3.60f))
+        };
+
+        // Cari pintu Pintu_Kamar_2 agar terbuka halus saat Pak Kepala Desa mendekat
+        AutomaticDoor room2Door = null;
+        Transform door2Tr = FindDeepChild(houseTr, "Pintu_Kamar_2");
+        if (door2Tr != null)
+            room2Door = door2Tr.GetComponentInChildren<AutomaticDoor>(true);
+
+        if (headAnim != null)
+        {
+            headAnim.enabled = true;
+            headAnim.applyRootMotion = false;
+            headAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            SetAnimatorBoolSafe(headAnim, "Sit", false);
+            SetAnimatorBoolSafe(headAnim, villageHeadNPC.walkBoolParameter, true);
+            SetAnimatorBoolSafe(headAnim, "Walk", true);
+        }
+
+        // Nonaktifkan sementara NPCWandererDialogue agar UpdateAnimation() tidak menimpa animasi jalan
+        bool prevNpcEnabled = villageHeadNPC.enabled;
+        villageHeadNPC.enabled = false;
+
+        bool openedDoor2 = false;
+        const float walkSpeed = 1.65f;
+
+        for (int i = 0; i < route.Length; i++)
+        {
+            Vector3 target = route[i];
+            float timeout = 8f;
+
+            while (timeout > 0f && villageHeadNPC != null)
+            {
+                timeout -= Time.deltaTime;
+                Vector3 cur = villageHeadNPC.transform.position;
+                Vector3 toTarget = target - cur;
+                toTarget.y = 0f;
+                float dist = toTarget.magnitude;
+
+                if (!openedDoor2 && i == 0 && dist < 1.8f && room2Door != null)
+                {
+                    openedDoor2 = true;
+                    room2Door.ActorEnterOnTrigger(1); // Buka Pintu_Kamar_2 ke arah dalam
+                }
+
+                if (dist <= 0.18f)
+                    break;
+
+                Vector3 dir = toTarget.normalized;
+                villageHeadNPC.transform.position = new Vector3(
+                    cur.x + dir.x * walkSpeed * Time.deltaTime,
+                    target.y,
+                    cur.z + dir.z * walkSpeed * Time.deltaTime
+                );
+                villageHeadNPC.transform.rotation = Quaternion.Slerp(
+                    villageHeadNPC.transform.rotation,
+                    Quaternion.LookRotation(dir, Vector3.up),
+                    Time.deltaTime * 7f
+                );
+
+                if (headAnim != null)
+                {
+                    SetAnimatorBoolSafe(headAnim, "Walk", true);
+                    SetAnimatorBoolSafe(headAnim, villageHeadNPC.walkBoolParameter, true);
+                }
+
+                yield return null;
+            }
+        }
+
+        if (headAnim != null)
+        {
+            SetAnimatorBoolSafe(headAnim, "Walk", false);
+            SetAnimatorBoolSafe(headAnim, villageHeadNPC.walkBoolParameter, false);
+        }
+
+        if (villageHeadNPC != null)
+        {
+            villageHeadNPC.enabled = prevNpcEnabled;
+        }
+
+        // Tutup kembali & KUNCI Pintu_Kamar_2 setelah Pak Kepala Desa masuk ke dalam kamarnya
+        if (room2Door != null)
+        {
+            if (openedDoor2)
+            {
+                yield return new WaitForSeconds(0.45f);
+                room2Door.ActorExitTrigger(1);
+                yield return new WaitForSeconds(0.6f);
+            }
+
+            room2Door.m_locked = true;
+            room2Door.m_jamned = true;
+            room2Door.m_keyId = -1;
+            if (room2Door.m_triggersParent != null)
+            {
+                room2Door.m_triggersParent.SetActive(false);
+            }
         }
     }
 
     private IEnumerator WaitForPlayerAtVillageBedRoutine()
     {
+        if (villageHeadHouseBed == null)
+        {
+            villageHeadHouseBed = FindPlayerSleepBedInKepalaDesaHouse();
+        }
         if (villageHeadHouseBed == null)
         {
             GameObject bedObj = FindGameObjectIncludingInactive("Dipan_Kayu_Warga");
@@ -2141,7 +3738,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         if (villageHeadHouseBed == null)
         {
-            Debug.LogWarning("[KarhutlaPrologue] Dipan_Kayu_Warga tidak ditemukan untuk Task Tidur.");
+            Debug.LogWarning("[KarhutlaPrologue] Dipan di dalam kamar Rumah_Warga_Kepala_Desa tidak ditemukan untuk Task Tidur.");
             yield break;
         }
 
@@ -2196,7 +3793,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private IEnumerator PlayRatihFireNightmareSequence()
     {
         SetPlayerMovementActive(false);
-        ShowMonologue("Mataku mulai berat... aku istirahat sebentar saja...");
+        ShowMonologue(monologueBeforeSleep);
 
         // 1. Mata terpejam tidur (fade to black)
         if (fadeBlackPanel != null)
@@ -2304,7 +3901,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             fadeBlackPanel.alpha = 0f;
         }
 
-        ShowMonologue("Ratih?! Jangan di situ! Api itu terlalu besar—tunggu, aku tolong!!");
+        ShowMonologue(monologueNightmareRatihFire);
 
         // 4. Anwar berusaha berlari/meraih ke arah Ratih, namun api membesar & gagal menyelamatkan!
         float rushDuration = 3.2f;
@@ -2341,7 +3938,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         // Puncak gagal menyelamatkan: kilatan terang + suara kaget + blackout
-        ShowMonologue("TIDAK!! RATIH—!!");
+        ShowMonologue(monologueNightmareRatihScream);
         StartCoroutine(DoLightningFlash());
         if (cliffChildScareSfx != null && audioSource != null)
         {
@@ -2459,50 +4056,50 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         GameObject questRoot = new GameObject("Desa_Part3_StoryObjects");
         if (!cachedDesaObjects.Contains(questRoot)) cachedDesaObjects.Add(questRoot);
 
-        // 1. Spawn 4 Karakter NPC Warga Desa yang masing-masing meminta tolong mencari barangnya
+        // 1. Spawn 4 Karakter NPC Warga Desa yang masing-masing meminta tolong mencari barangnya (dialog dari Inspector)
         villageQuestNPCs.Clear();
         NPCWandererDialogue npcIbuSiti = SpawnVillageQuestNPC(
-            "NPC_Warga_IbuSiti", "Ibu Siti (Warga Desa)",
+            "NPC_Warga_IbuSiti", ibuSitiDialogue.speakerName,
             villageCenter + new Vector3(6.5f, 0f, -10.0f), desaT, questRoot.transform,
             new Color(0.95f, 0.78f, 0.82f, 1f),
-            "Nak Anwar... tolong bantu saya mencari Cincin Kawin saya yang terjatuh saat kebakaran dulu. Saya masih menunggu kepulangan suami saya... saya tidak bisa tenang sebelum cincin itu kembali.",
-            "Baik Bu, saya akan cari Cincin Kawin Ibu di sekitar desa.",
-            "Terima kasih banyak, Nak... mungkin terjatuh di sekitar pinggir rumah panggung.",
-            "Kenapa cincin itu begitu penting, Bu?",
-            "Itu satu-satunya janji terakhir suami saya sebelum kami terpisah oleh asap..."
+            ibuSitiDialogue.speechText,
+            ibuSitiDialogue.choiceAText,
+            ibuSitiDialogue.choiceAReply,
+            ibuSitiDialogue.choiceBText,
+            ibuSitiDialogue.choiceBReply
         );
 
         NPCWandererDialogue npcPakDarma = SpawnVillageQuestNPC(
-            "NPC_Warga_PakDarma", "Pak Darma (Warga Desa)",
+            "NPC_Warga_PakDarma", pakDarmaDialogue.speakerName,
             villageCenter + new Vector3(-16.0f, 0f, -6.0f), desaT, questRoot.transform,
             new Color(0.78f, 0.88f, 0.78f, 1f),
-            "Nak... waktu api datang, istri saya sedang sakit keras. Saya mati penasaran karena tidak sempat menemukan Obat untuknya. Tolong temukan Obat itu di desa ini, Nak...",
-            "Akan saya carikan Obat untuk istri Bapak sekarang.",
-            "Terima kasih, Nak Anwar... coba periksa dekat halaman rumah warga sebelah sana.",
-            "Apakah Bapak masih ingat di mana terakhir menaruhnya?",
-            "Sepertinya terjatuh dekat jalan setapak saat saya berlari mencari pertolongan..."
+            pakDarmaDialogue.speechText,
+            pakDarmaDialogue.choiceAText,
+            pakDarmaDialogue.choiceAReply,
+            pakDarmaDialogue.choiceBText,
+            pakDarmaDialogue.choiceBReply
         );
 
         NPCWandererDialogue npcBudi = SpawnVillageQuestNPC(
-            "NPC_Warga_Budi", "Budi (Warga Desa)",
+            "NPC_Warga_Budi", budiDialogue.speakerName,
             villageCenter + new Vector3(13.0f, 0f, 4.0f), desaT, questRoot.transform,
             new Color(0.76f, 0.82f, 0.96f, 1f),
-            "Mas Anwar, tolong bantu cari Sepeda saya ya... Waktu semua warga lari dari kobaran api, saya terpaksa meninggalkannya padahal itu hasil kerja keras saya bertahun-tahun.",
-            "Siap, nanti saya carikan Sepeda kamu di sekitar sini.",
-            "Makasih banget, Mas! Terakhir saya sandarkan di sisi luar pemukiman.",
-            "Kamu ingat arah terakhir waktu lari?",
-            "Ke arah utara dekat pepohonan pinggir desa, Mas..."
+            budiDialogue.speechText,
+            budiDialogue.choiceAText,
+            budiDialogue.choiceAReply,
+            budiDialogue.choiceBText,
+            budiDialogue.choiceBReply
         );
 
         NPCWandererDialogue npcMbahKarto = SpawnVillageQuestNPC(
-            "NPC_Warga_MbahKarto", "Mbah Karto (Warga Desa)",
+            "NPC_Warga_MbahKarto", mbahKartoDialogue.speakerName,
             villageCenter + new Vector3(-9.0f, 0f, 12.0f), desaT, questRoot.transform,
             new Color(0.90f, 0.86f, 0.74f, 1f),
-            "Nak Anwar... Mbah punya Surat Wasiat berisi janji lama yang belum sempat Mbah sampaikan sebelum bencana itu terjadi. Tolong temukan surat itu agar Mbah bisa tenang...",
-            "Baik Mbah, saya akan cari Surat Wasiat itu.",
-            "Semoga Tuhan membalas kebaikanmu, Nak... Mbah terakhir menyimpannya di sekitar rumah panggung.",
-            "Apa isi janji di surat itu, Mbah?",
-            "Tentang tanah dan kebun yang ingin Mbah titipkan pada cucu Mbah..."
+            mbahKartoDialogue.speechText,
+            mbahKartoDialogue.choiceAText,
+            mbahKartoDialogue.choiceAReply,
+            mbahKartoDialogue.choiceBText,
+            mbahKartoDialogue.choiceBReply
         );
 
         // 2. Buat 4 Regular StoryCollectibleItem (Urutan bebas)
@@ -2515,7 +4112,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         );
         if (npcIbuSiti != null)
         {
-            itemCincin.onCollected.AddListener(() => SetNPCGratefulDialogue(npcIbuSiti, "Ibu Siti (Warga Desa)", "Cincin kawinku... terima kasih banyak, Nak Anwar. Akhirnya aku bisa tenang..."));
+            itemCincin.onCollected.AddListener(() =>
+            {
+                GlobalStoryFlags.SetFlag("ItemCollected_cincin_kawin", true);
+                SetNPCGratefulDialogue(npcIbuSiti, ibuSitiDialogue.speakerName, ibuSitiDialogue.gratefulSpeechText);
+            });
         }
 
         StoryCollectibleItem itemObat = CreateStoryPropItem(
@@ -2527,7 +4128,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         );
         if (npcPakDarma != null)
         {
-            itemObat.onCollected.AddListener(() => SetNPCGratefulDialogue(npcPakDarma, "Pak Darma (Warga Desa)", "Obat untuk istriku sudah ketemu... Terima kasih, Nak. Beban di dadaku akhirnya hilang."));
+            itemObat.onCollected.AddListener(() =>
+            {
+                GlobalStoryFlags.SetFlag("ItemCollected_obat", true);
+                SetNPCGratefulDialogue(npcPakDarma, pakDarmaDialogue.speakerName, pakDarmaDialogue.gratefulSpeechText);
+            });
         }
 
         StoryCollectibleItem itemSepeda = CreateStoryPropItem(
@@ -2539,7 +4144,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         );
         if (npcBudi != null)
         {
-            itemSepeda.onCollected.AddListener(() => SetNPCGratefulDialogue(npcBudi, "Budi (Warga Desa)", "Sepedaku ketemu! Makasih banyak Mas Anwar, aku sudah ikhlas sekarang."));
+            itemSepeda.onCollected.AddListener(() =>
+            {
+                GlobalStoryFlags.SetFlag("ItemCollected_sepeda", true);
+                SetNPCGratefulDialogue(npcBudi, budiDialogue.speakerName, budiDialogue.gratefulSpeechText);
+            });
         }
 
         StoryCollectibleItem itemSurat = CreateStoryPropItem(
@@ -2551,7 +4160,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         );
         if (npcMbahKarto != null)
         {
-            itemSurat.onCollected.AddListener(() => SetNPCGratefulDialogue(npcMbahKarto, "Mbah Karto (Warga Desa)", "Terima kasih, Nak... Janji Mbah akhirnya tersampaikan. Hati-hati dengan Ratih, Nak..."));
+            itemSurat.onCollected.AddListener(() =>
+            {
+                GlobalStoryFlags.SetFlag("ItemCollected_surat_wasiat", true);
+                SetNPCGratefulDialogue(npcMbahKarto, mbahKartoDialogue.speakerName, mbahKartoDialogue.gratefulSpeechText);
+            });
         }
 
         // 3. Buat Item #5 (Task Akhir & Usable: Boneka dari Ibu Ratih — terkunci sampai isObjectUnlocked == true!)
@@ -2578,7 +4191,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         storyCollectibleManager.onFinalObjectCollected.RemoveListener(OnRatihDollCollected);
         storyCollectibleManager.onFinalObjectCollected.AddListener(OnRatihDollCollected);
 
-        ShowObjective("[!] Bantu 4 warga desa & kumpulkan barang mereka (0/4)");
+        ShowObjective("[!] " + missionObjectiveHelp4Villagers);
     }
 
     private NPCWandererDialogue SpawnVillageQuestNPC(
@@ -2616,7 +4229,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             npc.skipSnapToGround = reusedExisting;
             npc.useCutsceneDialogueSystem = true;
             npc.disableDialogueModal = true;
-            npc.enableTypingEffect = false;
+            npc.enableTypingEffect = true;
             npc.lookAtPlayerWhileTalking = true;
             npc.triggerOnProximity = true;
             npc.triggerOnTouch = true;
@@ -2626,19 +4239,24 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             npc.playerTransform = playerTransform;
             npc.onDialogueStart = new UnityEngine.Events.UnityEvent();
             npc.onDialogueEnd = new UnityEngine.Events.UnityEvent();
-            npc.dialogues = new List<NPCWandererDialogue.DialogueLine>
+            // Pertahankan dialog yang sudah diatur di Inspector NPC jika ada (tidak menimpa edit user di Unity Editor)
+            bool hasInspectorDialogues = reusedExisting && npc.dialogues != null && npc.dialogues.Count > 0;
+            if (!hasInspectorDialogues)
             {
-                new NPCWandererDialogue.DialogueLine
+                npc.dialogues = new List<NPCWandererDialogue.DialogueLine>
                 {
-                    speakerName = speakerName,
-                    speechText = speech,
-                    hasChoices = true,
-                    choiceAText = choiceA,
-                    choiceAReply = replyA,
-                    choiceBText = choiceB,
-                    choiceBReply = replyB
-                }
-            };
+                    new NPCWandererDialogue.DialogueLine
+                    {
+                        speakerName = speakerName,
+                        speechText = speech,
+                        hasChoices = true,
+                        choiceAText = choiceA,
+                        choiceAReply = replyA,
+                        choiceBText = choiceB,
+                        choiceBReply = replyB
+                    }
+                };
+            }
             villageQuestNPCs.Add(npc);
         }
         return npc;
@@ -2647,6 +4265,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     private void SetNPCGratefulDialogue(NPCWandererDialogue npc, string speakerName, string gratefulLine)
     {
         if (npc == null) return;
+        // Jika NPC sudah memiliki Event Dialogue Sets di Inspector (berbasis GlobalStoryFlags), biarkan sistem itu yang memilih dialognya
+        if (npc.eventDialogueSets != null && npc.eventDialogueSets.Count > 0) return;
+
         npc.dialogues = new List<NPCWandererDialogue.DialogueLine>
         {
             new NPCWandererDialogue.DialogueLine
@@ -2654,10 +4275,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 speakerName = speakerName,
                 speechText = gratefulLine,
                 hasChoices = true,
-                choiceAText = "Sama-sama, semoga tenang ya.",
-                choiceAReply = "Terima kasih, Nak Anwar...",
-                choiceBText = "Saya lanjut membantu warga yang lain dulu.",
-                choiceBReply = "Hati-hati di desa ini, Nak..."
+                choiceAText = npcGratefulChoiceAText,
+                choiceAReply = npcGratefulChoiceAReply,
+                choiceBText = npcGratefulChoiceBText,
+                choiceBReply = npcGratefulChoiceBReply
             }
         };
     }
@@ -2667,6 +4288,19 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         Vector3 pos, Terrain desaT, Transform parent,
         PrimitiveType shape, Vector3 scale, Color matColor, Color beaconColor, bool isFinalLocked)
     {
+        // Prioritas: pakai objek StoryCollectibleItem yang sudah ditempatkan di Scene View / Unity Editor!
+        GameObject existingObj = FindGameObjectIncludingInactive(objName);
+        if (existingObj != null)
+        {
+            StoryCollectibleItem existingItem = existingObj.GetComponent<StoryCollectibleItem>();
+            if (existingItem != null)
+            {
+                existingObj.SetActive(true);
+                if (!cachedDesaObjects.Contains(existingObj)) cachedDesaObjects.Add(existingObj);
+                return existingItem;
+            }
+        }
+
         if (desaT != null) pos.y = desaT.SampleHeight(pos) + desaT.transform.position.y + scale.y * 0.5f + 0.15f;
 
         GameObject go = GameObject.CreatePrimitive(shape);
@@ -2746,16 +4380,16 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             fadeBlackPanel.alpha = 1f;
         }
 
-        ShowMonologue("Kepalaku berdenyut lagi... Penglihatan apa ini?!");
+        ShowMonologue(monologueVisionIntro);
         yield return new WaitForSeconds(1.8f);
 
-        ShowMonologue("[Sang Dukun]\n\"Nyalakan saja api kecil di tepi hutan itu, Nak Ratih... Jika kau melakukannya, Mbah janji akan mempertemukanmu kembali dengan ibumu...\"");
+        ShowMonologue(monologueVisionDukun);
         yield return new WaitForSeconds(4.2f);
 
-        ShowMonologue("[Ratih]\n\"Sungguh, Mbah...? Ratih kangen sekali sama Ibu... Ratih cuma mau ketemu Ibu lagi...\"");
+        ShowMonologue(monologueVisionRatih);
         yield return new WaitForSeconds(3.6f);
 
-        ShowMonologue("[Anwar]\n\"Jadi selama ini... Ratih ditipu Dukun itu dengan janji bertemu ibunya! Aku harus menemukan Boneka dari Ibu Ratih sekarang!\"");
+        ShowMonologue(monologueVisionAnwar);
         yield return new WaitForSeconds(3.4f);
 
         HideMonologue();
@@ -2780,8 +4414,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         SetPlayerMovementActive(true);
-        ShowObjective("[!] Cari Boneka dari Ibu Ratih sambil hindari Ratih yang marah!");
-        ShowMonologueAuto("Awas! Ratih merasakan keberadaanku—dia mengejar! Cepat cari Boneka Ibunya!", 4.5f);
+        ShowObjective("[!] " + missionObjectiveFindRatihDoll);
+        ShowMonologueAuto(monologueRatihChaseStart, 4.5f);
 
         // Mulai fase Ratih (Marah) mengejar Anwar
         StartCoroutine(RatihAngryChaseRoutine());
@@ -2789,8 +4423,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void OnRatihDollCollected()
     {
-        ShowObjective("[!] Dekati Ratih & serahkan Boneka Ibunya untuk menyadarkannya!");
-        ShowMonologueAuto("Boneka Ibu Ratih sudah di tanganku! Aku harus mendekati Ratih dan menyadarkannya!", 4.5f);
+        ShowObjective("[!] " + missionObjectiveCalmRatih);
+        ShowMonologueAuto(monologueRatihDollFound, 4.5f);
     }
 
     /// <summary>
@@ -2849,7 +4483,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 scareCooldown = 3.5f;
                 if (cliffChildScareSfx != null && audioSource != null) audioSource.PlayOneShot(cliffChildScareSfx, 0.8f);
                 StartCoroutine(DoLightningFlash());
-                ShowMonologueAuto("Aargh! Ratih terlalu dekat—aku harus cepat temukan Boneka Ibunya!", 3.0f);
+                ShowMonologueAuto(monologueRatihTooClose, 3.0f);
 
                 Vector3 pushBack = ratihObj.transform.position - toPlayer.normalized * 6.5f;
                 if (desaT != null) pushBack.y = desaT.SampleHeight(pushBack) + desaT.transform.position.y;
@@ -2889,10 +4523,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         // 1. Dialog Anwar menyadarkan Ratih sambil menyerahkan Boneka Ibunya
-        ShowMonologue("[Anwar]\n\"Ratih, berhenti! Lihat ini... aku membawa Boneka dari ibumu.\"");
+        ShowMonologue(monologueClimaxAnwar1);
         yield return new WaitForSeconds(3.4f);
 
-        ShowMonologue("[Anwar]\n\"Kebakaran itu bukan salahmu, Ratih! Kamu cuma ditipu oleh Dukun jahat itu dengan janji palsu... Jangan menyalahkan dirimu lagi.\"");
+        ShowMonologue(monologueClimaxAnwar2);
         yield return new WaitForSeconds(4.2f);
 
         // 2. Kumpulkan seluruh warga Desa Sei Gambut datang mengelilingi Ratih!
@@ -2928,13 +4562,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         // 3. Dialog pengampunan dari Pak Kepala Desa & seluruh warga desa
-        ShowMonologue("[Pak Kepala Desa & Warga Desa]\n\"Ratih, Nak... kami semua sudah datang. Kami tidak pernah membencimu ataupun menyalahkanmu.\"");
+        ShowMonologue(monologueClimaxVillageHead);
         yield return new WaitForSeconds(4.2f);
 
-        ShowMonologue("[Warga Desa Sei Gambut]\n\"Kamu hanyalah korban, Nak... Kami semua sudah memaafkanmu. Beristirahatlah dengan tenang bersama ibumu.\"");
+        ShowMonologue(monologueClimaxVillagers);
         yield return new WaitForSeconds(4.2f);
 
-        ShowMonologue("[Ratih]\n\"Terima kasih, Kak Anwar... Terima kasih semuanya... Ratih sudah tidak takut dan tidak merasa bersalah lagi...\"");
+        ShowMonologue(monologueClimaxRatih);
         yield return new WaitForSeconds(4.0f);
 
         // 4. Transisi hangat selesai desa (siap disambungkan ke Tahap 4: Epilog Ruangan Ritual!)
@@ -2951,8 +4585,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             fadeBlackPanel.alpha = 1f;
         }
 
-        ShowObjective("[✓] Warga Desa Sei Gambut & Ratih telah terbebas!");
-        ShowMonologue("Kabut di desa ini perlahan menghilang... Saatnya kembali ke dunia nyata.");
+        ShowObjective("[✓] " + missionObjectiveVillageFreed);
+        ShowMonologue(monologueEndingReturnRealWorld);
         yield return new WaitForSeconds(3.5f);
         HideMonologue();
     }
@@ -3381,6 +5015,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         // Pastikan Senter berada di atas Box, KuntiMerangkak dipindah ke Desa, & Event Hutan siap
         // Reset flag global sesi chapter saat scene baru dimulai
         GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, false);
+        GlobalStoryFlags.SetFlag("HasFinishedVillageDinner", false);
+        GlobalStoryFlags.SetFlag("HasVillageNightLantern", false);
+        GlobalStoryFlags.SetFlag("HasFoundDroppedHT", false);
         GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageFarmer, false);
 
         EnsureFlashlightOnBox();
@@ -3461,36 +5098,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private List<NPCWandererDialogue.DialogueLine> BuildPakBayuDialogues()
     {
-        return new List<NPCWandererDialogue.DialogueLine>
+        if (pakBayuDialogues != null && pakBayuDialogues.Count > 0)
         {
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Pak Bayu",
-                speechText = "Waduh, bikin kaget saja! Habis buang air kecil, gelap banget malam ini... Ada apa kamu nyusul kemari?",
-                hasChoices = true,
-                choiceAText = "Tadi Komandan Pos kontak lewat HT, Pak. Bapak diminta segera turun melapor ke Pos Induk di bawah.",
-                choiceAReply = "Wah, serius? Berarti berkas cutiku akhirnya turun juga! Sudah satu tahun penuh aku tugas di rimba ini tanpa pulang... kangen sekali sama istri dan anakku.",
-                choiceBText = "Ada perintah dari Komandan lewat HT, Pak. Bapak disuruh turun sekarang untuk verifikasi laporan dan cuti.",
-                choiceBReply = "Alhamdulillah! Sudah setahun penuh aku nggak ketemu istri dan anakku... akhirnya besok pagi aku bisa peluk mereka lagi."
-            },
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Pak Bayu",
-                speechText = "Tadi anakku sempat nelpon sebelum sinyal mati. Dia minta dibelikan mainan pesawat waktu aku pulang besok. Rasanya lega sekali akhirnya bisa ketemu mereka lagi...",
-                hasChoices = true,
-                choiceAText = "Ikut senang mendengarnya, Pak. Tapi hati-hati jalan turunnya, kabut malam ini terasa aneh.",
-                choiceAReply = "Tenang saja, aku sudah hafal jalur turun dekat area tong. Begitu sampai bawah, aku langsung lapor ke Pos Induk.",
-                choiceBText = "Hati-hati di jalan, Pak. Tadi sinyal HT juga mendadak terputus waktu bicara sama Komandan.",
-                choiceBReply = "Biasalah kalau kabut malam turun. Aku duluan turun lewat jalur dekat area tong ya."
-            },
-            new NPCWandererDialogue.DialogueLine
-            {
-                speakerName = "Pak Bayu",
-                speechText = "Aku pamit duluan ke arah jalur turun area tong ya. Jaga pos baik-baik malam ini!",
-                playerThought = "Siap, hati-hati di jalan, Pak Bayu!",
-                hasChoices = false
-            }
-        };
+            return new List<NPCWandererDialogue.DialogueLine>(pakBayuDialogues);
+        }
+        return new List<NPCWandererDialogue.DialogueLine>();
     }
 
     private void RemoveLegacyHT1997Event()
@@ -3646,23 +5258,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 pakBayuCheckCutscene.allowLookAround = false;
                 pakBayuCheckCutscene.showSkipButton = true;
 
-                // Upgrade otomatis dialog longsor Pak Bayu lama ke versi terbaru (mengerang -> hening "...")
-                bool needsLandslideDialogueUpgrade = pakBayuCheckCutscene.steps == null || pakBayuCheckCutscene.steps.Count < 4;
-                if (!needsLandslideDialogueUpgrade)
-                {
-                    bool hasSilentReply = false;
-                    for (int s = 0; s < pakBayuCheckCutscene.steps.Count; s++)
-                    {
-                        var st = pakBayuCheckCutscene.steps[s];
-                        if (st != null && st.hasChoices && st.choiceAReply != null && st.choiceAReply.Contains("\"...\""))
-                        {
-                            hasSilentReply = true;
-                            break;
-                        }
-                    }
-                    if (!hasSilentReply) needsLandslideDialogueUpgrade = true;
-                }
-                if (needsLandslideDialogueUpgrade)
+                // Pertahankan steps yang sudah diedit di Unity Inspector; hanya isi default jika masih kosong
+                if (pakBayuCheckCutscene.steps == null || pakBayuCheckCutscene.steps.Count == 0)
                 {
                     Transform existingLook = rockT != null ? rockT.Find("Target_LookAt_PakBayu") : null;
                     pakBayuCheckCutscene.steps = BuildPakBayuLandslideSteps(existingLook);
@@ -3677,12 +5274,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 partnerShiftNpc.useCutsceneDialogueSystem = true;
                 partnerShiftNpc.triggerDistance = 2.0f;
                 partnerShiftNpc.leaveDistanceToResume = 3.5f;
-                bool needsPartnerDialogueUpgrade = partnerShiftNpc.dialogues == null ||
-                                                   partnerShiftNpc.dialogues.Count == 0 ||
-                                                   partnerShiftNpc.dialogues[0].speakerName != "Pak Bayu" ||
-                                                   (partnerShiftNpc.dialogues[0].speechText != null &&
-                                                    partnerShiftNpc.dialogues[0].speechText.Contains("Nah, akhirnya kamu nyusul juga"));
-                if (needsPartnerDialogueUpgrade)
+                bool partnerHasInspectorDialogues = partnerShiftNpc.dialogues != null && partnerShiftNpc.dialogues.Count > 0;
+                if (!partnerHasInspectorDialogues && pakBayuDialogues != null && pakBayuDialogues.Count > 0)
                 {
                     partnerShiftNpc.dialogues = BuildPakBayuDialogues();
                 }
@@ -3942,22 +5535,28 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     pakBayuHTCutscene.audioSource = pakBayuHTCutscene.gameObject.AddComponent<AudioSource>();
             }
             pakBayuHTCutscene.audioSource.spatialBlend = 0f;
+            pakBayuHTCutscene.audioSource.pitch = 1f;
+            pakBayuHTCutscene.audioSource.mute = false;
+            pakBayuHTCutscene.audioSource.bypassReverbZones = true;
             pakBayuHTCutscene.lockPlayer = lockPlayerDuringPakBayuHT;
             if (pakBayuHTCutscene.steps == null || pakBayuHTCutscene.steps.Count == 0)
             {
                 pakBayuHTCutscene.steps = BuildPakBayuHTSteps();
             }
 
-            AudioClip staticClip = pakBayuHTStaticClip;
+            AudioClip staticClip = pakBayuHTStaticClip != null ? pakBayuHTStaticClip : CreateProceduralRadioStaticClip();
             for (int i = 0; i < pakBayuHTCutscene.steps.Count; i++)
             {
                 var st = pakBayuHTCutscene.steps[i];
-                if (st != null && st.isNpcSpeaker && st.audioClip == null)
+                if (st != null && st.audioClip == null)
                 {
-                    if (staticClip == null) staticClip = CreateProceduralRadioStaticClip();
                     st.audioClip = staticClip;
-                    st.audioVolume = i == 0 ? 0.6f : 0.42f;
+                    st.audioVolume = i == 0 ? 0.85f : (st.isNpcSpeaker ? 0.68f : 0.50f);
                 }
+            }
+            if (pakBayuHTCutscene.choiceSelectAudio == null)
+            {
+                pakBayuHTCutscene.choiceSelectAudio = staticClip;
             }
         }
 
@@ -4948,6 +6547,48 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         return clip;
     }
 
+    /// <summary>
+    /// Menonaktifkan AudioReverbZone preset Psychotic (decay 7.56 detik) yang menempel di Main Camera
+    /// serta pre-warm audio SFX & procedural clip agar tidak pernah telat/delay saat event terpicu.
+    /// </summary>
+    private void FixSceneAudioLatencyAndReverb()
+    {
+        AudioReverbZone[] reverbZones = FindObjectsByType<AudioReverbZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < reverbZones.Length; i++)
+        {
+            AudioReverbZone rz = reverbZones[i];
+            if (rz == null) continue;
+            bool attachedToCamera = playerCamera != null && rz.transform.IsChildOf(playerCamera.transform);
+            if (attachedToCamera || rz.reverbPreset == AudioReverbPreset.Psychotic || rz.reverbPreset == AudioReverbPreset.Dizzy || rz.decayTime > 3.0f)
+            {
+                rz.enabled = false;
+                rz.gameObject.SetActive(false);
+            }
+        }
+
+        if (audioSource != null)
+        {
+            audioSource.pitch = 1f;
+            audioSource.spatialBlend = 0f;
+            audioSource.bypassReverbZones = true;
+        }
+
+        // Preload audio data agar SFX MP3 tidak mengalami delay saat pertama kali diputar
+        AudioClip[] clipsToPreload = { weepingSound, cliffChildScareSfx, partnerScreamSound, partnerGroanSound, thunderSound, rainLoopSound, landslideSound, chainUnlockSound, pakBayuHTStaticClip };
+        for (int i = 0; i < clipsToPreload.Length; i++)
+        {
+            AudioClip c = clipsToPreload[i];
+            if (c != null && c.loadState == AudioDataLoadState.Unloaded)
+            {
+                c.LoadAudioData();
+            }
+        }
+
+        // Pre-generate fallback procedural clips di awal agar tidak bikin lag/telat saat badai atau jurang terpicu
+        if (thunderSound == null) thunderSound = CreateProceduralThunderClip();
+        if (landslideSound == null) landslideSound = CreateProceduralLandslideClip();
+    }
+
     public void EnsureFlashlightOnBox()
     {
         if (flashlightItemObject == null)
@@ -5342,23 +6983,28 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
         }
 
-        // Beri suara kresek HT prosedural (8kHz ringan) di setiap baris transmisi HT & saat membalas pilihan
+        // Beri suara kresek HT (pakBayuHTStaticClip atau kresek prosedural 8kHz) di setiap baris transmisi HT & saat membalas pilihan
         if (openingHTCutscene != null && openingHTCutscene.steps != null)
         {
-            if (openingHTCutscene.audioSource != null) openingHTCutscene.audioSource.spatialBlend = 0f;
-            AudioClip staticClip = null;
+            if (openingHTCutscene.audioSource != null)
+            {
+                openingHTCutscene.audioSource.spatialBlend = 0f;
+                openingHTCutscene.audioSource.pitch = 1f;
+                openingHTCutscene.audioSource.mute = false;
+                openingHTCutscene.audioSource.bypassReverbZones = true;
+            }
+            AudioClip staticClip = pakBayuHTStaticClip != null ? pakBayuHTStaticClip : CreateProceduralRadioStaticClip();
             for (int i = 0; i < openingHTCutscene.steps.Count; i++)
             {
-                if (openingHTCutscene.steps[i] != null && openingHTCutscene.steps[i].isNpcSpeaker && openingHTCutscene.steps[i].audioClip == null)
+                var st = openingHTCutscene.steps[i];
+                if (st != null && st.audioClip == null)
                 {
-                    if (staticClip == null) staticClip = CreateProceduralRadioStaticClip();
-                    openingHTCutscene.steps[i].audioClip = staticClip;
-                    openingHTCutscene.steps[i].audioVolume = (i == 0 || i == 3) ? 0.65f : 0.42f;
+                    st.audioClip = staticClip;
+                    st.audioVolume = (i == 0 || i == 3) ? 0.82f : (st.isNpcSpeaker ? 0.62f : 0.48f);
                 }
             }
             if (openingHTCutscene.choiceSelectAudio == null)
             {
-                if (staticClip == null) staticClip = CreateProceduralRadioStaticClip();
                 openingHTCutscene.choiceSelectAudio = staticClip;
             }
         }
@@ -5401,6 +7047,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         ctrl.restoreCameraAfterCutscene = false;
         ctrl.useFade = false;
         ctrl.defaultTypingSpeed = 0.032f;
+
+        // Pertahankan steps Opening HT yang sudah diedit di Unity Inspector; hanya isi default jika masih kosong
+        if (ctrl.steps != null && ctrl.steps.Count > 0)
+            return;
 
         ctrl.steps = new List<CutsceneStep>
         {
@@ -5764,7 +7414,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void ApplyContinuousFallMotion(float elapsed, float slowMoBlend, Vector3 camOriginalLocalPos, Quaternion baseFallRot)
     {
-        float speedFactor = Mathf.Lerp(1f, Mathf.Clamp(cliffCreditsSlowMoFactor, 0.05f, 1f), slowMoBlend);
+        float speedMult = Mathf.Max(0.5f, cliffFallSpeedMultiplier);
+        float speedFactor = Mathf.Lerp(1f, Mathf.Clamp(cliffCreditsSlowMoFactor, 0.05f, 1f), slowMoBlend) * speedMult;
 
         if (playerTransform != null)
         {
@@ -5837,7 +7488,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         float totalFallElapsed = 0f;
-        float impactDur = Mathf.Max(0.5f, cliffInitialImpactDuration);
+        float speedMult = Mathf.Max(0.5f, cliffFallSpeedMultiplier);
+        float impactDur = Mathf.Max(0.35f, cliffInitialImpactDuration / speedMult);
 
         // Fase A: Benturan awal jatuh kencang sebelum teks credits masuk (kaki & jurang terlihat penuh)
         float phaseAElapsed = 0f;
@@ -6373,19 +8025,28 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             audioSource.PlayOneShot(landslideSound, 1.0f);
         }
 
-        // 3. Kamera menunduk ke bawah jurang secara lebih lambat dan menegangkan (1.6 detik)
+        // 3. Kamera menunduk cepat melihat jurang sesaat setelah jumpscare (default 0.50 detik) sambil tanah mulai amblas
         if (playerCamera != null)
         {
             initialCameraRotation = playerCamera.transform.localRotation;
             Quaternion targetLookDown = Quaternion.Euler(lookDownAngle, initialCameraRotation.eulerAngles.y, 0f);
 
             float lookElapsed = 0f;
-            float slowLookDuration = 1.6f;
-            while (lookElapsed < slowLookDuration)
+            float quickLookDuration = Mathf.Clamp(cliffLookDownDuration, 0.15f, 2.0f);
+            float speedMult = Mathf.Max(0.5f, cliffFallSpeedMultiplier);
+            while (lookElapsed < quickLookDuration)
             {
                 lookElapsed += Time.deltaTime;
-                float t = Mathf.SmoothStep(0f, 1f, lookElapsed / slowLookDuration);
+                float t = Mathf.SmoothStep(0f, 1f, lookElapsed / quickLookDuration);
                 playerCamera.transform.localRotation = Quaternion.Slerp(initialCameraRotation, targetLookDown, t);
+
+                // Mulai meluncur sedikit di paruh akhir menunduk agar transisi ke jatuh terasa langsung & mendadak
+                if (t > 0.55f && playerTransform != null)
+                {
+                    float slip = (t - 0.55f) / 0.45f;
+                    playerTransform.position += (Vector3.down * (cliffFallSpeed * 0.45f * slip * speedMult) +
+                                                 playerTransform.forward * (cliffFallForwardSpeed * 0.45f * slip * speedMult)) * Time.deltaTime;
+                }
                 yield return null;
             }
         }
@@ -6406,8 +8067,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
         else
         {
-            // Mode klasik: jatuh ~4.8 detik lalu blackout
-            float fallDuration = 4.8f;
+            // Mode klasik: jatuh lebih cepat (~2.6 detik) lalu blackout
+            float speedMult = Mathf.Max(0.5f, cliffFallSpeedMultiplier);
+            float fallDuration = Mathf.Max(1.6f, 4.4f / speedMult);
+            float fadeStart = fallDuration * 0.55f;
+            float fadeLen = Mathf.Max(0.4f, fallDuration - fadeStart);
             float fallElapsed = 0f;
 
             while (fallElapsed < fallDuration)
@@ -6417,7 +8081,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
                 if (playerTransform != null)
                 {
-                    playerTransform.position += (Vector3.down * cliffFallSpeed + playerTransform.forward * cliffFallForwardSpeed) * Time.deltaTime;
+                    playerTransform.position += (Vector3.down * (cliffFallSpeed * speedMult) + playerTransform.forward * (cliffFallForwardSpeed * speedMult)) * Time.deltaTime;
                 }
 
                 if (playerCamera != null)
@@ -6438,10 +8102,10 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     playerCamera.transform.localPosition = camOriginalLocalPos + new Vector3(jitterX, jitterY, jitterZ);
                 }
 
-                if (fallElapsed >= 3.0f && fadeBlackPanel != null)
+                if (fallElapsed >= fadeStart && fadeBlackPanel != null)
                 {
                     if (!fadeBlackPanel.gameObject.activeSelf) fadeBlackPanel.gameObject.SetActive(true);
-                    fadeBlackPanel.alpha = Mathf.Clamp01((fallElapsed - 3.0f) / 1.8f);
+                    fadeBlackPanel.alpha = Mathf.Clamp01((fallElapsed - fadeStart) / fadeLen);
                 }
 
                 yield return null;
@@ -6495,6 +8159,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         // 6. Ganti Terrain & Suasana ke Siang Hari Desa saat layar masih gelap gulita
         SetZoneActive(false); // Nonaktifkan Hutan total, aktifkan Desa & props desa
+        RemoveFlashlightAfterCliffFall(); // Senter ikut hilang/rusak saat jatuh dari tebing
+        currentStoryStep = KarthuliaStoryStep.Step2_Desa_BertemuPetani;
 
         if (villageSpawnPoint == null)
         {
@@ -6574,7 +8240,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         // --- KEDIPAN 2: Mata membuka lebih lebar, ruangan kamar rumah warga mulai terlihat jelas ---
         yield return StartCoroutine(FadeBlack(0.92f, 0.22f, 1.5f));
-        ShowMonologue("Kepalaku sakit sekali... Ini di dalam rumah warga...?");
+        ShowMonologue(monologueWakeUpHouse);
         yield return StartCoroutine(FadeBlack(0.22f, 0.50f, 0.6f)); // Flutter kedip cepat
         yield return new WaitForSeconds(0.3f);
 
@@ -6585,7 +8251,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         // Bersihkan monolog manual ("Kepalaku sakit sekali...") agar teks berikutnya otomatis hilang setelah beberapa detik
         HideMonologue();
-        ShowMonologueAuto("Seseorang pasti telah menolongku dari jurang itu... Aku harus mencari tahu.", 4.5f);
+        ShowMonologueAuto(monologueWakeUpSaved, 4.5f);
 
         // 9. Buka kontrol kembali secara lembut & tampilkan objektif baru
         SetPlayerMovementActive(true);
