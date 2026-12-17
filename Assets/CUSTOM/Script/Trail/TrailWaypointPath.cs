@@ -357,23 +357,32 @@ public class TrailWaypointPath : MonoBehaviour
                 float sideGroundY = snapToTerrain ? GetGroundY(midPos) : midPos.y;
                 float pathGroundY = snapToTerrain ? GetGroundY(centerPos) : centerPos.y;
                 float heightDiff = Mathf.Max(0f, sideGroundY - pathGroundY);
+                float minGroundY = Mathf.Min(sideGroundY, pathGroundY);
+                float maxGroundY = Mathf.Max(sideGroundY, pathGroundY);
+                // Tutup penuh dari 1.5m di bawah tanah terendah sampai wallColliderHeight di atas tanah tertinggi (anti tembus atas/bawah di jurang!)
+                float sealedBottomY = minGroundY - 1.5f;
+                float sealedTopY = maxGroundY + Mathf.Max(3.2f, wallColliderHeight);
+                float sealedHeight = Mathf.Max(4.0f, sealedTopY - sealedBottomY);
+                float sealedCenterWorldY = (sealedBottomY + sealedTopY) * 0.5f;
+                // Overlap 0.75m & ketebalan minimal 0.85m agar rapat 100% tanpa celah di tikungan tajam
+                float safeThickness = Mathf.Max(0.85f, colliderThickness);
+                float sealedWorldLength = actualStep + 0.75f;
 
                 bool isHighGround = autoHideFenceOnHighGround && (heightDiff >= highGroundThreshold);
 
                 if (isHighGround)
                 {
                     // Bersinggungan dengan bukit tinggi (>= threshold):
-                    // HILANGKAN object visual pagar, HANYA pasang BoxCollider tinggi (Invisible Wall)!
+                    // HILANGKAN object visual pagar, HANYA pasang BoxCollider tinggi & rapat (Invisible Wall)!
                     GameObject wallInstance = new GameObject($"{prefix}_Tebing_Collider_{segIndex}");
                     wallInstance.transform.SetParent(container, false);
-                    wallInstance.transform.position = new Vector3(midPos.x, pathGroundY, midPos.z);
+                    wallInstance.transform.position = new Vector3(midPos.x, sealedCenterWorldY, midPos.z);
                     wallInstance.transform.rotation = rot;
 
                     BoxCollider wbc = wallInstance.AddComponent<BoxCollider>();
                     wbc.isTrigger = false;
-                    float effectiveHeight = wallColliderHeight + heightDiff;
-                    wbc.size = new Vector3(colliderThickness, effectiveHeight, actualStep + 0.20f);
-                    wbc.center = new Vector3(0f, effectiveHeight * 0.5f, 0f);
+                    wbc.size = new Vector3(safeThickness, sealedHeight, sealedWorldLength);
+                    wbc.center = Vector3.zero;
 
                     segIndex++;
                     continue;
@@ -412,12 +421,16 @@ public class TrailWaypointPath : MonoBehaviour
                 scale.z = actualStep / unitLength;
                 fenceInstance.transform.localScale = scale;
 
-                // BoxCollider pada pagar di tanah datar
+                // BoxCollider rapat & tinggi pada pagar — kompensasi localScale agar tidak menyusut & tidak ada celah antar segmen / jurang!
+                float invScaleX = Mathf.Abs(scale.x) > 0.001f ? 1f / Mathf.Abs(scale.x) : 1f;
+                float invScaleY = Mathf.Abs(scale.y) > 0.001f ? 1f / Mathf.Abs(scale.y) : 1f;
+                float invScaleZ = Mathf.Abs(scale.z) > 0.001f ? 1f / Mathf.Abs(scale.z) : 1f;
+
                 BoxCollider fbc = fenceInstance.GetComponent<BoxCollider>();
                 if (fbc == null) fbc = fenceInstance.AddComponent<BoxCollider>();
                 fbc.isTrigger = false;
-                fbc.size = new Vector3(colliderThickness, 1.2f, actualStep + 0.20f);
-                fbc.center = new Vector3(0f, 0.55f - fenceHeightOffset, 0f);
+                fbc.size = new Vector3(safeThickness * invScaleX, sealedHeight * invScaleY, sealedWorldLength * invScaleZ);
+                fbc.center = new Vector3(0f, (sealedCenterWorldY - midPos.y) * invScaleY, 0f);
 
                 segIndex++;
             }

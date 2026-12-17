@@ -27,6 +27,7 @@ public enum KarthuliaStoryStep
 {
     Auto_SesuaiPosisiPlayer = 0,
     Step1_Hutan_Prolog = 1,
+    Step1B_Hutan_BukaPagarRantai = 7,
     Step2_Desa_BertemuPetani = 2,
     Step3_Desa_RumahKepalaDesa_Siang = 3,
     Step4_Desa_Malam_DialogKepalaDesa = 4,
@@ -61,6 +62,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     [Tooltip("Objek Gunting Rantai (otomatis dicari berdasarkan nama 'Item_Cutter_Kemah')")]
     public GameObject cutterItemObject;
+
+    [Tooltip("Sembunyikan Gunting Rantai di awal permainan dan baru munculkan otomatis saat event longsor Pak Bayu terpicu")]
+    public bool hideCutterUntilLandslide = true;
 
     [Tooltip("Aktifkan Opening HT otomatis setelah cutscene teks bawaan selesai")]
     public bool enableOpeningHTCutscene = true;
@@ -1642,6 +1646,16 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         FixSceneAudioLatencyAndReverb();
         EnsureHandLanternFoliageFillLight();
 
+        // Sembunyikan Gunting Rantai sejak awal Play Mode jika hideCutterUntilLandslide aktif (baru muncul saat longsor Pak Bayu terpicu)
+        if (cutterItemObject == null)
+        {
+            cutterItemObject = FindGameObjectIncludingInactive("Item_Cutter_Kemah");
+        }
+        if (hideCutterUntilLandslide && cutterItemObject != null)
+        {
+            cutterItemObject.SetActive(false);
+        }
+
         KarthuliaStoryStep effectiveStep = startStoryStep;
 #if !UNITY_EDITOR
         if (!allowStepOverrideInBuild && effectiveStep != KarthuliaStoryStep.Auto_SesuaiPosisiPlayer)
@@ -1731,10 +1745,74 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             yield break;
         }
 
-        // Untuk Step 2 ke atas: lewati StartCutscenePrint awal agar langsung bisa main/test di step tujuan
+        // Untuk Step 1B ke atas: lewati StartCutscenePrint awal agar langsung bisa main/test di step tujuan
         if (autoSkipOpeningPrintOnLaterSteps)
         {
             SkipOpeningCutsceneForCheckpoint();
+        }
+
+        if (step == KarthuliaStoryStep.Step1B_Hutan_BukaPagarRantai)
+        {
+            SetZoneActive(true);
+
+            // Sembunyikan Ghost girl agar jumpscare bibir jurang tetap berjalan normal saat Player sampai di tebing
+            if (enableCliffChildGhostScare && !hasTriggeredCliff)
+            {
+                GameObject initialGhostGirl = FindGameObjectIncludingInactive("Ghost girl");
+                if (initialGhostGirl != null) initialGhostGirl.SetActive(false);
+            }
+
+            // Tandai event hutan sebelum pagar besi sudah selesai (sudah dapat senter, sudah longsor Pak Bayu, sudah dapat gunting cutter)
+            hasPickedUpFlashlight = true;
+            hasTriggeredPakBayuAppearance = true;
+            hasPakBayuSpawned = true;
+            hasTriggeredPartnerLandslide = true;
+
+            if (pakBayuAppearanceTrigger != null) pakBayuAppearanceTrigger.gameObject.SetActive(false);
+            if (partnerShiftNpc != null) partnerShiftNpc.gameObject.SetActive(false);
+            if (landslideBlockerObject != null) landslideBlockerObject.SetActive(true);
+
+            // Berikan Senter (ID 6) & aktifkan lampu tangan + fill light semak
+            if (flashlightItemObject != null) flashlightItemObject.SetActive(false);
+            ActivateHandLanternFromInventory(addToInventory: true);
+
+            // Berikan Gunting Cutter (ID 4) ke Inventory & sembunyikan pickup di tanah
+            if (cutterItemObject == null) cutterItemObject = FindGameObjectIncludingInactive("Item_Cutter_Kemah");
+            if (cutterItemObject != null)
+            {
+                GrantStoryItemToInventory(cutterItemObject);
+            }
+            else if (GameControll.Instance != null && GameControll.Instance.inventory != null)
+            {
+                GameControll.Instance.inventory.AddItem(4, 1);
+            }
+
+            // Cari pagar besi / gembok rantai (InteractObject dengan m_itemToInteractId == 4) & teleport Player tepat di depannya
+            InteractObject gateLock = null;
+            InteractObject[] allInteractables = FindObjectsByType<InteractObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allInteractables.Length; i++)
+            {
+                if (allInteractables[i] != null && allInteractables[i].m_itemToInteractId == 4)
+                {
+                    gateLock = allInteractables[i];
+                    break;
+                }
+            }
+
+            if (gateLock != null)
+            {
+                Vector3 gatePos = gateLock.transform.position;
+                Vector3 campRef = campfireObject != null ? campfireObject.transform.position : new Vector3(56.31f, gatePos.y, 8.75f);
+                Vector3 toCamp = campRef - gatePos;
+                toCamp.y = 0f;
+                if (toCamp.sqrMagnitude < 0.01f) toCamp = -gateLock.transform.forward;
+                Vector3 spawnPos = gatePos + toCamp.normalized * 2.6f;
+                TeleportPlayerSafely(spawnPos, gatePos, terrainHutan);
+            }
+
+            SetPlayerMovementActive(true);
+            ShowObjective("[!] " + missionObjectiveCutGate);
+            yield break;
         }
 
         // Prasyarat umum semua step di Desa: sudah melewati prolog hutan & senter ikut hilang saat jatuh dari tebing
@@ -6483,10 +6561,18 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             if (landslideSound != null) audioSource.PlayOneShot(landslideSound, 1.0f);
         }
 
-        // Aktifkan gundukan longsor (beserta Trigger_Cek_PakBayu_Longsor) & sembunyikan Pak Bayu yang tertimbun
+        // Aktifkan gundukan longsor (beserta Trigger_Cek_PakBayu_Longsor), munculkan Gunting Rantai, & sembunyikan Pak Bayu yang tertimbun
         if (landslideBlockerObject != null)
         {
             landslideBlockerObject.SetActive(true);
+        }
+        if (cutterItemObject == null)
+        {
+            cutterItemObject = FindGameObjectIncludingInactive("Item_Cutter_Kemah");
+        }
+        if (cutterItemObject != null)
+        {
+            cutterItemObject.SetActive(true);
         }
         if (npcT != null)
         {
@@ -6604,47 +6690,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             flLight.gameObject.SetActive(false);
         }
 
-        Transform flTransform = flashlightItemObject.transform;
-        GameObject existingBox = GameObject.Find("Box_Senter_PosBlok2");
-
-        // Hitung tinggi permukaan tanah di posisi senter
-        Vector3 flPos = flTransform.position;
-        Terrain activeT = terrainHutan != null ? terrainHutan.GetComponent<Terrain>() : Terrain.activeTerrain;
-        float groundY = activeT != null
-            ? activeT.SampleHeight(flPos) + activeT.transform.position.y
-            : flPos.y;
-
-        // Jika belum ada box atau senter masih terlalu rendah di lantai (< 0.45m di atas tanah), pasang box dan taruh senter di atasnya
-        if (existingBox == null)
-        {
-            existingBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            existingBox.name = "Box_Senter_PosBlok2";
-            existingBox.transform.SetParent(flTransform.parent != null ? flTransform.parent : transform, true);
-
-            float boxHeight = 0.78f;
-            existingBox.transform.localScale = new Vector3(0.72f, boxHeight, 0.72f);
-            existingBox.transform.position = new Vector3(flPos.x, groundY + (boxHeight * 0.5f), flPos.z);
-
-            Renderer boxRend = existingBox.GetComponent<Renderer>();
-            if (boxRend != null)
-            {
-                Shader sh = Shader.Find("Standard") ?? Shader.Find("Legacy Shaders/Diffuse");
-                Material mat = new Material(sh);
-                mat.color = new Color(0.32f, 0.22f, 0.14f, 1f);
-                boxRend.sharedMaterial = mat;
-                boxRend.shadowCastingMode = ShadowCastingMode.Off;
-                boxRend.receiveShadows = false;
-            }
-        }
-
-        if (existingBox != null)
-        {
-            float boxTopY = existingBox.transform.position.y + (existingBox.transform.localScale.y * 0.5f);
-            if (flPos.y < boxTopY - 0.02f)
-            {
-                flTransform.position = new Vector3(existingBox.transform.position.x, boxTopY + 0.08f, existingBox.transform.position.z);
-            }
-        }
+        // Pertahankan posisi & rotasi Flashlight Item 100% sesuai yang diatur USER di Scene View (jangan dipindahkan paksa ke atas Box_Senter_PosBlok2!)
     }
 
     public void MoveKuntiMerangkakToVillage()

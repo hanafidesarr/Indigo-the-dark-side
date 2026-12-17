@@ -32,6 +32,9 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
     private const string PlaceCigaretteOnCampfireBoxPrefKey = "NSN_Karthulia_PlaceCigaretteOnCampfireBox_v1";
     private const string PlaceArmyBackpackInTentPrefKey = "NSN_Karthulia_PlaceArmyBackpackInTent_v1";
     private const string FixBush01ShaderPrefKey = "NSN_Karthulia_FixBush01FoliageShader_v2";
+    private const string SetupForestSignsPrefKey = "NSN_Karthulia_SetupForestDirectionAndWarningSigns_v1";
+    private const string FixCutterMeshPrefKey = "NSN_Karthulia_FixCutterKemahMesh_v1";
+    private const string FixJalur3CollidersPrefKey = "NSN_Karthulia_FixJalurWaypointHutan3Colliders_v1";
 
     // Key ID 8 sudah terdaftar di ItemsDatabase scene Karthulia ("Key Secret Home" + icon kunci)
     private const int MysteriousRoomKeyId = 8;
@@ -126,8 +129,11 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
         bool needPlaceCigarette = !EditorPrefs.GetBool(PlaceCigaretteOnCampfireBoxPrefKey, false);
         bool needPlaceBackpack = !EditorPrefs.GetBool(PlaceArmyBackpackInTentPrefKey, false);
         bool needFixBush01Shader = !EditorPrefs.GetBool(FixBush01ShaderPrefKey, false);
+        bool needSetupForestSigns = !EditorPrefs.GetBool(SetupForestSignsPrefKey, false);
+        bool needFixCutterMesh = !EditorPrefs.GetBool(FixCutterMeshPrefKey, false);
+        bool needFixJalur3Colliders = !EditorPrefs.GetBool(FixJalur3CollidersPrefKey, false);
 
-        if (!needRegularDoors && kepalaDesaTr == null && !needMovePlayer && !needSyncDialogues && !needSyncEditorStory && !needSyncPostMonologue && !needEnableTyping && !needSyncHeadStoryV2 && !needCreateDinnerPrint && !needSetupLanternHT && !needVillageNightLamps && !needMovePlayerForest && !needFixAudioReverb && !needPlaceCigarette && !needPlaceBackpack && !needFixBush01Shader)
+        if (!needRegularDoors && kepalaDesaTr == null && !needMovePlayer && !needSyncDialogues && !needSyncEditorStory && !needSyncPostMonologue && !needEnableTyping && !needSyncHeadStoryV2 && !needCreateDinnerPrint && !needSetupLanternHT && !needVillageNightLamps && !needMovePlayerForest && !needFixAudioReverb && !needPlaceCigarette && !needPlaceBackpack && !needFixBush01Shader && !needSetupForestSigns && !needFixCutterMesh && !needFixJalur3Colliders)
             return;
 
         bool modified = false;
@@ -277,6 +283,27 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
         if (needFixBush01Shader && TryFixDetailBush01MaterialShader())
         {
             EditorPrefs.SetBool(FixBush01ShaderPrefKey, true);
+        }
+
+        // 17. One-shot: Tambahkan papan & teks terlokalisasi pada 'Tanda petunjuk' & 'Papan_Peringatan_Dilarang_Masuk'
+        if (needSetupForestSigns && TrySetupForestDirectionAndWarningSigns(allTransforms))
+        {
+            EditorPrefs.SetBool(SetupForestSignsPrefKey, true);
+            modified = true;
+        }
+
+        // 18. One-shot: Perbaiki missing mesh pada Item_Cutter_Kemah memakai mesh & material dari Cutter.prefab
+        if (needFixCutterMesh && TryFixCutterKemahMesh(allTransforms))
+        {
+            EditorPrefs.SetBool(FixCutterMeshPrefKey, true);
+            modified = true;
+        }
+
+        // 19. One-shot: Bangun ulang & rapatkan semua collider pada 'Jalur_Waypoint_Hutan 3*' agar player tidak bisa jatuh/tembus
+        if (needFixJalur3Colliders && TryRebuildJalurWaypointHutan3Colliders())
+        {
+            EditorPrefs.SetBool(FixJalur3CollidersPrefKey, true);
+            modified = true;
         }
 
         if (modified)
@@ -1298,6 +1325,319 @@ public static class KarthuliaDesaGrassAndTreesAutoSetup
             Debug.Log(LogPrefix + $"Shader {updated} material semak (M_Detail_Bush01..05 & Semak) berhasil diganti ke 'Custom/Karthulia Foliage Cutout'!");
         }
         return updated > 0;
+    }
+
+    private static bool TrySetupForestDirectionAndWarningSigns(Transform[] allTransforms)
+    {
+        Transform tandaPetunjukTr = null;
+        Transform papanDilarangTr = null;
+        Transform tentTr = null;
+
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform tr = allTransforms[i];
+            if (tr == null) continue;
+
+            if (string.Equals(tr.name.Trim(), "Tanda petunjuk", System.StringComparison.OrdinalIgnoreCase))
+                tandaPetunjukTr = tr;
+            else if (string.Equals(tr.name.Trim(), "Papan_Peringatan_Dilarang_Masuk", System.StringComparison.OrdinalIgnoreCase))
+                papanDilarangTr = tr;
+            else if (tr.position.x < 250f && tr.name.IndexOf("tenda", System.StringComparison.OrdinalIgnoreCase) >= 0 && !tr.name.Contains("Cutscene"))
+                tentTr = tr;
+        }
+
+        if (tandaPetunjukTr == null && papanDilarangTr == null)
+        {
+            // Tunggu sampai object ditemukan di scene yang sedang terbuka
+            return false;
+        }
+
+        Material matPlank = AssetDatabase.LoadAssetAtPath<Material>(MatPlankPath);
+        Material matPost = AssetDatabase.LoadAssetAtPath<Material>(MatFramePath);
+        Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (uiFont == null) uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+        // 1. Setup 'Tanda petunjuk':
+        //    Dari arah tenda: KIRI = Jalan Keluar, KANAN = Dilarang Masuk
+        if (tandaPetunjukTr != null && tandaPetunjukTr.Find("Papan_Petunjuk_Arah") == null)
+        {
+            Vector3 tentPos = tentTr != null ? tentTr.position : new Vector3(61.54f, 4.02f, 12.33f);
+            Vector3 fromTentToSign = tandaPetunjukTr.position - tentPos;
+            fromTentToSign.y = 0f;
+            if (fromTentToSign.sqrMagnitude < 0.01f) fromTentToSign = Vector3.forward;
+
+            // Tentukan tinggi tiang/objek yang sudah ada pada Tanda petunjuk
+            Renderer[] existingRends = tandaPetunjukTr.GetComponentsInChildren<Renderer>(true);
+            float baseTopY = tandaPetunjukTr.position.y + 1.85f;
+            if (existingRends.Length > 0)
+            {
+                Bounds b = existingRends[0].bounds;
+                for (int i = 1; i < existingRends.Length; i++) b.Encapsulate(existingRends[i].bounds);
+                baseTopY = Mathf.Max(tandaPetunjukTr.position.y + 1.25f, b.max.y);
+            }
+
+            GameObject signRoot = new GameObject("Papan_Petunjuk_Arah");
+            Undo.RegisterCreatedObjectUndo(signRoot, "Create Papan_Petunjuk_Arah");
+            signRoot.transform.SetParent(tandaPetunjukTr, false);
+            signRoot.transform.position = new Vector3(tandaPetunjukTr.position.x, baseTopY - 0.35f, tandaPetunjukTr.position.z);
+            // Forward = arah dari tenda -> papan, sehingga dari pandangan Player di tenda:
+            //   local -X = KIRI, local +X = KANAN, dan Canvas menghadap -Z menghadap langsung ke Player!
+            signRoot.transform.rotation = Quaternion.LookRotation(fromTentToSign.normalized, Vector3.up);
+
+            // Jika Tanda petunjuk masih kosong tanpa mesh tiang, buatkan tiang kayu
+            if (existingRends.Length == 0)
+            {
+                CreateBox("Tiang_Petunjuk_Kayu", signRoot.transform,
+                    new Vector3(0f, -0.75f, 0f), new Vector3(0.14f, 2.2f, 0.14f), matPost, withCollider: true);
+            }
+
+            // Papan Atas (KIRI dari tenda: JALAN KELUAR)
+            GameObject leftBoard = CreateBox("Papan_Kiri_JalanKeluar", signRoot.transform,
+                new Vector3(-0.22f, 0.24f, -0.09f), new Vector3(1.18f, 0.28f, 0.05f), matPlank, withCollider: false);
+            CreateLocalizedSignCanvas(
+                parent: leftBoard.transform,
+                canvasName: "Canvas_Teks_JalanKeluar",
+                localPos: new Vector3(0f, 0f, -0.56f),
+                localRot: Quaternion.identity,
+                canvasWidthMeters: 1.12f,
+                canvasHeightMeters: 0.24f,
+                textId: "← JALAN KELUAR",
+                textEn: "← EXIT ROAD",
+                textJa: "← 出口の道",
+                textColor: new Color(0.98f, 0.95f, 0.84f, 1f),
+                fontSize: 42,
+                font: uiFont);
+
+            // Papan Bawah (KANAN dari tenda: DILARANG MASUK)
+            GameObject rightBoard = CreateBox("Papan_Kanan_DilarangMasuk", signRoot.transform,
+                new Vector3(0.22f, -0.14f, -0.09f), new Vector3(1.26f, 0.28f, 0.05f), matPlank, withCollider: false);
+            CreateLocalizedSignCanvas(
+                parent: rightBoard.transform,
+                canvasName: "Canvas_Teks_DilarangMasuk",
+                localPos: new Vector3(0f, 0f, -0.56f),
+                localRot: Quaternion.identity,
+                canvasWidthMeters: 1.20f,
+                canvasHeightMeters: 0.24f,
+                textId: "DILARANG MASUK →",
+                textEn: "DO NOT ENTER →",
+                textJa: "立入禁止 →",
+                textColor: new Color(1.0f, 0.34f, 0.28f, 1f),
+                fontSize: 40,
+                font: uiFont);
+
+            EditorUtility.SetDirty(tandaPetunjukTr.gameObject);
+            Debug.Log(LogPrefix + "Papan petunjuk terlokalisasi (Kiri: Jalan Keluar, Kanan: Dilarang Masuk) berhasil ditambahkan ke 'Tanda petunjuk'!");
+        }
+
+        // 2. Setup 'Papan_Peringatan_Dilarang_Masuk':
+        //    Tambahkan teks 'DILARANG MASUK' (ID/EN/JA) di permukaan depan & belakang papan
+        if (papanDilarangTr != null && papanDilarangTr.Find("Teks_Papan_Dilarang_Masuk") == null)
+        {
+            Renderer[] rends = papanDilarangTr.GetComponentsInChildren<Renderer>(true);
+            float boardWidth = 1.25f;
+            float boardHeight = 0.55f;
+            float halfThickness = 0.06f;
+            Vector3 boardCenterWorld = papanDilarangTr.position + Vector3.up * 1.45f;
+
+            // Cari child renderer terlebar (bagian papan kayunya, bukan tiang)
+            Renderer bestBoard = null;
+            float bestWidth = 0f;
+            for (int i = 0; i < rends.Length; i++)
+            {
+                if (rends[i] == null) continue;
+                Vector3 sz = rends[i].bounds.size;
+                float horiz = Mathf.Max(sz.x, sz.z);
+                if (horiz > bestWidth)
+                {
+                    bestWidth = horiz;
+                    bestBoard = rends[i];
+                }
+            }
+
+            if (bestBoard != null)
+            {
+                Bounds bb = bestBoard.bounds;
+                boardCenterWorld = bb.center;
+                boardWidth = Mathf.Clamp(Mathf.Max(bb.size.x, bb.size.z) * 0.92f, 0.7f, 2.2f);
+                boardHeight = Mathf.Clamp(bb.size.y * 0.82f, 0.28f, 1.0f);
+                halfThickness = Mathf.Clamp(Mathf.Min(bb.size.x, bb.size.z) * 0.5f, 0.03f, 0.15f);
+            }
+
+            GameObject textHolder = new GameObject("Teks_Papan_Dilarang_Masuk");
+            Undo.RegisterCreatedObjectUndo(textHolder, "Create Teks_Papan_Dilarang_Masuk");
+            textHolder.transform.SetParent(papanDilarangTr, false);
+            textHolder.transform.position = boardCenterWorld;
+            textHolder.transform.rotation = papanDilarangTr.rotation;
+
+            // Depan papan (-Z)
+            CreateLocalizedSignCanvas(
+                parent: textHolder.transform,
+                canvasName: "Canvas_DilarangMasuk_Depan",
+                localPos: new Vector3(0f, 0f, -(halfThickness + 0.025f)),
+                localRot: Quaternion.identity,
+                canvasWidthMeters: boardWidth,
+                canvasHeightMeters: boardHeight,
+                textId: "DILARANG MASUK",
+                textEn: "DO NOT ENTER",
+                textJa: "立入禁止",
+                textColor: new Color(1.0f, 0.28f, 0.24f, 1f),
+                fontSize: 52,
+                font: uiFont);
+
+            // Belakang papan (+Z) agar tetap terbaca dari sisi sebaliknya
+            CreateLocalizedSignCanvas(
+                parent: textHolder.transform,
+                canvasName: "Canvas_DilarangMasuk_Belakang",
+                localPos: new Vector3(0f, 0f, halfThickness + 0.025f),
+                localRot: Quaternion.Euler(0f, 180f, 0f),
+                canvasWidthMeters: boardWidth,
+                canvasHeightMeters: boardHeight,
+                textId: "DILARANG MASUK",
+                textEn: "DO NOT ENTER",
+                textJa: "立入禁止",
+                textColor: new Color(1.0f, 0.28f, 0.24f, 1f),
+                fontSize: 52,
+                font: uiFont);
+
+            EditorUtility.SetDirty(papanDilarangTr.gameObject);
+            Debug.Log(LogPrefix + "Teks terlokalisasi 'DILARANG MASUK' (ID/EN/JA) berhasil ditambahkan ke 'Papan_Peringatan_Dilarang_Masuk'!");
+        }
+
+        return true;
+    }
+
+    private static void CreateLocalizedSignCanvas(
+        Transform parent,
+        string canvasName,
+        Vector3 localPos,
+        Quaternion localRot,
+        float canvasWidthMeters,
+        float canvasHeightMeters,
+        string textId,
+        string textEn,
+        string textJa,
+        Color textColor,
+        int fontSize,
+        Font font)
+    {
+        GameObject canvasObj = new GameObject(canvasName);
+        canvasObj.transform.SetParent(parent, false);
+        canvasObj.transform.localPosition = localPos;
+        canvasObj.transform.localRotation = localRot;
+
+        // Kompensasi non-uniform scale dari parent (misal CreateBox Cube) agar teks tidak melar/gepeng
+        Vector3 pScale = parent.lossyScale;
+        float invX = Mathf.Abs(pScale.x) > 0.0001f ? 1f / pScale.x : 1f;
+        float invY = Mathf.Abs(pScale.y) > 0.0001f ? 1f / pScale.y : 1f;
+        float invZ = Mathf.Abs(pScale.z) > 0.0001f ? 1f / pScale.z : 1f;
+
+        const float pixelsPerMeter = 400f;
+        canvasObj.transform.localScale = new Vector3(invX / pixelsPerMeter, invY / pixelsPerMeter, invZ / pixelsPerMeter);
+
+        Canvas c = canvasObj.AddComponent<Canvas>();
+        c.renderMode = RenderMode.WorldSpace;
+
+        RectTransform cRt = canvasObj.GetComponent<RectTransform>();
+        cRt.sizeDelta = new Vector2(canvasWidthMeters * pixelsPerMeter, canvasHeightMeters * pixelsPerMeter);
+
+        GameObject textObj = new GameObject("Text_Sign");
+        textObj.transform.SetParent(canvasObj.transform, false);
+        RectTransform tRt = textObj.AddComponent<RectTransform>();
+        tRt.anchorMin = Vector2.zero;
+        tRt.anchorMax = Vector2.one;
+        tRt.offsetMin = new Vector2(10f, 4f);
+        tRt.offsetMax = new Vector2(-10f, -4f);
+
+        UnityEngine.UI.Text txt = textObj.AddComponent<UnityEngine.UI.Text>();
+        txt.text = textId;
+        txt.font = font;
+        txt.fontSize = fontSize;
+        txt.fontStyle = FontStyle.Bold;
+        txt.alignment = TextAnchor.MiddleCenter;
+        txt.color = textColor;
+        txt.resizeTextForBestFit = true;
+        txt.resizeTextMinSize = 18;
+        txt.resizeTextMaxSize = fontSize;
+        txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        txt.verticalOverflow = VerticalWrapMode.Overflow;
+
+        UnityEngine.UI.Outline outline = textObj.AddComponent<UnityEngine.UI.Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.92f);
+        outline.effectDistance = new Vector2(2.5f, -2.5f);
+
+        LocalizedWorldSignText loc = textObj.AddComponent<LocalizedWorldSignText>();
+        loc.textIndonesian = textId;
+        loc.textEnglish = textEn;
+        loc.textJapanese = textJa;
+        loc.RefreshText();
+    }
+
+    private static bool TryFixCutterKemahMesh(Transform[] allTransforms)
+    {
+        GameObject cutterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/HorrorEyes/HE Project/Prefabs/Items/Cutter.prefab");
+        if (cutterPrefab == null) return false;
+
+        MeshFilter srcMf = cutterPrefab.GetComponentInChildren<MeshFilter>(true);
+        MeshRenderer srcMr = cutterPrefab.GetComponentInChildren<MeshRenderer>(true);
+        if (srcMf == null || srcMf.sharedMesh == null) return false;
+
+        Transform cutterTr = null;
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            if (allTransforms[i] != null && allTransforms[i].name == "Item_Cutter_Kemah")
+            {
+                cutterTr = allTransforms[i];
+                break;
+            }
+        }
+        if (cutterTr == null) return false;
+
+        MeshFilter dstMf = cutterTr.GetComponent<MeshFilter>();
+        if (dstMf == null) dstMf = cutterTr.gameObject.AddComponent<MeshFilter>();
+        Undo.RecordObject(dstMf, "Fix Item_Cutter_Kemah Mesh");
+        dstMf.sharedMesh = srcMf.sharedMesh;
+        EditorUtility.SetDirty(dstMf);
+
+        MeshRenderer dstMr = cutterTr.GetComponent<MeshRenderer>();
+        if (dstMr == null) dstMr = cutterTr.gameObject.AddComponent<MeshRenderer>();
+        if (srcMr != null && srcMr.sharedMaterials != null && srcMr.sharedMaterials.Length > 0)
+        {
+            Undo.RecordObject(dstMr, "Fix Item_Cutter_Kemah Material");
+            dstMr.sharedMaterials = srcMr.sharedMaterials;
+            dstMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            dstMr.receiveShadows = false;
+            EditorUtility.SetDirty(dstMr);
+        }
+
+        Debug.Log(LogPrefix + "Missing mesh & material pada 'Item_Cutter_Kemah' berhasil diperbaiki menggunakan 'Cutter.prefab'!");
+        return true;
+    }
+
+    private static bool TryRebuildJalurWaypointHutan3Colliders()
+    {
+        TrailWaypointPath[] paths = Object.FindObjectsByType<TrailWaypointPath>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        int rebuilt = 0;
+        for (int i = 0; i < paths.Length; i++)
+        {
+            TrailWaypointPath p = paths[i];
+            if (p == null) continue;
+            if (p.name.IndexOf("Jalur_Waypoint_Hutan 3", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Undo.RecordObject(p, "Seal Jalur_Waypoint_Hutan 3 Colliders");
+                if (p.colliderThickness < 0.85f) p.colliderThickness = 0.85f;
+                if (p.wallColliderHeight < 4.0f) p.wallColliderHeight = 4.0f;
+                p.GenerateBoundaries();
+                EditorUtility.SetDirty(p);
+                rebuilt++;
+            }
+        }
+
+        if (rebuilt > 0)
+        {
+            Debug.Log(LogPrefix + $"Berhasil merapatkan seluruh collider pada {rebuilt} objek 'Jalur_Waypoint_Hutan 3*' (overlap +0.75m, tebal >=0.85m, tinggi penuh anti jatuh)!");
+            return true;
+        }
+        return false;
     }
 
     private static bool TrySyncEditorDrivenStoryObjects(Transform[] allTransforms)
