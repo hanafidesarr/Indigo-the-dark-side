@@ -1104,7 +1104,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         QualitySettings.shadows = ShadowQuality.Disable;
         QualitySettings.shadowDistance = 0f;
 #if UNITY_ANDROID || UNITY_IOS
-        QualitySettings.pixelLightCount = 3;
+        QualitySettings.pixelLightCount = 2;
 #else
         QualitySettings.pixelLightCount = 4;
 #endif
@@ -1413,9 +1413,17 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 bool isCampfireLight = (campfireObject != null && l.transform.IsChildOf(campfireObject.transform))
                     || lName.Contains("Campfire") || lName.Contains("ApiUnggun") || pName.Contains("Campfire") || pName.Contains("ApiUnggun");
                 l.renderMode = isCampfireLight ? LightRenderMode.ForcePixel : LightRenderMode.ForceVertex;
-                // Pertahankan range & intensity yang diatur user di Inspector
-                if (l.range <= 0f) l.range = 9f;
-                if (l.intensity <= 0f) l.intensity = 1.2f;
+                // Cegah lampu tiang Hutan (Latern Point Light Int=5 Range=5 / Lentera TIANG Int=8) meledak terang mendadak saat LOD terrain berubah!
+                if (!isCampfireLight && l.transform.position.x < 250f)
+                {
+                    if (l.range < 11f) l.range = 11f;
+                    if (l.intensity > 2.6f) l.intensity = 2.6f;
+                }
+                else
+                {
+                    if (l.range <= 0f) l.range = 9f;
+                    if (l.intensity <= 0f) l.intensity = 1.2f;
+                }
             }
         }
 
@@ -1425,7 +1433,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         {
             if (cam == null || cam.gameObject.name.Contains("UI") || cam.gameObject.name.Contains("Overlay")) continue;
 #if UNITY_ANDROID || UNITY_IOS
-            cam.farClipPlane = 38f;
+            cam.farClipPlane = 32f;
 #else
             cam.farClipPlane = 50f;
 #endif
@@ -1443,20 +1451,24 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 // Pertahankan detailObjectDistance & detailObjectDensity sesuai setting Terrain di Editor
                 float bbStart = Mathf.Clamp(hutanTreeBillboardStart, 6f, 40f);
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+                t.detailObjectDistance = 24f;
+                t.detailObjectDensity = 0.55f;
+#endif
 #if UNITY_ANDROID || UNITY_IOS
-                t.treeDistance = 35f;
+                t.treeDistance = 32f;
                 t.treeBillboardDistance = Mathf.Min(bbStart, 12f);
-                t.treeCrossFadeLength = 5f;
+                t.treeCrossFadeLength = 8f;
                 t.treeMaximumFullLODCount = 4;
-                t.heightmapPixelError = 24f;
-                t.basemapDistance = 20f;
+                t.heightmapPixelError = 14f;
+                t.basemapDistance = 36f;
 #else
                 t.treeDistance = 42f;
                 t.treeBillboardDistance = bbStart;
-                t.treeCrossFadeLength = 5f;
+                t.treeCrossFadeLength = 9f;
                 t.treeMaximumFullLODCount = 8;
-                t.heightmapPixelError = 16f;
-                t.basemapDistance = 25f;
+                t.heightmapPixelError = 10f;
+                t.basemapDistance = 45f;
 #endif
             }
         }
@@ -1582,17 +1594,21 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             t.drawInstanced = true;
             // Transisi pohon lebih ringan (Billboard Start lebih dekat di balik kabut asap gambut)
             float desaBB = Mathf.Clamp(desaTreeBillboardStart, 10f, 60f);
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+            t.detailObjectDistance = 30f;
+            t.detailObjectDensity = 0.55f;
+#endif
 #if UNITY_ANDROID || UNITY_IOS
-            t.treeDistance = 58f;
+            t.treeDistance = 54f;
             t.treeBillboardDistance = Mathf.Min(desaBB, 22f);
-            t.treeCrossFadeLength = 8f;
-            t.treeMaximumFullLODCount = 14;
-            t.heightmapPixelError = 18f;
-            t.basemapDistance = 30f;
+            t.treeCrossFadeLength = 10f;
+            t.treeMaximumFullLODCount = 12;
+            t.heightmapPixelError = 20f;
+            t.basemapDistance = 28f;
 #else
             t.treeDistance = 68f;
             t.treeBillboardDistance = desaBB;
-            t.treeCrossFadeLength = 10f;
+            t.treeCrossFadeLength = 12f;
             t.treeMaximumFullLODCount = 24;
 #endif
         }
@@ -2849,7 +2865,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         // Izinkan beberapa pixel light agar lentera tiang & lampu rumah di desa menyala bersamaan
 #if UNITY_ANDROID || UNITY_IOS
-        if (QualitySettings.pixelLightCount < 3) QualitySettings.pixelLightCount = 3;
+        if (QualitySettings.pixelLightCount < 2) QualitySettings.pixelLightCount = 2;
 #else
         if (QualitySettings.pixelLightCount < 6) QualitySettings.pixelLightCount = 6;
 #endif
@@ -2881,6 +2897,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     {
                         l.intensity = nightVillageLampIntensity;
                         l.range = nightVillageLampRange;
+                        // ForceVertex mencegah lampu tiba-tiba melonjak terang (popping Auto -> Pixel) saat didekati & lebih ringan di HP!
+                        l.renderMode = LightRenderMode.ForceVertex;
                     }
                 }
             }
@@ -2898,6 +2916,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 houseLights[i].enabled = true;
                 houseLights[i].intensity = nightVillageLampIntensity;
                 houseLights[i].range = nightVillageLampRange;
+                houseLights[i].renderMode = LightRenderMode.ForceVertex;
             }
 
             // Tambahkan lampu teras depan rumah kepala desa jika belum ada
@@ -2915,6 +2934,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             pl.intensity = nightVillageLampIntensity;
             pl.range = nightVillageLampRange;
+            pl.renderMode = LightRenderMode.ForceVertex;
         }
 
         // 6. Nyalakan / sesuaikan cahaya hangat pada semua lentera tiang & rumah warga di area desa
@@ -2935,6 +2955,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     existingL.intensity = nightVillageLampIntensity;
                     existingL.range = nightVillageLampRange;
                     existingL.shadows = LightShadows.None;
+                    existingL.renderMode = LightRenderMode.ForceVertex;
                 }
                 else
                 {
@@ -2947,6 +2968,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     nl.intensity = nightVillageLampIntensity;
                     nl.range = nightVillageLampRange;
                     nl.shadows = LightShadows.None;
+                    nl.renderMode = LightRenderMode.ForceVertex;
                 }
             }
         }

@@ -15,7 +15,7 @@ Shader "Custom/Karthulia Foliage Cutout"
         Cull Off
 
         CGPROGRAM
-        #pragma surface surf FoliageWrap alphatest:_Cutoff noshadow
+        #pragma surface surf FoliageWrap alphatest:_Cutoff noshadow noforwardadd
         #pragma multi_compile_instancing
         #pragma target 3.0
 

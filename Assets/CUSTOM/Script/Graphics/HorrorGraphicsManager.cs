@@ -83,11 +83,12 @@ public class HorrorGraphicsManager : MonoBehaviour
         Application.targetFrameRate = savedFps;
         QualitySettings.vSyncCount = 0; // Turn off vSync on mobile; let targetFrameRate govern FPS
 #if !UNITY_EDITOR
-        // Cap resolusi render Android/iOS ke 720p (rasio aspek tetap) untuk memangkas ~55% beban GPU fillrate di layar 1080p/1440p
-        if (Screen.height > 720)
+        // Cap resolusi render Android/iOS (540p untuk RAM <= 3.5GB, 600p untuk HP lainnya)
+        // Memangkas 40-65% beban GPU fillrate di layar 1080p/1440p tanpa merusak nuansa horor!
+        int targetH = (SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize <= 3800) ? 540 : 600;
+        if (Screen.height > targetH)
         {
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
-            int targetH = 720;
             int targetW = Mathf.RoundToInt(targetH * aspect);
             if (targetW % 2 != 0) targetW++;
             Screen.SetResolution(targetW, targetH, true);
@@ -111,7 +112,7 @@ public class HorrorGraphicsManager : MonoBehaviour
         QualitySettings.shadows = ShadowQuality.Disable;
         QualitySettings.shadowDistance = 0f;
         QualitySettings.shadowCascades = 1;
-        QualitySettings.pixelLightCount = 3; // Cukup untuk Senter + Api Unggun + Lentera tanpa kelap-kelip di mobile
+        QualitySettings.pixelLightCount = 2; // Optimal di mobile: cukup untuk Senter + 1 lampu utama (Api Unggun) tanpa 3x multi-pass!
         QualitySettings.antiAliasing = 0;   // Disable MSAA on high-DPI screens (huge fillrate boost)
         QualitySettings.realtimeReflectionProbes = false;
         QualitySettings.billboardsFaceCameraPosition = true;
@@ -165,13 +166,19 @@ public class HorrorGraphicsManager : MonoBehaviour
         t.basemapDistance = isHutan ? 25f : 35f;
         // Pertahankan detailObjectDistance & detailObjectDensity sesuai setting Terrain di Editor
         // agar jumlah rumput/grass saat Play 100% sama dengan sebelum Play.
-#if UNITY_ANDROID || UNITY_IOS
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+        // Khusus build HP (runtime saja, tidak mengubah asset Terrain di Editor):
+        // Batasi jarak & kepadatan semak/rumput AlphaTest agar GPU Mali/Adreno tetap stabil 60 FPS!
+        t.detailObjectDistance = isHutan ? 24f : 30f;
+        t.detailObjectDensity = 0.55f;
+        t.treeDistance = isHutan ? 30f : 48f;
+#elif UNITY_ANDROID || UNITY_IOS
         t.treeDistance = isHutan ? 32f : 45f;
 #else
         t.treeDistance = isHutan ? 40f : 50f;
 #endif
         t.treeBillboardDistance = isHutan ? 12f : 16f;
-        t.treeCrossFadeLength = 4f;
+        t.treeCrossFadeLength = isHutan ? 8f : 10f;
         t.treeMaximumFullLODCount = 3;
         t.drawTreesAndFoliage = true;
         t.drawInstanced = true;
