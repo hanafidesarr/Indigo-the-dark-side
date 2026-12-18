@@ -17,6 +17,9 @@ public class AutomaticDoor : MonoBehaviour
     public bool m_jamned;
     public bool m_needPower; //for lift
     public int m_keyId;
+    [Tooltip("Opsional: Teks kustom saat kunci/item yang dibutuhkan belum dimiliki (kosongkan untuk memakai teks default 'Kamu membutuhkan ...').")]
+    [TextArea(1, 3)]
+    public string m_customNeedItemText;
     int m_state = 0; /// 0 - close, 1 - open A, 2 - open B
 
     [Header("Door Sounds settings")]

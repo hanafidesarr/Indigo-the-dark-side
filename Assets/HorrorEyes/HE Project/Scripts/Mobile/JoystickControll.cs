@@ -86,6 +86,11 @@ public class JoystickControll : MonoBehaviour, IDragHandler, IPointerUpHandler, 
 
     void OnDisable()
     {
+        inputVector = Vector2.zero;
+        UpdateAxis(Vector2.zero);
+        if (joystickCircle != null)
+            joystickCircle.rectTransform.anchoredPosition = Vector2.zero;
+
         if (m_HorizontalVirtualAxis != null) m_HorizontalVirtualAxis.Remove();     
         if (m_VerticalVirtualAxis != null) m_VerticalVirtualAxis.Remove();
     }

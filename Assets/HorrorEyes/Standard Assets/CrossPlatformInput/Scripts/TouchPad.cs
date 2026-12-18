@@ -146,6 +146,10 @@ namespace UnityStandardAssets.CrossPlatformInput
 
 		void OnDisable()
 		{
+			m_Dragging = false;
+			m_Id = -1;
+			UpdateVirtualAxes(Vector3.zero);
+
 			if (CrossPlatformInputManager.AxisExists(horizontalAxisName))
 				CrossPlatformInputManager.UnRegisterVirtualAxis(horizontalAxisName);
 

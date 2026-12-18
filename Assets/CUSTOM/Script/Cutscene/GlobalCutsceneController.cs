@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using System.Collections;
 using System.Collections.Generic;
 
@@ -173,6 +174,19 @@ public class GlobalCutsceneController : MonoBehaviour
         "Jika aktif, AudioSource akan STOP setelah fade out selesai."
     )]
     public bool stopAudioAfterFadeOut = true;
+
+    [Header("DIALOGUE TYPING AUDIO")]
+    [Tooltip("Aktifkan suara ketikan halus di setiap percakapan (Hutan, Desa, Opening HT, HT Pak Bayu).")]
+    public bool enableDialogueTypingSound = true;
+    [Tooltip("Opsional: Daftar klip suara ketik dialog (jika kosong, otomatis memakai CharPrint dari GameControll).")]
+    public AudioClip[] typingSounds;
+    [Range(0f, 1f)]
+    public float typingSoundVolume = 0.28f;
+    [Tooltip("Jeda minimal antar bunyi ketikan (detik) agar terdengar nyaman dan tidak bising.")]
+    public float typingSoundInterval = 0.065f;
+
+    private AudioSource dialogueSfxSource;
+    private static AudioClip fallbackTypingTickClip;
 
     // =========================================================
     // SPAWN AFTER CUTSCENE
@@ -563,6 +577,10 @@ public class GlobalCutsceneController : MonoBehaviour
             Cursor.lockState = cutscenePrevCursorLock;
             Cursor.visible = cutscenePrevCursorVisible;
         }
+        if (EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
 
 
         // =====================================================
@@ -656,10 +674,16 @@ public class GlobalCutsceneController : MonoBehaviour
             mobileController.SetActive(true);
         }
 
-        if (lockPlayer && playerController != null)
+        if (playerController != null)
         {
             playerController.locked = false;
             playerController.lockMovementOnly = false;
+            playerController.enabled = true;
+        }
+
+        if (EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
         }
 
         if (choicePanelContainer != null)
@@ -1482,7 +1506,7 @@ public class GlobalCutsceneController : MonoBehaviour
             if (closeBracketIdx > 0 && newlineIdx == closeBracketIdx + 1)
             {
                 string speakerTag = bodyToType.Substring(0, closeBracketIdx + 1);
-                headerPrefix = "<color=#FFFFFF>" + speakerTag + "</color>\n";
+                headerPrefix = "<color=#FFFFFF>" + speakerTag + "</color>\n<size=12>\n</size>";
                 bodyToType = bodyToType.Substring(newlineIdx + 1);
                 cutsceneText.text = headerPrefix;
             }
@@ -1501,10 +1525,18 @@ public class GlobalCutsceneController : MonoBehaviour
         SyncDialoguePanelAndSkipButton(true, headerPrefix + bodyToType);
 
         float typingElapsed = 0f;
+        float lastTypeSoundTime = -10f;
+        bool isNpcTone = cutsceneText != null && cutsceneText.color == npcTextColor;
         foreach (char c in bodyToType)
         {
             if (skipRequested) yield break;
             cutsceneText.text += c;
+
+            if (enableDialogueTypingSound && !char.IsWhiteSpace(c) && (Time.unscaledTime - lastTypeSoundTime) >= typingSoundInterval)
+            {
+                PlayDialogueTypingBlip(isNpcTone);
+                lastTypeSoundTime = Time.unscaledTime;
+            }
 
             float charTimer = 0f;
             while (charTimer < typingSpeed)
@@ -1520,6 +1552,58 @@ public class GlobalCutsceneController : MonoBehaviour
                 yield return null;
             }
         }
+    }
+
+    private void PlayDialogueTypingBlip(bool isNpcSpeaker)
+    {
+        if (dialogueSfxSource == null)
+        {
+            GameObject sfxObj = new GameObject("__DialogueTypingSfx");
+            sfxObj.transform.SetParent(transform, false);
+            dialogueSfxSource = sfxObj.AddComponent<AudioSource>();
+            dialogueSfxSource.playOnAwake = false;
+            dialogueSfxSource.spatialBlend = 0f;
+            dialogueSfxSource.bypassReverbZones = true;
+        }
+
+        AudioClip[] pool = (typingSounds != null && typingSounds.Length > 0)
+            ? typingSounds
+            : (GameControll.Instance != null && GameControll.Instance.m_printSound != null && GameControll.Instance.m_printSound.Length > 0
+                ? GameControll.Instance.m_printSound
+                : null);
+
+        AudioClip clip = null;
+        if (pool != null && pool.Length > 0)
+        {
+            clip = pool[Random.Range(0, pool.Length)];
+        }
+        if (clip == null)
+        {
+            clip = GetOrCreateFallbackTypingTick();
+        }
+        if (clip == null) return;
+
+        dialogueSfxSource.pitch = isNpcSpeaker
+            ? Random.Range(0.88f, 0.98f)
+            : Random.Range(1.02f, 1.12f);
+        dialogueSfxSource.PlayOneShot(clip, typingSoundVolume);
+    }
+
+    private static AudioClip GetOrCreateFallbackTypingTick()
+    {
+        if (fallbackTypingTickClip != null) return fallbackTypingTickClip;
+        int sampleRate = 8000;
+        int len = (int)(sampleRate * 0.035f);
+        float[] data = new float[len];
+        for (int i = 0; i < len; i++)
+        {
+            float t = (float)i / len;
+            float env = (1f - t) * (1f - t);
+            data[i] = Mathf.Sin(2f * Mathf.PI * 520f * i / sampleRate) * env * 0.35f;
+        }
+        fallbackTypingTickClip = AudioClip.Create("DialogueTick_Fallback", len, 1, sampleRate, false);
+        fallbackTypingTickClip.SetData(data, 0);
+        return fallbackTypingTickClip;
     }
 
 
@@ -1824,7 +1908,11 @@ public class GlobalCutsceneController : MonoBehaviour
         rt.sizeDelta = new Vector2(1220f, 86f);
 
         Image bg = btnObj.AddComponent<Image>();
-        bg.color = new Color(0.06f, 0.06f, 0.08f, 0.90f);
+        bg.color = new Color(0.16f, 0.17f, 0.22f, 0.92f);
+
+        Outline btnBorder = btnObj.AddComponent<Outline>();
+        btnBorder.effectColor = new Color(1f, 0.92f, 0.72f, 0.35f);
+        btnBorder.effectDistance = new Vector2(1.5f, -1.5f);
 
         Button btn = btnObj.AddComponent<Button>();
         ColorBlock colors = btn.colors;
@@ -2121,7 +2209,10 @@ public class GlobalCutsceneController : MonoBehaviour
     {
         if (tapContinueText != null)
         {
-            tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
+            if (string.IsNullOrWhiteSpace(tapContinueText.text))
+                tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
+            else
+                tapContinueText.text = LocalizationManager.Get(tapContinueText.text);
             return;
         }
 
@@ -2134,7 +2225,10 @@ public class GlobalCutsceneController : MonoBehaviour
             tapContinueText = existing.GetComponent<Text>();
             if (tapContinueText != null)
             {
-                tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
+                if (string.IsNullOrWhiteSpace(tapContinueText.text))
+                    tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
+                else
+                    tapContinueText.text = LocalizationManager.Get(tapContinueText.text);
                 return;
             }
         }
@@ -2145,15 +2239,15 @@ public class GlobalCutsceneController : MonoBehaviour
         RectTransform rt = obj.AddComponent<RectTransform>();
         rt.anchorMin = new Vector2(0.5f, 0f);
         rt.anchorMax = new Vector2(0.5f, 0f);
-        rt.pivot = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(0f, 16f);
-        rt.sizeDelta = new Vector2(640f, 38f);
+        rt.pivot = new Vector2(0f, 0f);
+        rt.anchoredPosition = new Vector2(-760f, 284f);
+        rt.sizeDelta = new Vector2(640f, 48f);
 
         tapContinueText = obj.AddComponent<Text>();
         tapContinueText.font = defaultCutsceneFont != null ? defaultCutsceneFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         tapContinueText.fontSize = 22;
         tapContinueText.fontStyle = FontStyle.Italic;
-        tapContinueText.alignment = TextAnchor.MiddleCenter;
+        tapContinueText.alignment = TextAnchor.MiddleLeft;
         tapContinueText.color = new Color(1f, 0.92f, 0.72f, 0.85f);
         tapContinueText.text = LocalizationManager.Get("[ Ketuk layar untuk lanjut ▼ ]");
         tapContinueText.raycastTarget = false;
@@ -2167,7 +2261,23 @@ public class GlobalCutsceneController : MonoBehaviour
 
     private void SetTapPromptVisible(bool visible)
     {
-        if (visible) EnsureTapPromptUI();
+        if (visible)
+        {
+            EnsureTapPromptUI();
+            if (tapContinueText != null && dialoguePanelRect != null)
+            {
+                RectTransform tapRt = tapContinueText.rectTransform;
+                tapRt.anchorMin = new Vector2(0.5f, 0f);
+                tapRt.anchorMax = new Vector2(0.5f, 0f);
+                tapRt.pivot = new Vector2(0f, 0f);
+                tapRt.sizeDelta = new Vector2(tapRt.sizeDelta.x > 100f ? tapRt.sizeDelta.x : 640f, 48f);
+                tapRt.anchoredPosition = new Vector2(
+                    dialoguePanelRect.anchoredPosition.x - dialoguePanelRect.sizeDelta.x * 0.5f,
+                    dialoguePanelRect.anchoredPosition.y + dialoguePanelRect.sizeDelta.y + 10f
+                );
+                tapContinueText.alignment = TextAnchor.MiddleLeft;
+            }
+        }
         if (tapContinueText != null && tapContinueText.gameObject.activeSelf != visible)
         {
             tapContinueText.gameObject.SetActive(visible);
@@ -2272,7 +2382,7 @@ public class GlobalCutsceneController : MonoBehaviour
         dialoguePanelRect.sizeDelta = new Vector2(1540f, 130f);
 
         Image bg = dialoguePanelObj.AddComponent<Image>();
-        bg.color = new Color(0.04f, 0.04f, 0.06f, 0.80f);
+        bg.color = new Color(0.08f, 0.09f, 0.12f, 0.48f);
         bg.raycastTarget = false;
 
         Outline border = dialoguePanelObj.AddComponent<Outline>();
@@ -2356,6 +2466,21 @@ public class GlobalCutsceneController : MonoBehaviour
                 textRt.anchoredPosition.x + panelW * 0.5f,
                 panelBottomY + panelH + 10f
             );
+        }
+
+        // Posisikan Text_TapToContinue di kiri atas di atas panel dialog, sejajar dengan tombol Skip Dialog
+        if (tapContinueText != null)
+        {
+            RectTransform tapRt = tapContinueText.rectTransform;
+            tapRt.anchorMin = new Vector2(0.5f, 0f);
+            tapRt.anchorMax = new Vector2(0.5f, 0f);
+            tapRt.pivot = new Vector2(0f, 0f);
+            tapRt.sizeDelta = new Vector2(tapRt.sizeDelta.x > 100f ? tapRt.sizeDelta.x : 640f, 48f);
+            tapRt.anchoredPosition = new Vector2(
+                textRt.anchoredPosition.x - panelW * 0.5f,
+                panelBottomY + panelH + 10f
+            );
+            tapContinueText.alignment = TextAnchor.MiddleLeft;
         }
     }
 

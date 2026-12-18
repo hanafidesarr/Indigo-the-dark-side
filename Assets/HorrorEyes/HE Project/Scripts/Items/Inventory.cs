@@ -76,14 +76,17 @@ public class Inventory : MonoBehaviour {
 
 
 
-    public void RemoveItem(int itemID, int removeCount)
+    public void RemoveItem(int itemID, int removeCount, bool showTip = true)
     {
         int same = GetSlotWithSameItem(itemID);
 
         if(same != -1)
         {
             m_slots[same].m_itemCount -= removeCount;
-            m_gameControll.ShowTip(itemID,4);
+            if (showTip && m_gameControll != null)
+            {
+                m_gameControll.ShowTip(itemID, 4);
+            }
 
             if(m_slots[same].m_itemCount <= 0)
             {

@@ -1049,6 +1049,15 @@ public class GameControll : MonoBehaviour {
 
         if (string.IsNullOrEmpty(tipMessage)) return;
 
+        ShowCustomTip(tipMessage);
+    }
+
+    public void ShowCustomTip(string customMessage)
+    {
+        if (string.IsNullOrEmpty(customMessage)) return;
+
+        string tipMessage = LocalizationManager.Get(customMessage);
+
         // Jika UnifiedSubtitleUI tersedia (CANVAS_NPC_SUBTITLE), tampilkan di subtitle putih berantrean (FIFO)
         UnifiedSubtitleUI unified = UnifiedSubtitleUI.GetOrFind();
         if (unified != null)

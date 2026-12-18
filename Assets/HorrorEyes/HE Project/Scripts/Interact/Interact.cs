@@ -260,9 +260,13 @@ public class Interact : MonoBehaviour {
                     }
                  }else
                  {
-                    if (!target.GetComponent<InteractObject>().m_used || !target.GetComponent<InteractObject>().m_useOneTime)
+                    InteractObject io = target.GetComponent<InteractObject>();
+                    if (!io.m_used || !io.m_useOneTime)
                     {
-                        m_gameController.ShowTip(target.GetComponent<InteractObject>().m_itemToInteractId, 0);
+                        if (!string.IsNullOrWhiteSpace(io.m_customNeedItemText))
+                            m_gameController.ShowCustomTip(io.m_customNeedItemText);
+                        else
+                            m_gameController.ShowTip(io.m_itemToInteractId, 0);
                     }
                 }
                }
@@ -309,8 +313,11 @@ public class Interact : MonoBehaviour {
                         target.GetComponent<AutomaticDoor>().Unlock();
                     }else
                     {
-                        
-                        m_gameController.ShowTip(target.GetComponent<AutomaticDoor>().m_keyId, 0);
+                        AutomaticDoor autoDoor = target.GetComponent<AutomaticDoor>();
+                        if (!string.IsNullOrWhiteSpace(autoDoor.m_customNeedItemText))
+                            m_gameController.ShowCustomTip(autoDoor.m_customNeedItemText);
+                        else
+                            m_gameController.ShowTip(autoDoor.m_keyId, 0);
                     }
 
                 }else

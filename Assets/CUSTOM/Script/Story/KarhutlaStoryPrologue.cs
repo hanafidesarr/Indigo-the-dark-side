@@ -57,6 +57,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public Transform playerTransform;
 
     [Header("=== OBJECTS & TRIGGERS ===")]
+    [Tooltip("Object cutscene teks awal (StartCutscenePrint_Opening_Karthulia) — edit teks pembuka Bahasa Indonesia langsung di Inspector!")]
+    public StoryPrintCutscene openingPrintCutscene;
+
     [Tooltip("Cutscene Opening HT duduk di depan api unggun (gaya Fears to Fathom)")]
     public GlobalCutsceneController openingHTCutscene;
 
@@ -352,12 +355,11 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     public string missionObjectiveExploreBeforePakBayu = "Eksplorasi area sekitar terlebih dahulu";
     public string monologueExploreBeforePakBayu = "HT masih mati total... Sebaiknya aku periksa area sekitar dulu sebelum mencari Pak Bayu.";
     public string missionObjectiveMeetPakBayuAtTent = "Temui Pak Bayu di tenda";
-    public string missionObjectiveMeetPartner = "Temui Pak Bayu di pertigaan bukit";
     public string missionObjectiveApproachLandslide = "Dekati longsoran & periksa kondisi Pak Bayu!";
     public string missionObjectiveFindCutter = "Cari gunting rantai untuk membuka gerbang Blok Timur";
     public string missionObjectiveCutGate = "Potong rantai gerbang Blok Timur untuk mencari pertolongan!";
     public string missionObjective1 = "Susuri jalan setapak menuju Blok Timur";
-    public string monologueAfterFlashlight = "HT masih mati total... Sebaiknya aku temui Pak Bayu di pertigaan bukit dulu.";
+    public string monologueAfterFlashlight = "HT masih mati total... Sebaiknya aku temui Pak Bayu di tenda dulu.";
     public string monologuePakBayuLandslide = "TIDAK!! Teriakan itu... LONGSOR?! Pak Bayu...! Aku harus cepat cek ke arah area tong!";
     public string missionObjectiveStorm = "Cari tempat berteduh dari hujan badai!";
     public string missionObjective2 = "Susuri desa dan cari warga untuk bertanya";
@@ -443,7 +445,19 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     [TextArea(2, 3)]
     public string monologueNeedLanternForHT = "Terlalu gelap di sekitar sini... Aku harus cari lentera di luar rumah Pak Kepala Desa dulu.";
     [TextArea(2, 3)]
-    public string monologueFoundDroppedHT = "Ini HT-ku yang jatuh dari tebing tadi! Layarnya retak, tapi sepertinya masih ada sinyal samar...";
+    public string monologueFoundDroppedHT = "Ini HT-ku yang jatuh dari tebing tadi! Layarnya retak, tapi sepertinya masih menyala...";
+    [Tooltip("Material wajah manusia normal (bukan hantu) untuk Ghost Girl saat menyapa di Desa")]
+    public Material humanGhostGirlHeadMaterial;
+    [Tooltip("Material tubuh/baju manusia normal (bukan hantu) untuk Ghost Girl saat menyapa di Desa")]
+    public Material humanGhostGirlBodyMaterial;
+    [Tooltip("Opsional: Audio sapaan lembut saat anak perempuan menyapa 'Hai kaka'")]
+    public AudioClip humanGirlGreetingAudio;
+    [Tooltip("Jarak munculnya anak perempuan (versi manusia) tepat di belakang player setelah selesai mencoba menghubungi Komandan lewat HT")]
+    public float humanGirlSpawnBehindDistance = 3.0f;
+    [TextArea(2, 3)]
+    public string humanGirlGreetingText = "[Anak Perempuan] \"Hai kaka...\"";
+    [TextArea(2, 3)]
+    public string monologueAfterHumanGirlGreeting = "Siapa... siapa kamu?! Kenapa kamu sendirian di sini malam-malam?!";
     public UnityEngine.Events.UnityEvent onDroppedHTFound = new UnityEngine.Events.UnityEvent();
 
     [Header("=== CUTSCENE NARASI MALAM DI RUMAH KEPALA DESA (EDITABLE DI INSPECTOR) ===")]
@@ -797,8 +811,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         [Tooltip("Teks judul / baris utama")]
         public string headerText = "";
-        [Tooltip("Teks subjudul / keterangan di bawah judul (opsional)")]
-        [TextArea(1, 3)]
+        [Tooltip("Teks subjudul / keterangan di bawah judul (opsional, mendukung banyak baris)")]
+        [TextArea(4, 14)]
         public string subText = "";
         [Tooltip("Total durasi tampilan slide ini (detik)")]
         public float duration = 3.3f;
@@ -970,11 +984,26 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void Awake()
     {
-        // Pastikan teks cutscene pembuka (StartCutscenePrint) selalu sesuai cerita Petugas Perhutani Karhutla & terlokalisasi
+        // Pastikan teks cutscene pembuka (StartCutscenePrint) mengambil dari objek StartCutscenePrint_Opening_Karthulia di Inspector jika tersedia
         GameControll gc = FindFirstObjectByType<GameControll>(FindObjectsInactive.Include);
-        if (gc != null && (string.IsNullOrEmpty(gc.m_cutsceneText) || gc.m_cutsceneText.Contains("Bandung") || gc.m_cutsceneText.Contains("classmates")))
+        if (gc != null)
         {
-            gc.m_cutsceneText = "karhutla_opening_cutscene";
+            if (openingPrintCutscene == null)
+            {
+                GameObject openObj = FindGameObjectIncludingInactive("StartCutscenePrint_Opening_Karthulia");
+                if (openObj != null) openingPrintCutscene = openObj.GetComponent<StoryPrintCutscene>();
+            }
+
+            if (openingPrintCutscene != null && !string.IsNullOrWhiteSpace(openingPrintCutscene.cutsceneText))
+            {
+                gc.m_cutsceneText = openingPrintCutscene.cutsceneText;
+                if (openingPrintCutscene.printSpeed > 0f)
+                    gc.m_printSpeed = openingPrintCutscene.printSpeed;
+            }
+            else if (string.IsNullOrEmpty(gc.m_cutsceneText) || gc.m_cutsceneText.Contains("Bandung") || gc.m_cutsceneText.Contains("classmates"))
+            {
+                gc.m_cutsceneText = "karhutla_opening_cutscene";
+            }
         }
 
         if (RenderSettings.skybox != null && !RenderSettings.skybox.name.Contains("day") && !RenderSettings.skybox.name.Contains("Day"))
@@ -2039,8 +2068,8 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
         if (GameControll.Instance != null && GameControll.Instance.inventory != null)
         {
-            // Hapus item ID 6 (senter/lentera) dari inventory & matikan m_handLantern di tangan Player
-            GameControll.Instance.inventory.RemoveItem(6, 99);
+            // Hapus item ID 6 (senter/lentera) dari inventory & matikan m_handLantern di tangan Player tanpa memicu tip "Gunakan Senter"
+            GameControll.Instance.inventory.RemoveItem(6, 99, showTip: false);
             if (GameControll.Instance.inventory.m_handLantern != null)
             {
                 GameControll.Instance.inventory.m_handLantern.SetActive(false);
@@ -2052,7 +2081,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             Item itemComp = flashlightItemObject.GetComponent<Item>();
             if (itemComp != null && itemComp.itemID != 6 && GameControll.Instance != null && GameControll.Instance.inventory != null)
             {
-                GameControll.Instance.inventory.RemoveItem(itemComp.itemID, 99);
+                GameControll.Instance.inventory.RemoveItem(itemComp.itemID, 99, showTip: false);
             }
             flashlightItemObject.SetActive(false);
         }
@@ -3319,6 +3348,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         if (hasTalkedToVillageHead) return;
         hasTalkedToVillageHead = true;
         GlobalStoryFlags.SetFlag(GlobalStoryFlags.HasTalkedToVillageHead, true);
+        HideObjective();
 
         if (villageHeadNPC != null)
         {
@@ -3597,8 +3627,9 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 }
             }
         }
+        // HT hanya boleh muncul SETELAH player mendapatkan lentera (bukan sebelumnya!)
         if (villageDroppedHTObject != null)
-            villageDroppedHTObject.SetActive(!hasFoundDroppedHT);
+            villageDroppedHTObject.SetActive(hasPickedUpVillageLantern && !hasFoundDroppedHT);
 
         if (!hasPickedUpVillageLantern)
         {
@@ -3625,26 +3656,43 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 break;
             }
 
-            // Jika Player nekat datang ke HT tanpa lentera, beri petunjuk butuh lentera dulu
-            if (needLanternHintCooldown <= 0f && playerTransform != null && villageDroppedHTObject != null)
+            // Jika Player datang ke titik spawn desa tanpa lentera, beri petunjuk butuh lentera dulu
+            if (needLanternHintCooldown <= 0f && playerTransform != null)
             {
-                Vector3 p = playerTransform.position;
-                Vector3 h = villageDroppedHTObject.transform.position;
-                p.y = 0f;
-                h.y = 0f;
-                if (Vector3.Distance(p, h) <= 3.0f)
+                Vector3 targetSpot = villageSpawnPoint != null
+                    ? villageSpawnPoint.position
+                    : (villageDroppedHTObject != null ? villageDroppedHTObject.transform.position : Vector3.zero);
+                if (targetSpot != Vector3.zero)
                 {
-                    needLanternHintCooldown = 6f;
-                    if (!string.IsNullOrEmpty(monologueNeedLanternForHT))
-                        ShowMonologueAuto(monologueNeedLanternForHT, 4.0f);
+                    Vector3 p = playerTransform.position;
+                    p.y = 0f;
+                    targetSpot.y = 0f;
+                    if (Vector3.Distance(p, targetSpot) <= 3.5f)
+                    {
+                        needLanternHintCooldown = 6f;
+                        if (!string.IsNullOrEmpty(monologueNeedLanternForHT))
+                            ShowMonologueAuto(monologueNeedLanternForHT, 4.0f);
+                    }
                 }
             }
 
             yield return null;
         }
 
-        // Fase B: Dengan lentera menyala, arahkan Player ke tempat jatuhnya HT (titik spawn desa)
+        // Fase B: Dengan lentera menyala, BARU munculkan HT di titik spawn desa (Target_DesaSpawnPoint)
         currentStoryStep = KarthuliaStoryStep.Step6_Desa_Malam_BawaLentera_CariHT;
+        if (villageDroppedHTObject != null && !hasFoundDroppedHT)
+        {
+            if (villageSpawnPoint != null)
+            {
+                Vector3 htPos = villageSpawnPoint.position;
+                Terrain tDesa = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+                if (tDesa != null)
+                    htPos.y = tDesa.SampleHeight(htPos) + tDesa.transform.position.y + 0.08f;
+                villageDroppedHTObject.transform.position = htPos;
+            }
+            villageDroppedHTObject.SetActive(true);
+        }
         ShowObjective("[!] " + missionObjectiveFindDroppedHT);
 
         while (!hasFoundDroppedHT)
@@ -3660,23 +3708,255 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                     hasFoundDroppedHT = true;
                     GlobalStoryFlags.SetFlag("HasFoundDroppedHT", true);
                     villageDroppedHTObject.SetActive(false);
+                    HideObjective();
 
-                    if (audioSource != null)
-                    {
-                        AudioClip clip = pakBayuHTStaticClip != null ? pakBayuHTStaticClip : CreateProceduralRadioStaticClip();
-                        if (clip != null) audioSource.PlayOneShot(clip, 0.55f);
-                    }
+                    yield return StartCoroutine(PlayVillageHTCallAndHumanGirlRoutine());
 
-                    if (!string.IsNullOrEmpty(monologueFoundDroppedHT))
-                        ShowMonologueAuto(monologueFoundDroppedHT, 5.0f);
-
-                    ShowObjective("[✓] " + missionObjectiveAfterFoundHT);
                     onDroppedHTFound?.Invoke();
                     break;
                 }
             }
 
             yield return null;
+        }
+    }
+
+    /// <summary>
+    /// Sekuens setelah player mengambil HT di tempat spawn desa:
+    /// 1. Player mencoba menghubungi Komandan / dunia luar via HT, tapi tidak ada jawaban (hanya suara kresek-kresek).
+    /// 2. Setelah dialog selesai, "Ghost girl" versi manusia normal (bukan hantu) muncul di belakang player.
+    /// 3. Saat player berbalik menghadap ke arahnya, ia menyapa: "Hai kaka..."
+    /// </summary>
+    private IEnumerator PlayVillageHTCallAndHumanGirlRoutine()
+    {
+        AudioClip staticClip = pakBayuHTStaticClip != null ? pakBayuHTStaticClip : CreateProceduralRadioStaticClip();
+
+        // 1. Mencoba menghubungi Komandan / dunia luar via HT
+        if (audioSource != null && staticClip != null)
+            audioSource.PlayOneShot(staticClip, 0.65f);
+
+        ShowMonologueAuto("[Anwar - HT] \"Komandan... Pos Induk... ini Anwar, monitor! Ganti!\"", 3.4f);
+        yield return new WaitForSeconds(3.5f);
+
+        if (audioSource != null && staticClip != null)
+            audioSource.PlayOneShot(staticClip, 0.80f);
+
+        ShowMonologueAuto("[HT] \"Krrssshhh... kresek... krrssshhh...\"", 2.6f);
+        yield return new WaitForSeconds(2.7f);
+
+        ShowMonologueAuto("[Anwar - HT] \"Halo?! Komandan! Siapa saja di luar sana, tolong jawab! Saya terjebak di sebuah desa!\"", 3.8f);
+        yield return new WaitForSeconds(3.9f);
+
+        if (audioSource != null && staticClip != null)
+            audioSource.PlayOneShot(staticClip, 0.75f);
+
+        ShowMonologueAuto("[HT] \"Krrssshhh... kresek... ...\"", 2.5f);
+        yield return new WaitForSeconds(2.6f);
+
+        ShowMonologueAuto("Sial... tidak ada jawaban sama sekali, cuma suara kresek-kresek...", 3.2f);
+        yield return new WaitForSeconds(3.3f);
+
+        // 2. Munculkan "Ghost girl" versi MANUSIA NORMAL (bukan hantu) tepat di belakang player
+        GameObject humanGirl = SpawnOrReuseHumanGirlBehindPlayer();
+        if (humanGirl == null) yield break;
+
+        // 3. Tunggu player berbalik melihat ke arah perempuan tersebut
+        bool hasGreeted = false;
+        while (!hasGreeted && humanGirl != null && humanGirl.activeInHierarchy)
+        {
+            if (playerTransform != null)
+            {
+                Vector3 toPlayer = playerTransform.position - humanGirl.transform.position;
+                toPlayer.y = 0f;
+                if (toPlayer.sqrMagnitude > 0.01f)
+                {
+                    Quaternion targetRot = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
+                    humanGirl.transform.rotation = Quaternion.Slerp(humanGirl.transform.rotation, targetRot, Time.deltaTime * 4f);
+                }
+
+                Transform viewTr = playerCamera != null ? playerCamera.transform : playerTransform;
+                Vector3 lookFwd = viewTr.forward;
+                lookFwd.y = 0f;
+                Vector3 toGirl = humanGirl.transform.position - playerTransform.position;
+                toGirl.y = 0f;
+
+                if (lookFwd.sqrMagnitude > 0.001f && toGirl.sqrMagnitude > 0.001f)
+                {
+                    float dot = Vector3.Dot(lookFwd.normalized, toGirl.normalized);
+                    // Player sudah berbalik menghadap ke arahnya (sudut < ~48 derajat)
+                    if (dot >= 0.67f)
+                    {
+                        hasGreeted = true;
+                        if (audioSource != null && humanGirlGreetingAudio != null)
+                            audioSource.PlayOneShot(humanGirlGreetingAudio, 0.85f);
+
+                        ShowMonologueAuto(humanGirlGreetingText, 4.0f);
+                        yield return new WaitForSeconds(4.2f);
+
+                        if (!string.IsNullOrEmpty(monologueAfterHumanGirlGreeting))
+                        {
+                            ShowMonologueAuto(monologueAfterHumanGirlGreeting, 4.2f);
+                            yield return new WaitForSeconds(2.5f);
+                        }
+                        break;
+                    }
+                }
+            }
+            yield return null;
+        }
+    }
+
+    private GameObject SpawnOrReuseHumanGirlBehindPlayer()
+    {
+        if (playerTransform == null) return null;
+
+        GameObject girl = FindGameObjectIncludingInactive("Ghost girl");
+        if (girl == null && cliffChildGhostPrefab != null)
+        {
+            girl = Instantiate(cliffChildGhostPrefab);
+            girl.name = "Ghost girl";
+        }
+        if (girl == null)
+        {
+            Debug.LogWarning("[KarhutlaPrologue] Objek 'Ghost girl' tidak ditemukan untuk event sapaan setelah HT.");
+            return null;
+        }
+
+        // Hitung posisi di belakang arah pandang player
+        Transform viewTr = playerCamera != null ? playerCamera.transform : playerTransform;
+        Vector3 fwd = viewTr.forward;
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude < 0.001f) fwd = playerTransform.forward;
+        fwd.Normalize();
+
+        float dist = Mathf.Clamp(humanGirlSpawnBehindDistance, 1.8f, 6.0f);
+        Vector3 spawnPos = playerTransform.position - fwd * dist;
+
+        Terrain tDesa = terrainDesa != null ? terrainDesa.GetComponent<Terrain>() : null;
+        if (tDesa != null)
+        {
+            // Pastikan tidak keluar batas terrain desa (300..500, 0..200)
+            Vector3 tPos = tDesa.transform.position;
+            Vector3 tSize = tDesa.terrainData != null ? tDesa.terrainData.size : new Vector3(200f, 35f, 200f);
+            spawnPos.x = Mathf.Clamp(spawnPos.x, tPos.x + 4f, tPos.x + tSize.x - 4f);
+            spawnPos.z = Mathf.Clamp(spawnPos.z, tPos.z + 4f, tPos.z + tSize.z - 4f);
+            spawnPos.y = tDesa.SampleHeight(spawnPos) + tPos.y;
+        }
+        else
+        {
+            spawnPos.y = playerTransform.position.y;
+        }
+
+        girl.transform.SetParent(null, true);
+        girl.transform.position = spawnPos;
+        girl.transform.rotation = Quaternion.LookRotation(fwd, Vector3.up);
+        girl.transform.localScale = Vector3.one * 0.78f;
+
+        // Pastikan tidak ada efek horor / jumpscare yang ikut menyala
+        ApplyHumanAppearanceToGhostGirl(girl);
+
+        girl.SetActive(true);
+
+        // Grounding akurat berdasarkan Renderer bounds agar kaki menapak pas di tanah
+        Renderer[] rends = girl.GetComponentsInChildren<Renderer>(true);
+        if (rends.Length > 0)
+        {
+            Bounds b = rends[0].bounds;
+            for (int i = 1; i < rends.Length; i++)
+                if (rends[i] != null) b.Encapsulate(rends[i].bounds);
+            float footDelta = spawnPos.y - b.min.y;
+            if (Mathf.Abs(footDelta) < 3.0f)
+                girl.transform.position += new Vector3(0f, footDelta, 0f);
+        }
+
+        // Pastikan Animator aktif dengan idle pose (tanpa root motion)
+        Animator anim = girl.GetComponentInChildren<Animator>(true);
+        if (anim != null)
+        {
+            anim.applyRootMotion = false;
+            anim.enabled = true;
+        }
+
+        return girl;
+    }
+
+    private void ApplyHumanAppearanceToGhostGirl(GameObject girl)
+    {
+        if (girl == null) return;
+
+        // Nonaktifkan komponen efek hantu jika ada
+        MonoBehaviour[] scripts = girl.GetComponentsInChildren<MonoBehaviour>(true);
+        for (int i = 0; i < scripts.Length; i++)
+        {
+            if (scripts[i] == null) continue;
+            string tName = scripts[i].GetType().Name;
+            if (tName.Contains("Ghost") || tName.Contains("JumpScare"))
+                scripts[i].enabled = false;
+        }
+
+        Material headHuman = humanGhostGirlHeadMaterial;
+        Material bodyHuman = humanGhostGirlBodyMaterial;
+#if UNITY_EDITOR
+        if (headHuman == null)
+            headHuman = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/Scenes/Karthulia/Character/YoungMarceline_Horror/Materials/M_YMr_Head_Human.mat");
+        if (bodyHuman == null)
+            bodyHuman = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/CUSTOM/Scenes/Karthulia/Character/YoungMarceline_Horror/Materials/M_YMr_Body_Human.mat");
+#endif
+
+        Renderer[] renderers = girl.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer r = renderers[i];
+            if (r == null) continue;
+            Material[] mats = r.sharedMaterials;
+            bool changed = false;
+            for (int m = 0; m < mats.Length; m++)
+            {
+                if (mats[m] == null) continue;
+                string mName = mats[m].name.ToLower();
+                if (mName.Contains("head") && headHuman != null)
+                {
+                    mats[m] = headHuman;
+                    changed = true;
+                }
+                else if (mName.Contains("body") && bodyHuman != null)
+                {
+                    mats[m] = bodyHuman;
+                    changed = true;
+                }
+            }
+            if (changed)
+            {
+                r.sharedMaterials = mats;
+            }
+            else if (headHuman == null && bodyHuman == null)
+            {
+                // Fallback jika material manusia belum ter-assign: beri tint warna hangat natural (tidak pucat)
+                Material[] instMats = r.materials;
+                for (int m = 0; m < instMats.Length; m++)
+                {
+                    if (instMats[m] == null) continue;
+                    if (instMats[m].HasProperty("_Color"))
+                        instMats[m].color = new Color(1.0f, 0.88f, 0.78f, 1.0f);
+                    if (instMats[m].HasProperty("_EmissionColor"))
+                        instMats[m].SetColor("_EmissionColor", Color.black);
+                }
+            }
+        }
+
+        // Lampu fill hangat sangat lembut agar wajah manusianya terlihat jelas saat player berbalik membawa lentera
+        Transform fillTr = girl.transform.Find("HumanGirl_WarmFillLight");
+        if (fillTr == null)
+        {
+            GameObject lightObj = new GameObject("HumanGirl_WarmFillLight");
+            lightObj.transform.SetParent(girl.transform, false);
+            lightObj.transform.localPosition = new Vector3(0f, 1.15f, 0.55f);
+            Light l = lightObj.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1.0f, 0.88f, 0.72f, 1f);
+            l.intensity = 0.75f;
+            l.range = 3.2f;
+            l.shadows = LightShadows.None;
         }
     }
 
@@ -4685,7 +4965,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             fadeBlackPanel.alpha = 1f;
         }
 
-        ShowObjective("[✓] " + missionObjectiveVillageFreed);
+        HideObjective();
         ShowMonologue(monologueEndingReturnRealWorld);
         yield return new WaitForSeconds(3.5f);
         HideMonologue();
@@ -5152,7 +5432,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             }
             else
             {
-                ShowObjective("[!] " + (requireExplorationTriggerForPakBayu ? missionObjectiveMeetPakBayuAtTent : missionObjectiveMeetPartner));
+                ShowObjective("[!] " + missionObjectiveMeetPakBayuAtTent);
                 ShowMonologueAuto(monologueAfterFlashlight, 4.5f);
             }
             StartCoroutine(TrackHillBranchAndCutterObjectives());
@@ -5175,6 +5455,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 if (pakBayuCheckCutscene.IsPlaying())
                 {
+                    if (!sawCheckDialogue) HideObjective();
                     sawCheckDialogue = true;
                 }
                 else if (sawCheckDialogue)
@@ -5648,13 +5929,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             for (int i = 0; i < pakBayuHTCutscene.steps.Count; i++)
             {
                 var st = pakBayuHTCutscene.steps[i];
-                if (st != null && st.audioClip == null)
+                if (st != null && IsAudioClipMissingOrEmpty(st.audioClip))
                 {
                     st.audioClip = staticClip;
                     st.audioVolume = i == 0 ? 0.85f : (st.isNpcSpeaker ? 0.68f : 0.50f);
                 }
             }
-            if (pakBayuHTCutscene.choiceSelectAudio == null)
+            if (IsAudioClipMissingOrEmpty(pakBayuHTCutscene.choiceSelectAudio))
             {
                 pakBayuHTCutscene.choiceSelectAudio = staticClip;
             }
@@ -5749,6 +6030,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (hasTriggeredPakBayuAppearance) return;
         hasTriggeredPakBayuAppearance = true;
+        HideObjective();
         StartCoroutine(PlayPakBayuHTAndSpawnRoutine());
     }
 
@@ -5763,6 +6045,19 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             {
                 yield return null;
             }
+        }
+
+        // Pastikan kontrol player & fokus UI selalu pulih sempurna setelah dialog HT Pak Bayu selesai
+        SetPlayerMovementActive(true);
+        if (playerController != null)
+        {
+            playerController.locked = false;
+            playerController.lockMovementOnly = false;
+            playerController.enabled = true;
+        }
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+        {
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         }
 
         // 2. Tentukan posisi spawn Pak Bayu (di tenda)
@@ -6506,6 +6801,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
     {
         if (hasTriggeredPartnerLandslide) return;
         hasTriggeredPartnerLandslide = true;
+        HideObjective();
         StartCoroutine(PlayPartnerWalkAndLandslideRoutine());
     }
 
@@ -7065,13 +7361,13 @@ public class KarhutlaStoryPrologue : MonoBehaviour
             for (int i = 0; i < openingHTCutscene.steps.Count; i++)
             {
                 var st = openingHTCutscene.steps[i];
-                if (st != null && st.audioClip == null)
+                if (st != null && IsAudioClipMissingOrEmpty(st.audioClip))
                 {
                     st.audioClip = staticClip;
                     st.audioVolume = (i == 0 || i == 3) ? 0.82f : (st.isNpcSpeaker ? 0.62f : 0.48f);
                 }
             }
-            if (openingHTCutscene.choiceSelectAudio == null)
+            if (IsAudioClipMissingOrEmpty(openingHTCutscene.choiceSelectAudio))
             {
                 openingHTCutscene.choiceSelectAudio = staticClip;
             }
@@ -7405,13 +7701,15 @@ public class KarhutlaStoryPrologue : MonoBehaviour
                 fallingCreditsSubText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 fallingCreditsSubText.fontSize = 28;
                 fallingCreditsSubText.fontStyle = FontStyle.Italic;
-                fallingCreditsSubText.alignment = TextAnchor.MiddleCenter;
+                fallingCreditsSubText.alignment = TextAnchor.UpperCenter;
+                fallingCreditsSubText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                fallingCreditsSubText.verticalOverflow = VerticalWrapMode.Overflow;
                 fallingCreditsSubText.color = new Color(0.88f, 0.88f, 0.88f, 1f);
                 fallingCreditsSubText.raycastTarget = false;
 
                 RectTransform rt = fallingCreditsSubText.rectTransform;
-                rt.anchorMin = new Vector2(0.12f, 0.36f);
-                rt.anchorMax = new Vector2(0.88f, 0.54f);
+                rt.anchorMin = new Vector2(0.08f, 0.14f);
+                rt.anchorMax = new Vector2(0.92f, 0.55f);
                 rt.offsetMin = Vector2.zero;
                 rt.offsetMax = Vector2.zero;
 
@@ -7780,94 +8078,57 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         cliffChildTempFaceLight.intensity = 4.8f;
         cliffChildTempFaceLight.shadows = LightShadows.None;
 
-        // 1. Kilat petir + guntur + audio screamer serentak!
+        // 1. Kilat petir + suara guntur menggelegar (persis seperti Trigger Hujan/Badai, tanpa suara screamer)
         StartCoroutine(DoLightningFlash());
         if (thunderSound == null) thunderSound = CreateProceduralThunderClip();
         if (thunderSound != null && audioSource != null)
         {
             audioSource.spatialBlend = 0f;
-            audioSource.PlayOneShot(thunderSound, 0.85f);
+            audioSource.volume = 1f;
+            audioSource.PlayOneShot(thunderSound, 1.0f);
         }
 
-        if (cliffChildScareSfx == null)
+        // Kunci pose animator agar Ghost Girl berdiri diam membeku (tidak bergoyang)
+        float prevAnimSpeed = 1f;
+        if (ghostAnim != null)
         {
-#if UNITY_EDITOR
-            cliffChildScareSfx = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/HorrorEyes/HE Project/Sounds/Enemy/Catch/PlayerCatch_ScreamerSound.wav");
-#endif
-            if (cliffChildScareSfx == null) cliffChildScareSfx = CreateProceduralScareStingClip();
-        }
-        if (cliffChildScareSfx != null && audioSource != null)
-        {
-            audioSource.spatialBlend = 0f;
-            audioSource.PlayOneShot(cliffChildScareSfx, 1.0f);
+            prevAnimSpeed = ghostAnim.speed;
+            ghostAnim.speed = 0f;
         }
 
         ShowMonologue(monologueCliff);
 
-        // 2. Menerjang cepat (0.14s) tepat ke depan wajah Anwar + guncangan kaget keras
+        // 2. Muncul dekat tepat di depan wajah Anwar dalam posisi diam kaku (tanpa goyangan)
         Quaternion shockBaseLocalRot = camTr.localRotation;
-        float lungeDuration = 0.14f;
-        float lungeElapsed = 0f;
-        while (lungeElapsed < lungeDuration)
-        {
-            lungeElapsed += Time.deltaTime;
-            float t = Mathf.SmoothStep(0f, 1f, lungeElapsed / lungeDuration);
-            float curDist = Mathf.Lerp(startDist, closeDist, t);
+        Vector3 finalGhostPos = (camPos + camForward * closeDist) - faceOffsetFromRoot;
+        spawnedCliffChildGhost.transform.position = finalGhostPos;
+        spawnedCliffChildGhost.transform.rotation = facingAnwarRot;
+        camTr.localPosition = camOriginalLocalPos;
+        camTr.localRotation = shockBaseLocalRot;
 
-            Vector3 desiredFaceWorld = camPos + camForward * curDist;
-            spawnedCliffChildGhost.transform.position = desiredFaceWorld - faceOffsetFromRoot;
-            spawnedCliffChildGhost.transform.rotation = facingAnwarRot;
-
-            float jolt = Mathf.Sin(t * Mathf.PI);
-            camTr.localPosition = camOriginalLocalPos + new Vector3(
-                (Mathf.PerlinNoise(lungeElapsed * 75f, 1f) - 0.5f) * 0.16f,
-                (Mathf.PerlinNoise(2f, lungeElapsed * 75f) - 0.5f) * 0.16f,
-                -0.10f * jolt
-            );
-            camTr.localRotation = shockBaseLocalRot * Quaternion.Euler(-5.0f * jolt, 0f, 7.5f * jolt);
-            yield return null;
-        }
-
-        // 3. Tahan wajah seram tepat di depan wajah Anwar dengan getaran horor sebelum lenyap & jatuh ke jurang
-        float holdDuration = Mathf.Max(0.30f, cliffChildScareDuration - lungeDuration);
+        // 3. Tahan wajah Ghost Girl diam membeku diterangi kilatan petir sebelum lenyap & jatuh ke jurang
+        float holdDuration = Mathf.Max(0.45f, cliffChildScareDuration);
         float holdElapsed = 0f;
         while (holdElapsed < holdDuration)
         {
             holdElapsed += Time.deltaTime;
             float fadeT = holdElapsed / holdDuration;
 
-            Vector3 twitch = new Vector3(
-                (Mathf.PerlinNoise(holdElapsed * 35f, 9f) - 0.5f) * 0.03f,
-                (Mathf.PerlinNoise(8f, holdElapsed * 35f) - 0.5f) * 0.03f,
-                0f
-            );
-            spawnedCliffChildGhost.transform.position = (camPos + camForward * closeDist + twitch) - faceOffsetFromRoot;
-            spawnedCliffChildGhost.transform.rotation = facingAnwarRot * Quaternion.Euler(
-                0f,
-                0f,
-                Mathf.Sin(holdElapsed * 28f) * 4.5f
-            );
+            spawnedCliffChildGhost.transform.position = finalGhostPos;
+            spawnedCliffChildGhost.transform.rotation = facingAnwarRot;
 
             if (cliffChildTempFaceLight != null)
             {
-                cliffChildTempFaceLight.intensity = Mathf.Lerp(4.2f, 1.5f, fadeT);
+                cliffChildTempFaceLight.intensity = Mathf.Lerp(4.8f, 1.5f, fadeT);
             }
-
-            float jitter = (1f - fadeT * 0.35f) * 0.09f;
-            camTr.localPosition = camOriginalLocalPos + new Vector3(
-                (Mathf.PerlinNoise(holdElapsed * 55f, 3f) - 0.5f) * jitter,
-                (Mathf.PerlinNoise(4f, holdElapsed * 55f) - 0.5f) * jitter,
-                0f
-            );
-            camTr.localRotation = shockBaseLocalRot * Quaternion.Euler(
-                (Mathf.PerlinNoise(holdElapsed * 40f, 5f) - 0.5f) * 5.0f,
-                (Mathf.PerlinNoise(6f, holdElapsed * 40f) - 0.5f) * 4.0f,
-                (Mathf.PerlinNoise(holdElapsed * 45f, 7f) - 0.5f) * 6.5f
-            );
             yield return null;
         }
 
-        // 4. Lenyapkan hantu, kembalikan nearClipPlane, & matikan lampu sesaat tepat sebelum kamera menunduk jatuh ke jurang
+        // 4. Lenyapkan hantu, pulihkan animator & nearClipPlane, & matikan lampu sesaat tepat sebelum jatuh ke jurang
+        if (ghostAnim != null)
+        {
+            ghostAnim.speed = prevAnimSpeed;
+        }
         camTr.localPosition = camOriginalLocalPos;
         camTr.localRotation = shockBaseLocalRot;
         playerCamera.nearClipPlane = originalNearClip;
@@ -8072,6 +8333,7 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private IEnumerator PlayCliffFallSequence()
     {
+        HideObjective();
         // 1. Kunci kontrol player
         SetPlayerMovementActive(false);
 
@@ -8465,19 +8727,33 @@ public class KarhutlaStoryPrologue : MonoBehaviour
 
     private void ShowObjective(string text)
     {
+        if (string.IsNullOrEmpty(text))
+        {
+            HideObjective();
+            return;
+        }
         if (objectiveText != null)
         {
             string localized = text;
-            if (!string.IsNullOrEmpty(text) && text.StartsWith("[!] "))
+            if (text.StartsWith("[!] "))
             {
                 localized = "[!] " + LocalizationManager.Get(text.Substring(4));
             }
-            else if (!string.IsNullOrEmpty(text))
+            else
             {
                 localized = LocalizationManager.Get(text);
             }
             objectiveText.text = localized;
             objectiveText.gameObject.SetActive(true);
+        }
+    }
+
+    private void HideObjective()
+    {
+        if (objectiveText != null)
+        {
+            objectiveText.text = "";
+            objectiveText.gameObject.SetActive(false);
         }
     }
 
@@ -8607,8 +8883,14 @@ public class KarhutlaStoryPrologue : MonoBehaviour
         }
 
         AudioClip clip = AudioClip.Create("ProceduralRadioStatic", lengthSamples, 1, sampleRate, false);
+        clip.hideFlags = HideFlags.DontSave;
         clip.SetData(samples, 0);
         return clip;
+    }
+
+    private static bool IsAudioClipMissingOrEmpty(AudioClip clip)
+    {
+        return clip == null || clip.samples <= 0 || clip.length <= 0.01f;
     }
 
     private void OnDrawGizmos()
